@@ -139,6 +139,7 @@ gaming community, not a copy of one channel.
 **What people laugh about now** (EK-045, 29 December 2026). The table above says what kind of thing fits a moment; this list says which joke is alive. `python run.py fun --now`, and the block "WHAT PEOPLE LAUGH ABOUT NOW" in the input.
 - A trend is an answer to a moment like any other: its set-up must already be there. Then it is used as people use it, in his voice, not explained. No number to reach; none is fine.
 - `rising`: first seen in the last 60 days. `everywhere`: everybody knows it. `old`: nobody was seen using it for 30 days, or a page says so. An old one is never told as if it were new; knowingly, as an old friend, it can still be funny.
+- `waits`: people laugh about it, but no page said how they use it, or it was said about something terrible. It is on the list for you to see; the editor does not get it.
 - Lists of "the best memes of the year" show that something was big once, not that it is alive: a use of the last weeks counts more.
 - It counts when it was seen in two places that have nothing to do with each other. A video and the comments under it are one place.
 

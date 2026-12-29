@@ -987,6 +987,7 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 
 ## Humour that stays current (EK-045)
 - [x] ✅ **The weekly look,** with your ten channels: 26 new videos, about 3,600 comments and the sounds played most, read in about half an hour beside everything else; no viewer's name is kept.
+- [x] ✅ **The first real list** (29 December): 27 things, 17 of them for the editor, 1 old by now, 9 wait because nobody said how they are used (or because of what the line was about). One was refused: seen in one place only.
 - [x] ✅ **Switched off** (`"fun_now": false`), and for every video that isn't made to entertain, the editor's input is the one of before, letter by letter.
 - [ ] 👀 **The list with your own eyes:** "show me the trends" (`python run.py fun --now`). Is one in it that nobody says any more? Is one missing that everybody says?
 - [ ] 🧪 **Your next stream video:** the storyboard says at each trend why it fits there. Does it fit?

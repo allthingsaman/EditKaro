@@ -219,6 +219,38 @@ class TheCheck(Now):
         self.assertIn('no good JSON', told[0])
         self.assertTrue(f.exists())
 
+    def test_a_guess_waits_until_a_page_was_read(self):
+        two = [self.web(), self.web('https://memes.example/b', ago=5)]
+        guess = {**self.item(seen=two), 'guessed': True}
+        self.assertEqual(self.one(guess)['waits'], funnow.GUESSED)
+        self.assertEqual(self.one({**self.item(seen=two), 'waits': 'it was said about a real attack'})['waits'], 'it was said about a real attack')
+        self.assertNotIn('waits', self.one(self.item(seen=two)))
+        self.list_(thing(1, waits=funnow.GUESSED))
+        funnow.packet()
+        self.assertIn('ONLY GUESSED, so nobody may use them yet', (self.dir / 'output' / 'trend-scout' / 'input.txt').read_text(encoding='utf-8'))
+        old = load_json(funnow.file_())['items']
+        how = 'The fire is small, the voice is flat: that is the joke.'
+
+        def after(x):
+            good, again, _ = funnow.checked({'items': [x]}, self.SAW, read=self.read)
+            return funnow.merged(old, good, again, day(0))[0]
+        got = after({'again': 'N1', 'how': how, 'seen': [self.web()]})
+        self.assertEqual((got['how'], got.get('waits')), (how, None))
+        self.assertEqual(after({'again': 'N1', 'how': how, 'seen': [self.web(text='another page')]}).get('waits'), funnow.GUESSED)       # (the page doesn't name it)
+        self.assertEqual(after({'again': 'N1', 'how': how, 'guessed': True, 'seen': [self.web()]}).get('waits'), funnow.GUESSED)
+        self.assertIsNone(after(self.item(seen=two)).get('waits'))
+        old = [thing(1)]
+        got = after(guess)                                     # (what was read before stays over a guess)
+        self.assertEqual((got['how'], got.get('waits')), (thing(1)['how'], None))
+        old = [thing(1, waits='it was said about a real attack')]
+        self.assertEqual(after(self.item(seen=two))['waits'], 'it was said about a real attack')
+
+    def test_a_first_day_nobody_read_is_about(self):
+        two = [self.web(), self.web('https://memes.example/b', ago=5)]
+        got = self.one(self.item(since=day(90), seen=two))
+        self.assertEqual((got['about'], got['state'], funnow.since_of(got)), (True, 'everywhere', f'about {funnow.day_of(day(90))}'))
+        self.assertNotIn('about', self.one(self.item(since=min(p['day'] for p in two), seen=two)))
+
     def test_found_again_it_keeps_its_number(self):
         self.list_(thing(7, seen=((50, 'a.example'), (55, 'b.example'))), thing(8, 'Setu toot gaya', seen=((20, 'a.example'), (25, 'b.example'))))
         good, again, _ = funnow.checked({'items': [self.item('Lanka lag gayi', seen=[self.web(), {'from': 'S1'}]), self.item('Naya mazaak', seen=[self.web(text='naya mazaak'), {'from': 'S1'}]),
@@ -346,6 +378,20 @@ class TheEditorReads(Now):
         text = out.getvalue()
         for x in ('1 rising', '1 old by now', 'N1 Lanka lag gayi', 'since', 'how: A small mishap', 'seen: memes.example', 'OLD BY NOW'):
             self.assertIn(x, text)
+
+    def test_a_guessed_one_waits_and_the_editor_never_gets_it(self):
+        self.list_(thing(1))
+        before = self.brief()
+        self.list_(thing(1), thing(2, 'Setu toot gaya', waits=funnow.GUESSED))
+        self.assertEqual(self.brief(), before)
+        self.assertIn('waits and may not be used yet', funnow.check([{'id': 'U1', 'now': 'N2', 'why': 'the bridge of the hideout falls'}])[0][0])
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            funnow.show()
+        self.assertIn('WAITING (the editor does not get these)\n  N2 Setu toot gaya', out.getvalue())
+        self.assertIn(f'waits: {funnow.GUESSED}', out.getvalue())
+        self.assertIn('1 rising, 0 everywhere, 0 old by now, 1 wait', out.getvalue())
+        self.list_(thing(2, 'Setu toot gaya', waits=funnow.GUESSED))
+        self.assertNotIn('LAUGH ABOUT NOW', self.brief())      # (nothing but waiting ones: no block)
 
     def test_the_storyboard_says_why_the_critic_does_not_see_it(self):
         self.list_(thing(1))

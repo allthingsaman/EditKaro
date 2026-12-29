@@ -207,6 +207,7 @@ video** starts it, once, beside the edit:
   climbed, and what was searched about games that day. Only the words are kept, never who wrote them.
 - **Then one helper looks up what is missing,** before a stream is edited: it opens a few pages, and writes down how each joke is used, since when, and whether it is new or already old. The game of your stream gets its news.
 - **Two places or it doesn't count.** EditKaro opens every page itself and takes the page's own date. Nothing older than 60 days is called new, and what nobody saw for 30 days is called old.
+- **A guess waits.** When no page said how people use a joke, it stands on the list under "waiting" and the edit does not get it, until somebody knows.
 - **Never forced in.** It is used only where the moment really fits; a video without one is fine. Where one is used, the storyboard says why it fits there.
 - **Look at it yourself:** "show me the trends" (`python run.py fun --now`).
 - A new computer without a list of channels gets it too: the helper then looks on the web alone. Film reviews, tutorials and all other videos never see any of this.

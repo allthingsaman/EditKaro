@@ -164,7 +164,7 @@ one helper looks up what is popular now (EK-045's trend scout; `fun --popular`);
 video brings it back), `"fun_starter": false`. Everything in `~/.cache/editkaro/fun/start.json`.
 EK-045 (29 Dec 2026, on `develop`): **humour that stays current**, for a video made to entertain only. Phase 1: `fun --now` (`funnow.py`; `funlook.py` = code's weekly look: channels in `fun/sources.json`, viewers' words without names, Gemini's
 lists, sounds, searches; started by `final --look` and a stream); one `editkaro-trend-scout` helper before a stream (14 pages at most; its clips feed the library too), code opens every page and takes its own date; two places apart, 60 days =
-no longer rising, 30 days unseen = old. A trend only where the moment fits, never forced, none is fine: polish.json `"now": "N3"` with its `"why"`, told on the storyboard; `"fun_now": false` = the editor's input as before.
+no longer rising, 30 days unseen = old, a use that is only guessed = it waits (`"waits"`), the editor never gets it. A trend only where the moment fits, never forced, none is fine: polish.json `"now": "N3"` with its `"why"`, told on the storyboard; `"fun_now": false` = the editor's input as before.
 **2.5.0 the eighth stable version** (28 Dec 2026, his ask: EK-044; prepared on `develop`, the merge into `main`, the tag and the push are his part; new work on `develop` again).
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,

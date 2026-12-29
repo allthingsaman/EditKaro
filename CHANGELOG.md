@@ -13,6 +13,7 @@
 - **Humour that stays current in gaming videos** (EK-045).
   - **What people in India laugh about now:** before a stream is edited, EditKaro looks up the jokes, phrases and sounds of these weeks and the news of your game: how each is used, where it was seen, since when, and what is old by now
     (`python run.py fun --now`, "show me the trends"). It counts only when it was seen in two places; EditKaro opens every page and takes the page's own date.
+    When nobody says how people use a joke, it waits on the list, and the editor doesn't get it.
   - **Read once a week by itself:** the newest videos of about ten gaming channels, what several viewers write under them (never who), what their editors put in, which sounds climbed.
   - **Never forced in:** only where the moment fits, and the storyboard says why. A video without one is fine. Film reviews and all other videos are planned exactly as before.
   - One helper for this and for the clips of the month in the gaming library.

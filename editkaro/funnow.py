@@ -7,7 +7,8 @@
 
 Who does what: code looks once a week (funlook.py). Before a stream's edit it writes output/trend-scout/input.txt with what it saw; ONE helper reads it,
 opens a few pages of the web and writes found.json next to it. Code checks that (checked): two places that have nothing to do with each other, pages that
-open, the pages' own dates, nothing older than 60 days "rising". What nobody saw for 30 days is "old" by itself (state_of). The list is fun/now.json on this
+open, the pages' own dates, nothing older than 60 days "rising". A "how" the helper only guessed
+makes the thing wait ("waits"): it is on the list, the editor never gets it, and the next helper is asked to find out. What nobody saw for 30 days is "old" by itself (state_of). The list is fun/now.json on this
 computer, with the names of the places; none of it is part of EditKaro.
 
 One helper for two things: what it finds goes into the list, and a clip or a sound among it into the library as well (EK-049's funfill.take_popular).
@@ -39,6 +40,7 @@ PAGES, GAME_PAGES = 14, 4       # the helper's limit: searches and pages togethe
 KINDS = ('phrase', 'format', 'sound', 'news')
 STATES = ('rising', 'everywhere', 'old')
 NEVER = {'child', 'death', 'hate', 'sexual'}       # (what EditKaro itself never adds: docs/knowledge/gaming.md)
+GUESSED = 'how people use it is only guessed, no page said it'
 WAIT_H = 6                      # so long a packet waits for its answer before a new one is written
 
 
@@ -98,6 +100,11 @@ def same(a, b):
 def is_it(x, y):
     mine = {''.join(fs.keys(w)) for w in (x.get('name'), x.get('words')) if w}
     return any(same(a, b) for a in mine for b in {''.join(fs.keys(w)) for w in (y.get('name'), y.get('words')) if w})
+
+
+def since_of(x):
+    """'5 Dec', or 'about 5 Dec' when no page or line that was read has that day."""
+    return ('about ' if x.get('about') else '') + day_of(x.get('since'))
 
 
 def day_of(iso):
@@ -194,6 +201,8 @@ def packet(pdir=None, only_game=False):
             L += [head + ':', *rows]
     if not only_game and (jokes := look.get('liked')) and days_since(look.get('day')) <= 14:
         L += ['COMMENTS PEOPLE LIKED MOST (how they joke now; one person each, so no place by itself):', *[f"  \"{x['text']}\" ({x['likes']} likes)" for x in jokes]]
+    if guessed := [x for x in have if x.get('waits') == GUESSED and x['state'] != 'old'] if not only_game else []:
+        L += ['HOW THESE ARE USED IS ONLY GUESSED, so nobody may use them yet. When a page or a line tells you: {"again": "N3", "how": "...", "seen": [that page]}:', *[f"  {x['id']} {x['name']}: {x['how'][:140]}" for x in guessed]]
     if have:
         L.append('ON THE LIST ALREADY (only when you see one again on your way: {"again": "N3", "seen": [...], "state": "..."}; never look for them): '
                  + '; '.join(f"{x['id']} {x['name']} ({x['state']}, last seen {day_of(last_of(x))})" for x in have))
@@ -325,7 +334,7 @@ def apart(places):
 
 
 def checked(answer, saw, shelf=(), read=None):
-    """The helper's answer, checked. -> (the good ones, [(again: an id, its places, its state)], [(name, why not)])"""
+    """The helper's answer, checked. -> (the good ones, [(again: an id, its places, its state, how it is used when that was only guessed before)], [(name, why not)])"""
     rows = [x for x in (answer.get('items') if isinstance(answer, dict) else answer) or [] if isinstance(x, dict)]
     urls = sorted({str(s.get('url')) for x in rows for s in x.get('seen') or [] if isinstance(s, dict) and str(s.get('url') or '').startswith('http') and not s.get('from')})
     with ThreadPoolExecutor(6) as ex:
@@ -336,7 +345,8 @@ def checked(answer, saw, shelf=(), read=None):
             old = by_id(x['again'])
             places, _ = places_of({**(old or {}), 'seen': x.get('seen')}, saw, pages)
             if old and (places or x.get('state') == 'old'):
-                again.append((old['id'], places, x.get('state') if x.get('state') in STATES else None))
+                how = clean(x.get('how') or '', 320) if places and not x.get('guessed') and not all(p.get('unnamed') for p in places) else ''
+                again.append((old['id'], places, x.get('state') if x.get('state') in STATES else None, how if len(how) >= 15 else ''))
             continue
         name = clean(x.get('name') or '', 60)
         if not name:
@@ -354,8 +364,10 @@ def checked(answer, saw, shelf=(), read=None):
         since = str(x.get('since') or '')[:10]
         first = min(p['day'] for p in places)
         since = since if days_since(since) < 10 ** 5 and since <= first else first
+        waits = GUESSED if x.get('guessed') else clean(x.get('waits') or '', 120)
         new = {'name': name, 'kind': x['kind'], 'words': clean(x.get('words') or '', 120), 'how': clean(x['how'], 320), 'state': x.get('state') if x.get('state') in STATES else 'everywhere', 'since': since,
                'moments': [m for m in x.get('moments') or [] if m in known][:5], 'games': [clean(g, 40) for g in x.get('games') or []][:4], 'seen': sorted(places, key=lambda p: p['day'])[-5:]}
+        new.update({'about': True} if since < first else {}, **({'waits': waits} if waits else {}))           # (a day before every page and line that was read: somebody's word only)
         if new['state'] == 'rising' and (days_since(since) > RISING_DAYS or days_since(last) > OLD_DAYS):
             new['state'] = 'everywhere'
         if it := next((r['id'] for r in shelf if is_it(new, r)), None):
@@ -373,14 +385,21 @@ def merged(old, good, again, day):
     def seen(a, b):
         rows = {(p['url'], p['day']): p for p in [*a, *b]}
         return sorted(rows.values(), key=lambda p: p['day'])[-6:]
-    for k, places, state in again:
+    for k, places, state, how in again:
         x = next(y for y in out if y['id'] == k)
         x.update(seen=seen(x['seen'], places), **({'state': state} if state else {}))
+        if how and x.get('waits') == GUESSED:
+            x.update(how=how)
+            x.pop('waits')
     n = max([int(x['id'][1:]) for x in out if re.fullmatch(r'N\d+', x['id'])], default=0)
     for g in good:
         x = next((y for y in out if is_it(g, y)), None)
         if x:
-            x.update({**g, 'since': min(x['since'], g['since']), 'seen': seen(x['seen'], g['seen'])})
+            about = (x if x['since'] <= g['since'] else g).get('about')
+            sure = {k: x[k] for k in ('how', 'moments')} if g.get('waits') == GUESSED and not x.get('waits') else {}        # (what was read stays over what is guessed)
+            both = {**x, **g, **sure, 'since': min(x['since'], g['since']), 'seen': seen(x['seen'], g['seen']), 'about': about, 'waits': None if sure else x.get('waits') if x.get('waits') not in (None, GUESSED) else g.get('waits')}
+            x.clear()
+            x.update({k: v for k, v in both.items() if v is not None})
         else:
             n += 1
             out.append({'id': f'N{n}', 'added': day, **g})
@@ -389,7 +408,7 @@ def merged(old, good, again, day):
 
 def clips_of(rows, good, saw):
     """The things to fetch among the good ones that the library doesn't have: what the helper wrote about the clip, over what an earlier helper wrote."""
-    out, want = [], {g['name']: g for g in good if not g.get('item')}
+    out, want = [], {g['name']: g for g in good if not g.get('item') and g.get('waits') in (None, GUESSED)}       # (a clip shows itself, however people use it)
     for x in rows:
         g = want.pop(clean(x.get('name') or '', 60), None) if not x.get('again') else None
         if not g:
@@ -425,7 +444,8 @@ def take(say=print, read=None):
     fetch = funfill.take_clips(clips_of([x for x in got.get('items') or [] if isinstance(x, dict)], good, saw), say)
     (d / 'found.json').replace(d / 'found-taken.json')
     save_json(d / 'evidence.json', {**e, 'taken': day})
-    say(f"-> {len(good)} things people laugh about now" + (f', {len(again)} seen again' if again else '') + (f'; {fetch} clips or sounds to look for' if fetch else '')
+    waits = sum(bool(g.get('waits')) for g in good)
+    say(f"-> {len(good)} things people laugh about now" + (f' ({waits} of them wait: python run.py fun --now says why)' if waits else '') + (f', {len(again)} seen again' if again else '') + (f'; {fetch} clips or sounds to look for' if fetch else '')
         + (f"; left out: {'; '.join(f'{n} ({w})' for n, w in bad[:12])}" if bad else ''))
     return len(good), fetch
 
@@ -463,14 +483,14 @@ def lines(pdir):
     if not allowed():
         return []
     rows = items()
-    now = [x for x in rows if x['state'] != 'old' and not (x['kind'] == 'news' and x.get('games') and not is_about(x['games'], pdir))]
+    now = [x for x in rows if x['state'] != 'old' and not x.get('waits') and not (x['kind'] == 'news' and x.get('games') and not is_about(x['games'], pdir))]
     if not now:
         return []
     now.sort(key=lambda x: (not (x.get('games') and is_about(x['games'], pdir)), x['state'] != 'rising', -int(last_of(x).replace('-', '') or 0)))
     L = [f"WHAT PEOPLE LAUGH ABOUT NOW (looked up {day_of(doc().get('day'))}). Only where the moment fits; none is fine; an old one is never told as if it were new. No number to reach: a video without one is as good. "
          'Used in a joke, a label, a title or a meme: write "now": "N3" at that entry, and its "why" says why it fits THIS moment (the storyboard shows it). Use it as people do ("how"), in his voice, never explained.']
     for x in now[:OFFER]:
-        L.append(f"  {x['id']} {x['name']}" + (f" \"{x['words']}\"" if x.get('words') and x['words'].lower() != x['name'].lower() else '') + f" ({x['kind']}, {x['state']}, since {day_of(x['since'])}"
+        L.append(f"  {x['id']} {x['name']}" + (f" \"{x['words']}\"" if x.get('words') and x['words'].lower() != x['name'].lower() else '') + f" ({x['kind']}, {x['state']}, seen since {since_of(x)}"
                  + (f"; {', '.join(x['games'])}" if x.get('games') else '') + f"): {x['how']}" + (f" [{', '.join(x['moments'])}]" if x.get('moments') else '') + (f" -> on the shelf: {x['item']}" if x.get('item') else ''))
     old = [x['name'] for x in sorted((x for x in rows if x['state'] == 'old'), key=last_of, reverse=True)][:12]
     if old:
@@ -486,6 +506,8 @@ def check(jobs):
         x = rows.get(str(j['now']))
         if not x:
             problems.append(f"{j['id']}: \"now\": \"{j['now']}\" is not on the list (python run.py fun --now)")
+        elif x.get('waits'):
+            problems.append(f"{j['id']}: \"{x['name']}\" waits and may not be used yet: {x['waits']}")
         elif len(str(j.get('why') or '').strip()) < 10:
             problems.append(f"{j['id']}: \"why\": why does \"{x['name']}\" fit this moment? (the storyboard shows it; no good reason = no trend there)")
         elif x['state'] == 'old':
@@ -505,7 +527,7 @@ def for_story(jobs):
     for j in jobs:
         if j.get('now') and (x := by_id(j['now'])):
             out[j['id']] = {'t': j['t'], 'what': j.get('text') or j.get('item') or j['kind'],
-                            'say': f"{'An old joke by now' if x['state'] == 'old' else 'People laugh about this now'}: \"{x['name']}\", since {day_of(x['since'])}. Why here: {str(j.get('why') or '').strip()}"}
+                            'say': f"{'An old joke by now' if x['state'] == 'old' else 'People laugh about this now'}: \"{x['name']}\", seen since {since_of(x)}. Why here: {str(j.get('why') or '').strip()}"}
     return out
 
 
@@ -517,14 +539,18 @@ def show(say=print):
     if not rows:
         say('nothing looked up yet. It comes before your next stream is edited, or now: python run.py fun --now --ask')
         return 0
-    count = {s: [x for x in rows if x['state'] == s] for s in STATES}
-    say(f"WHAT PEOPLE LAUGH ABOUT NOW (looked up {day_of(d.get('day'))}, {fresh_days()} day(s) ago): {len(rows)} things, {len(count['rising'])} rising, {len(count['everywhere'])} everywhere, {len(count['old'])} old by now")
-    for s, head in (('rising', 'RISING'), ('everywhere', 'EVERYWHERE'), ('old', 'OLD BY NOW (never told as if it were new)')):
-        if count[s]:
+    ready, waits = [x for x in rows if not x.get('waits') or x['state'] == 'old'], [x for x in rows if x.get('waits') and x['state'] != 'old']
+    count = {s: [x for x in ready if x['state'] == s] for s in STATES}
+    say(f"WHAT PEOPLE LAUGH ABOUT NOW (looked up {day_of(d.get('day'))}, {fresh_days()} day(s) ago): {len(rows)} things, {len(count['rising'])} rising, {len(count['everywhere'])} everywhere, {len(count['old'])} old by now"
+        + (f', {len(waits)} wait' if waits else ''))
+    for head, some in (('RISING', count['rising']), ('EVERYWHERE', count['everywhere']), ('OLD BY NOW (never told as if it were new)', count['old']), ('WAITING (the editor does not get these)', waits)):
+        if some:
             say(head)
-        for x in sorted(count[s], key=last_of, reverse=True):
+        for x in sorted(some, key=last_of, reverse=True):
             say(f"  {x['id']} {x['name']}" + (f" \"{x['words']}\"" if x.get('words') and x['words'].lower() != x['name'].lower() else '') + f" · {x['kind']}" + (f" about {', '.join(x['games'])}" if x.get('games') else '')
-                + f" · since {day_of(x['since'])}" + (f" · in your library: {x['item']}" if x.get('item') else ''))
+                + f" · seen since {since_of(x)}" + (f" · in your library: {x['item']}" if x.get('item') else ''))
+            if x.get('waits') and x['state'] != 'old':
+                say(f"     waits: {x['waits']}")
             say(f"     how: {x['how']}")
             say('     seen: ' + '; '.join(f"{p['where']} ({day_of(p['day'])})" for p in x['seen'][-4:]))
     if line := funlook.doc().get('line'):
