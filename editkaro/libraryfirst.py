@@ -1230,18 +1230,53 @@ def write_cover(pdir, snap=None, cov=None):
         return [], []
     cov = cov or cover(pdir, snap or Snapshot(Path(pdir).name, pdir))
     subs = {g['key']: g for g in research.subjects(pdir)}
+    alone = research.mode(pdir) == 'library'
+    asked = {s.get('key') for f in path.parent.glob('research-*.json') if f.name != COVER_FILE
+             for s in (load_json(f, {}) or {}).get('subjects') or [] if isinstance(s, dict)} if alone else set()      # (a researcher's answer wins)
     answers, only = [], []
     for key, v in cov.items():
         only += [i for i, p in v['places'].items() if p['good']]
         if v['covered']:
             answers.append({'key': key, 'need': subs[key]['need'], 'library_first': True, 'links': [], 'searches': [],
                             'notes': 'the library covers every place of this subject: no web research was done'})
-    if not only:
+        elif alone and key not in asked:
+            answers.append(_alone(subs[key]))
+    if not only and not answers:
         path.unlink(missing_ok=True)
         return [], []
     path.parent.mkdir(parents=True, exist_ok=True)
     save_json(path, {'subjects': answers, 'library_only': sorted(only), 'made': _today()})
     return [a['key'] for a in answers], sorted(only)
+
+
+def _alone(g):
+    """EK-048: the answer of a subject nobody researched ("research": "library"): no links; its places are searched by their steps."""
+    return {'key': g['key'], 'need': g['need'], 'links': [], 'searches': [],
+            'notes': 'no researcher in this mode: the library, then the search steps'}
+
+
+def without_researchers(pdir, again=False):
+    """EK-048, "research": "library": code gives every subject its answer, so the search goes the library's way without a helper. What
+    is answered stays as it is (a researcher's answer from before the mode changed too: a changed answer would be searched
+    again); only new subjects are added. -> (the subjects the library covers, all subjects)."""
+    from . import research
+    subs = research.subjects(pdir)
+    if not on():
+        return 0, len(subs)
+    path = research.rdir(pdir) / COVER_FILE
+    have = {} if again else research.load(pdir)
+    new = [g for g in subs if g['key'] not in have]
+    if new:
+        record_subjects(pdir)
+        cov = cover(pdir, Snapshot(Path(pdir).name, pdir))
+        old = {} if again else load_json(path, {}) or {}
+        write_cover(pdir, cov={g['key']: cov[g['key']] for g in (subs if again else new)})
+        made = load_json(path, {}) or {}
+        if old:
+            keep = {s['key']: s for s in [*(old.get('subjects') or []), *(made.get('subjects') or [])]}
+            save_json(path, {'subjects': list(keep.values()), 'library_only': sorted({*(old.get('library_only') or []), *(made.get('library_only') or [])}),
+                             'made': _today()})
+    return len(skipped_keys(pdir) & {g['key'] for g in subs}), len(subs)
 
 
 def library_only_ids(pdir):
@@ -1257,8 +1292,9 @@ def library_only_ids(pdir):
 
 
 def skipped_keys(pdir):
+    """The subjects the library covers whole (no web research for them)."""
     from . import research
-    return {s['key'] for s in (load_json(research.rdir(pdir) / COVER_FILE, {}) or {}).get('subjects') or []}
+    return {s['key'] for s in (load_json(research.rdir(pdir) / COVER_FILE, {}) or {}).get('subjects') or [] if s.get('library_first')}
 
 
 # ---------------------------------------------------------------- the search of a library-only place

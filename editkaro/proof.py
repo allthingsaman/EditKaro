@@ -28,6 +28,7 @@ import shutil
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from . import modes
 from .common import die, fmt_ts, load_json, project_dir, save_json, settings, update_project
 
 GREEN = (15, 118, 110)              # a proof card's own colour, beside the purple ones
@@ -45,9 +46,16 @@ PAGE_FIELDS = ('state', 'why', 'near', 'his', 'theirs', 'who', 'when', 'title', 
 
 def on(pdir=None):
     """Proof cards are used in this video: project.json "proof_cards" ("no proof cards" in a message), else the settings'
-    (false = as before EK-025)."""
-    own = (load_json(Path(pdir) / 'project.json', {}) or {}).get('proof_cards') if pdir else None
-    return (settings().get('proof_cards', True) if own is None else own) is not False
+    (false = as before EK-025), or its mode. EK-048: basic mode makes none by itself, but a page he gave, and a card that was there before
+    the mode changed, stay."""
+    if wanted(pdir):
+        return True
+    return pdir is not None and modes.decided(pdir, 'proof_cards', settings())[1] == 'mode' and any(e.get('source') for e in load(pdir)['facts'])
+
+
+def wanted(pdir=None):
+    """Does EditKaro look for facts and their pages by itself in this video?"""
+    return modes.value(pdir, 'proof_cards', settings()) is not False
 
 
 def path_of(pdir):
@@ -84,7 +92,7 @@ def _num(line_id):
 
 def reader_line(pdir=None):
     """The reader's input: nothing to say, unless the cards are off."""
-    return '' if on(pdir) else 'FACTS: proof cards are off: never use the mark `fact`'
+    return '' if wanted(pdir) else 'FACTS: proof cards are off: never use the mark `fact`'
 
 
 def problems_of(doc):
@@ -499,7 +507,7 @@ def report(pdir):
     from . import proofpages
     doc = sync(pdir)
     if not on(pdir):
-        print('-> proof cards are off (settings "proof_cards": false)')
+        print(f'-> proof cards are off ({modes.why(pdir, "proof_cards")})')
         return doc
     if not doc['facts']:
         print('-> no facts to prove in this video (the reader marks them: python run.py read)')

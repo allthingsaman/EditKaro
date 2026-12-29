@@ -22,6 +22,7 @@ import json
 import re
 from pathlib import Path
 
+from . import modes
 from .common import film_of, fmt_ts, load_json, save_json, settings
 
 PER_HELPER = 3                 # subjects in one researcher's input
@@ -55,10 +56,10 @@ def rdir(pdir):
 
 
 def mode(pdir):
-    """'deep' (the researchers) or 'quick' (the 1.2.0 search alone): project.json, else settings, "research"."""
-    pj = load_json(Path(pdir) / 'project.json', {}) or {}
-    m = str(pj.get('research') or settings().get('research') or 'deep').lower()
-    return 'quick' if m == 'quick' else 'deep'
+    """'deep' (the researchers), 'library' (EK-048: no researchers; what the library has, the search steps and newer footage stay) or
+    'quick' (the 1.2.0 search alone): project.json "research", else your settings, the video's mode, the default."""
+    m = str(modes.value(pdir, 'research', settings()) or 'deep').lower()
+    return m if m in ('quick', 'library') else 'deep'
 
 
 def slug(s):

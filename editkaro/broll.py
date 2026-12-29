@@ -29,6 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import modes
 from .common import ROOT, card_for, die, film_of, fmt_ts, load_json, preferences_block, project_dir, rate, save_json, settings
 
 PART_MIN = 20.0           # long videos: one planner part per this many minutes
@@ -37,6 +38,12 @@ YOURS = 'mine'            # output/<project>/mine/: your own files ("P8.mp4" for
 VIDEO_EXT = ('.mp4', '.mov', '.mkv', '.webm', '.m4v', '.gif')
 IMAGE_EXT = ('.jpg', '.jpeg', '.png', '.webp')
 SUBJECTS = ('reviewed_film', 'referenced_film', 'person', 'art', 'place', 'thing')
+NAMED = ('reviewed_film', 'referenced_film', 'person')
+NAMED_LINE = ('ONLY WHERE HE NAMES SOMEONE (the wish for this video; it comes before the style card and every amount): plan a clip only for a film, a '
+              'show, a game, a person or a character he says by name (where he first says it, and where he describes a scene of it), and for what he '
+              'asked for himself (his files, his links, INSTRUCTIONS). Nothing else: no mood pictures, no places or things, no GIF slots, no face '
+              'covers. Everywhere else his face stays, and nothing is missing there.')
+NAMED_DROP = 'B-roll only for what you name in this video'
 VIDEO_KINDS = ('movie_clip', 'stock')   # items that want moving footage (the rest: pictures, cards)
 DEFAULT_LAG = 0.4
 MIN_BROLL = 1.0           # no B-roll shorter than this (unless its shot is shorter: a flash, below)
@@ -409,7 +416,9 @@ def plan_input(pdir, quiet=False):
     from .reader import line_marks
     from .pictures import rule_lines, to_the_end
     before = (load_json(pdir / 'plan.json', {}) or {}).get('items') or []
-    for row in ([] if voiceonly.no_face(timeline) else to_the_end(float(timeline.get('duration') or 0), before)) + rule_lines():   # EK-019
+    if named_only(pdir, timeline):
+        head.insert(2, NAMED_LINE)
+    for row in ([] if voiceonly.no_face(timeline) or named_only(pdir, timeline) else to_the_end(float(timeline.get('duration') or 0), before)) + rule_lines():   # EK-019
         head.insert(-1, row)
     if direction_line(pdir):
         head.insert(2, direction_line(pdir))
@@ -487,6 +496,23 @@ def merge_parts(pdir):
     plan = {'version': 1, 'film': film, 'items': items, 'notes': ' | '.join(notes)}
     save_json(pdir / 'plan.json', plan)
     return plan
+
+
+def named_only(pdir, timeline=None):
+    """EK-048: B-roll only for the films, games and people he names (settings "broll_only": "named", or basic mode). Never for a video of his
+    voice alone: there every second needs a picture."""
+    from . import voiceonly
+    timeline = timeline if timeline is not None else load_json(Path(pdir) / 'timeline.json', {}) or {}
+    return modes.value(pdir, 'broll_only', settings()) == 'named' and not voiceonly.no_face(timeline)
+
+
+def _names_nobody(it, finds):
+    """A place `named_only` leaves out: nobody is named in its subject, he did not ask for it, and it was not searched before the mode changed."""
+    if it.get('type') not in ('broll', 'insert', 'gif_slot', 'face_cover') or it.get('id') in finds or it.get('by') == 'you' \
+            or any(it.get(k) for k in ('mine', 'sources', 'instruction', 'asked')):
+        return False
+    subj = it.get('subject') or {}
+    return it['type'] in ('gif_slot', 'face_cover') or subj.get('type') not in NAMED and not (subj.get('title') or subj.get('who'))
 
 
 def names_without_picture(pdir, plan, timeline=None, words=None):
@@ -610,6 +636,8 @@ def check_plan(pdir, quiet=False):
     maps.into_plan(pdir, plan)                          # EK-032: the maps of maps.json, as places of their own
     proof.into_plan(pdir, plan, timeline)               # EK-025: ... and the facts' proof cards
     turned = pictures.full_screen(plan.get('items', []), small)     # EK-019: B-roll is full screen
+    only_named = named_only(pdir, timeline)             # EK-048
+    looked = load_json(pdir / 'broll' / 'finds.json', {}) or {} if only_named else {}
     for it in plan.get('items', []):
         iid = it.get('id', '?')
         if iid in seen:
@@ -630,6 +658,9 @@ def check_plan(pdir, quiet=False):
         it.pop('dropped', None)                         # (words brought back with `keep` bring the item back)
         if not anchor_kept(timeline, words, span):
             it['dropped'] = 'its words were cut out of the clean video'
+            continue
+        if only_named and _names_nobody(it, looked):
+            it['dropped'] = NAMED_DROP
             continue
         an['words'] = span
         an['src'] = words[span[0]]['s']
@@ -717,14 +748,17 @@ def check_plan(pdir, quiet=False):
         kinds = {}
         for it in plan['items']:
             kinds[it.get('type')] = kinds.get(it.get('type'), 0) + 1
-        dropped = [it['id'] for it in plan['items'] if it.get('dropped')]
+        dropped = [it['id'] for it in plan['items'] if it.get('dropped') and it['dropped'] != NAMED_DROP]
+        nobody = [it['id'] for it in plan['items'] if it.get('dropped') == NAMED_DROP]
         print(f"-> plan: {', '.join(f'{v} {k}' for k, v in kinds.items())}"
-              + (f"; {len(dropped)} dropped (words cut out): {', '.join(dropped)}" if dropped else ''))
+              + (f"; {len(dropped)} dropped (words cut out): {', '.join(dropped)}" if dropped else '')
+              + (f"; {len(nobody)} left out ({modes.why(pdir, 'broll_only')}: B-roll only where a film, a game or a person is named; one he wants: "
+                 f"\"asked\": true on it): {', '.join(nobody)}" if nobody else ''))
         for p in problems:
             print('   PROBLEM ' + p)
         for n in notes:
             print('   NOTE ' + n)
-        for ln in pictures.quarter_lines(pictures.picture_times(plan['items']), float(timeline.get('duration') or 0)):
+        for ln in [] if only_named else pictures.quarter_lines(pictures.picture_times(plan['items']), float(timeline.get('duration') or 0)):
             print('   ' + ln)
         if not problems:
             print(f'   the plan is good. next: python run.py broll {pdir.name}   (the search; long, in the background)')
@@ -1673,8 +1707,12 @@ def search_all(pdir, quiet=False, again=None, thorough=True):
     # 1.5.0, the researcher: its answers steer the search, and each subject's pool (its links, its searches, the
     # library's mapped sources) is gathered once and mapped (Gemini when on)
     from . import assets, downloads, estimate, fresh, research, youtube
-    answers = research.load(pdir) if research.mode(pdir) == 'deep' else {}
-    if research.mode(pdir) == 'deep' and not answers and list(research.rdir(pdir).glob('research-*.txt')) and not quiet:
+    how = research.mode(pdir)
+    if how == 'library':                                 # EK-048: no researchers: code's own answers (the library first)
+        from . import libraryfirst
+        libraryfirst.without_researchers(pdir)
+    answers = research.load(pdir) if how != 'quick' else {}
+    if how == 'deep' and not answers and list(research.rdir(pdir).glob('research-*.txt')) and not quiet:
         print(f'-> the researchers\' answers are missing: the plain search (python run.py broll {pdir.name} --research --check)')
     ext = research.extras(pdir) if answers else {}
     subs = {g['key']: g for g in research.subjects(pdir)} if answers else {}
@@ -1886,7 +1924,7 @@ def search_time(pdir, plan):
     """EK-017: the line `--steps` prints: how long the search would take now (nothing is searched)."""
     from . import estimate, libraryfirst, research
     finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
-    deep = research.mode(pdir) == 'deep' and bool(research.load(pdir))
+    deep = research.mode(pdir) != 'quick' and bool(research.load(pdir))
     project = load_json(pdir / 'project.json', {}) or {}
     todo = []
     for it in plan['items']:
@@ -3371,6 +3409,11 @@ def library_size_note():
         pass
 
 
+def research_mode(pdir):
+    from . import research
+    return research.mode(pdir)
+
+
 def research_inputs(pdir, again=False):
     """1.5.0: broll --research: the researchers' inputs (one per few subjects), unless the research is "quick"."""
     from . import research
@@ -3380,8 +3423,13 @@ def research_inputs(pdir, again=False):
     plan, problems = check_plan(pdir, quiet=True)
     if problems:
         die('the plan has problems: python run.py broll ' + pdir.name + ' --check')
-    paths = research.write_inputs(pdir, again=again)
     from . import libraryfirst
+    if research.mode(pdir) == 'library':                  # EK-048
+        k, n = libraryfirst.without_researchers(pdir, again)
+        print(f'-> no researchers in this video ({modes.why(pdir, "research")}): the library first'
+              + (f' (it covers {k} of {n} people and films)' if n else '') + f', then the search steps. Next: python run.py broll {pdir.name}')
+        return []
+    paths = research.write_inputs(pdir, again=again)
     skipped = sorted(libraryfirst.skipped_keys(pdir)) if libraryfirst.on() else []
     if skipped:
         print(f'-> the library covers every place of {len(skipped)} subject(s) ({", ".join(skipped)}): no web research for '
@@ -3505,6 +3553,8 @@ def main():
         from . import fresh
         if fresh.now(pdir, dry=a.dry) and not a.dry:
             search_all(pdir)
+    elif a.hunt and not a.check and research_mode(pdir) == 'library':        # EK-048: its helpers are the researchers
+        print(f'-> no GIF hunt in this video ({modes.why(pdir, "research")}): what the search found stays')
     elif a.hunt:
         from . import gifhunt
         gifhunt.check(pdir) if a.check else gifhunt.run(pdir)

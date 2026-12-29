@@ -19,7 +19,7 @@ import re
 from pathlib import Path
 
 from .common import fmt_ts, load_json
-from .proof import ID, PAGE_FIELDS, check_source, clear, entry, is_file, load, on, save, show_s, sync
+from .proof import ID, PAGE_FIELDS, check_source, clear, entry, is_file, load, on, save, show_s, sync, wanted
 
 AT_ONCE = 2                     # pages opened side by side
 DEFAULT_S = 6.0                 # a clip's length when its place is not in plan.json yet
@@ -168,7 +168,7 @@ def search_input(pdir):
     pdir = Path(pdir)
     from . import triedpages
     doc = sync(pdir)
-    todo = open_facts(doc) if on(pdir) else []
+    todo = open_facts(doc) if wanted(pdir) else []       # (EK-048: in basic mode only his own links)
     if not todo:
         return None, 0
     L = ['FACTS TO PROVE: the page that says each one. One search for all of them.',
