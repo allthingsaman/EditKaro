@@ -175,6 +175,11 @@ gaming community, not a copy of one channel.
 - **No sign of it:** a sticker or an emoji (54 ± 3), money jokes (50 ± 2), a viewer's comment on the picture (52, too few). That does not make them wrong: they can carry a story that people watch once and like.
 - It shows what goes together, not why. It orders two equally good ideas, no more.
 
+**Which piece of music** (EK-045, 30 December 2026). The library has 186 pieces now, at least 15 for each mood, and the list names first what no video of his had yet.
+- The mood says what the scene needs, the words behind the name say its colour: a silly chase with car horns is another joke than an orchestra at a run. Take the one that makes the scene funnier, not the one that fits "chase".
+- An Indian colour where the joke is Indian: a giant three-note sting for a shock like in an evening serial, sitar over a hard beat for an entrance.
+- Nothing fits? No music. `python run.py fun --music <mood>` shows all of a mood, `--find` looks for a word.
+
 **What strangers said about EditKaro's own first ones** (27 December 2026, a fresh viewer for each video)
 - **They leave where the player has no goal:** a phone call, a menu, walking, a plan told in words. Cut that before you put a joke on it.
 - **Many stops one after the other can feel chopped.** No rule about it any more (the owner, 27 December 2026, below): the situation decides, and the viewer keeps the story.

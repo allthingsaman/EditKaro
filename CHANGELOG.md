@@ -22,7 +22,9 @@
   - **A page to test it on yourself:** old and new jokes side by side, nothing says which is which, and your picks decide whether the new way stays (`python run.py fun --proof`).
   - **What real viewers watch again** (`python run.py fun --replays`): EditKaro reads the public "most replayed" curve of good gaming videos of other people, and how many viewers name which second in a comment, and lays it over what their editors put in. Each kind of moment gets
     a number against the rest of the same video, with how far off it can be. The edit is told only what is clear ("viewers go back to this"): it says what comes first, it forbids nothing. Until something is clear, nothing changes. Four more videos a week, by itself.
-  - The way back: settings `"fun_now": false`, `"joke_versions": 1` for one idea a joke, and `"fun_replays": false`.
+  - **Music that doesn't wear out:** the pieces your videos had least often are offered first, two versions of one video count as one, and two pieces of one maker stand side by side only when there is no other. A new piece is checked before it goes on the shelf: does it play, is it there already (known by its notes), does
+    somebody sing in it? `python run.py fun --music` shows how many there are of each mood; "never use this one again" takes one out for good. The first set for a new computer has 29 pieces instead of 20.
+  - The way back: settings `"fun_now": false`, `"joke_versions": 1` for one idea a joke, `"fun_replays": false` and `"music_new_first": false`.
 - **Good gameplay counts too, even when you say nothing** (EK-051), in a video made from a stream.
   - **It finds it by itself:** where you play and say little, the helper that reads the stream looks three times as closely. Every scene gets a second number: would somebody who loves games enjoy this without a word? What that is depends on the
     game: a fight without a hit, a silent kill, a narrow escape, a clever way in, a view.

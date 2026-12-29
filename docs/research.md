@@ -2398,6 +2398,29 @@ wide. So: a moment, yes; which of two things in the same 10 seconds, no.
 **What it can't say.** Whether people go back because of the meme or because of the moment it answers (inside the same kind of moment, full-picture memes still stand about 6 higher); anything about the first and last seconds; whether a joke that nobody watches twice was bad. The kinds of moments come from a model
 that watched the videos: right most of the time, not always.
 
+## More music, and is it any good? (2026-12-30, EK-045)
+**Worn out, measured.** Eight finished stream videos played 16 to 29 pieces each, out of 59, all by one maker: every piece in 2.8 videos on average, the ones for a cool entrance in 3.4. The list of the editor often had only one to four left of a mood, once none. And "his last three videos" were
+three versions of the same video, because each version is a folder of its own.
+
+**Where free music comes from.** Open archives with a file for everybody and a licence at each piece: CC BY (free, also in a video that earns money, when the maker is named) and CC0 (free without a word). Left out: "share alike" and "no commercial use", pieces put up by somebody who is not the maker, two archives' words that
+don't agree, recordings of people in temples and streets (the one who recorded gives his licence, the ones who sing were not asked), films' songs. The makers' own pages were read where they answer. One open archive gave about ten large files, then asked for ten minutes of rest; with one file a minute after that rest it gave the last forty without a word.
+
+**The same piece under another name?** The notes that sound, four pictures a second, 12 numbers each, laid over the other piece at every shift. The first try compared the pictures as they are: copies 0.90 to 0.99, but two different drum pieces over one low note had 0.82. When that which sounds all the time is taken away
+first, copies (saved again, a minute out of the middle, quieter, as a small file) have 0.70 to 0.99 and 17,205 pairs of different pieces at most 0.31, or 0.41 when one of the two is only 15 seconds long. The line is 0.5. The shorter a piece, the higher a chance likeness. A copy that is played higher or faster is not recognised.
+
+**The tempo** from where the sound gets louder: of 53 pieces whose beat is known 30 were right, 14 exactly half or double, 9 wrong. So the list says "about", and the maker's own number is taken where there is one. **A voice** in it: the sound model found one in at most 2 % of any piece, so the limit of 10 % has never thrown out a
+good one; it was not tried on songs.
+
+**Does a piece fit its mood?** Nobody listened yet, so three things were laid side by side: what its maker says, its title, and what a model hears that gets the sound.
+- One model answered confidently and wrongly (a lonely trumpet: "triumphant brass and drums"). Asked about ten pieces with one clear instrument, another one had nine right. Only that one was used.
+- It would have put 87 of 135 of the new pieces in the same mood (two answers of nine allowed; guessing gives 22 %), and 15 of 20 of the ones that were there before. Where it said "wrong for that" against its maker's words the piece stayed out (four pieces); where maker and ears agreed on another mood, the piece moved (six).
+- 33 pieces, most of them from small games, have only a title to go by. There the ears decide: 16 landed in another mood than their title promised (a "Victory" that is a slow guitar and a sad cello). The mood of these 33 is the least sure.
+- The sound model that comes with EditKaro is no judge of moods: its numbers are tiny for every tune. It only gives a question mark in `fun --music`.
+
+**As loud as the others:** twelve seconds of each piece built the way a video does it: the old ones -17.4 (from -23.0 to -17.0), the new ones -17.3 (from -20.9 to -17.0).
+
+**The editor's input** grew from about 11,140 to about 11,400 tokens with 186 pieces instead of 59: five of each mood are named, in at most 44 letters each.
+
 ## The first set of memes, sounds and music (2026-12-29, EK-049)
 **What a gaming video really uses.** The owner's eight finished stream videos used 294 different things of his library, 628 times: 132 clips that fill the picture, 93 sounds, 59 pieces of music, a few cut-out clips and stickers. The
 famous ones came again and again. So a small set of the right ones beats a big one: 150 names, every kind of moment covered at least twice.

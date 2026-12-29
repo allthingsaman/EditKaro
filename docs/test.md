@@ -996,6 +996,8 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [x] ✅ **Switched off or nothing clear** (`"fun_replays": false`): the editor's input of nine of your stream videos is the one of before, letter by letter. With today's numbers it is one line longer.
 - [ ] 👀 **The numbers with your own eyes:** `python run.py fun --replays`. Does it fit what you feel when you watch such videos?
 - [ ] 👀 **The jokes you praised so far:** `python run.py fun --loved`. There are two, both from 27 December. Is one missing?
+- [x] ✅ **More music:** 186 pieces instead of 59, by eleven makers instead of one, each with its page, its licence and its maker's line. Each one plays, is no copy of another one, comes out as loud as the old ones, and a model listened to it.
+- [ ] 👀 **The new music with your own ears:** "show me the music" (`python run.py library --memes --open`, then "Music"). Nobody has heard it yet. One you don't like: "never use <its name> again".
 - [ ] 👀 **Which joke is funnier?** Open the page `jokes-old-or-new.html`: moments of your videos, each twice, with two different jokes. Choose with the arrow keys, then "Send to Claude". It tells you whether the new way of writing jokes won; if not, it is changed again.
 - [ ] 🧪 **On the watch page:** write "very good" or "not funny" at a written joke. Does Claude tell you that it was kept, and rightly?
 
