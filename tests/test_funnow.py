@@ -189,6 +189,36 @@ class TheCheck(Now):
         self.assertFalse((d / 'found.json').exists())
         self.assertFalse(funnow.waiting())
 
+    def test_a_library_he_filled_himself_gets_only_the_clips_of_now(self):
+        self.row('dhol')
+        d = self.dir / 'output' / 'trend-scout'
+        d.mkdir()
+        funnow.packet()
+        clip = {'kind': 'meme', 'feeling': 'fail', 's': 3, 'search': ['lanka lag gayi meme template']}
+        save_json(d / 'found.json', {'items': [self.item(seen=[{'from': 'S1'}, self.web()], clip=clip)]})
+        save_json(d / 'evidence.json', {**load_json(d / 'evidence.json'), 'saw': self.SAW})
+        a = argparse.Namespace(popular=True, fill=False, right=None, wrong=None, status=False, again=False)
+        with mock.patch.object(funnow, 'open_page', lambda url, read=None: ('ok', self.pages[url])), mock.patch.object(funfill, 'allowed', lambda: True):
+            funfill.command(a)
+            self.assertEqual(self.started, [('--popular',)])
+            asked = []
+            with mock.patch.object(funfill.fs, 'run', lambda every, doc, tools, stop: asked.extend(t['name'] for t in every)), mock.patch.object(funfill, 'look', lambda *x: 0):
+                funfill.command(argparse.Namespace(**{**vars(a), 'fill': True}))
+            self.assertEqual(asked, ['Lanka lag gayi'])        # (none of the first set's 150)
+            self.out.truncate(0)
+            funfill.command(argparse.Namespace(**{**vars(a), 'popular': False}))
+        self.assertIn('stays as it is', self.out.getvalue())
+        self.assertFalse(funfill.mine() or funfill.due())
+
+    def test_a_broken_answer_is_said_and_kept(self):
+        funnow.packet()
+        f = self.dir / 'output' / 'trend-scout' / 'found.json'
+        f.write_text('{"items": [,]}', encoding='utf-8')
+        told = []
+        self.assertEqual(funnow.take(told.append, self.read), (0, 0))
+        self.assertIn('no good JSON', told[0])
+        self.assertTrue(f.exists())
+
     def test_found_again_it_keeps_its_number(self):
         self.list_(thing(7, seen=((50, 'a.example'), (55, 'b.example'))), thing(8, 'Setu toot gaya', seen=((20, 'a.example'), (25, 'b.example'))))
         good, again, _ = funnow.checked({'items': [self.item('Lanka lag gayi', seen=[self.web(), {'from': 'S1'}]), self.item('Naya mazaak', seen=[self.web(text='naya mazaak'), {'from': 'S1'}]),

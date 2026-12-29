@@ -2346,6 +2346,20 @@ Levels: guides say 18 to 24 dB under a voice. That is a quiet bed, and he asked 
 
 **The looks** are drawn over the finished picture, 60 frames a second in full HD: 8 seconds for a look of 4 seconds with OpenCV's 8-bit operations (40 seconds with plain number arrays).
 
+## What people laugh about now (2026-12-29, EK-045)
+**Where it can be read.** Looked at again on 29 December: the official interface for search trends still takes only invited testers and leaves out the list of the day; the public list of the day's searches in India has news, cricket and politics,
+hardly a joke, so only its lines about games are used. A video's top 150 comments come in 6 to 8 seconds without a login.
+
+**What viewers write, measured:** 3,583 comments under 26 new videos of ten gaming channels. Counting words that several people wrote gives mostly requests ("next part", "please reply"). Two things help: the same count under ten older videos (2,700 phrases people
+always write, left out), and the rule that at least two channels' viewers must write it. What is left is about twenty lines, four or five of them jokes. So comments are a second place for something, seldom the first; the best-liked short ones show how people joke now.
+
+**What editors use, measured:** the picture-and-sound AI needed 30 to 150 seconds for a video of 8 to 33 minutes. Its words are mostly right, the names it gives often not.
+
+**Does the page really say so?** 35 pages an earlier helper had named, for 18 things: 34 opened for a program, 32 say their own day, and every day it had written was right (one was the day of a change, not of the first print). Does the page name the thing? Seen on 35 of 41 right pairs of
+thing and page (the others are Hindi pages that call it something else), and on 6 % of the wrong ones. So one of a thing's pages has to name it, not each.
+
+**The cost.** The helper before this one searched freely: 197 pages, 320,000 tokens. Now it gets what code saw, may open 14 pages, and stops when it has enough.
+
 ## The first set of memes, sounds and music (2026-12-29, EK-049)
 **What a gaming video really uses.** The owner's eight finished stream videos used 294 different things of his library, 628 times: 132 clips that fill the picture, 93 sounds, 59 pieces of music, a few cut-out clips and stickers. The
 famous ones came again and again. So a small set of the right ones beats a big one: 150 names, every kind of moment covered at least twice.

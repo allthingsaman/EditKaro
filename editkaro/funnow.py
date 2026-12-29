@@ -121,7 +121,7 @@ def about(pdir):
     p = load_json(Path(pdir) / 'project.json', {}) or {}
     choice = load_json(Path(pdir) / 'stream' / 'choice.json', {}) or {}
     words = [Path(pdir).name.replace('-', ' '), p.get('title'), p.get('video_name'), (p.get('stream') or {}).get('title'), (p.get('stream') or {}).get('story'), choice.get('title'), choice.get('story')]
-    return about_of(pdir)[1], [str(w).strip() for w in dict.fromkeys(words) if w]
+    return about_of(pdir)[1], [str(w).strip() for w in dict.fromkeys(words) if w and not re.fullmatch(r'[\w-]{11}', str(w).strip())]       # (a video's id says nothing)
 
 
 def is_about(games, pdir):
@@ -405,7 +405,11 @@ def take(say=print, read=None):
     """The helper's answer: checked, into the list; its clips and sounds to the library's list of things to fetch. -> (new on the list, to fetch)"""
     from . import funfill
     d = home()
-    got, e = load_json(d / 'found.json', None), load_json(d / 'evidence.json', {}) or {}
+    try:
+        got, e = load_json(d / 'found.json', None), load_json(d / 'evidence.json', {}) or {}
+    except ValueError as err:                                # (a comma too many: a second to mend, a whole search to do again)
+        say(f'{_where("found.json")} is no good JSON ({err}): mend that place, then this again')
+        return 0, 0
     if got is None:
         say(f'nothing written yet: {_where("found.json")}')
         return 0, 0

@@ -44,7 +44,7 @@ The file named by `WRITE`, plain JSON:
   {"again": "N3", "seen": [{"from": "V7"}], "state": "everywhere"}
 ]}
 ```
-- `game`: the video's game, by its usual name. `name`: what people call it. `kind`: `phrase` (words people say or write), `format` (a way of telling a joke), `sound`, `news` (something about a game; then `games` names it).
+- `game`: the video's game, short, as the titles in the input write it ("GTA 6", never the long name); `games` the same way. `name`: what people call it. `kind`: `phrase` (words people say or write), `format` (a way of telling a joke), `sound`, `news` (something about a game; then `games` names it).
 - `words`: the exact line in Hinglish with Latin letters, empty when there is none.
 - `how`: **the most important part.** The set-up, then the joke, in one or two sentences: an editor who never saw it must be able to use it right. Not what it is, not how popular it is.
 - `since`: the first day you saw it on. `moments`: from the input's list, at most 5. `games`: only when it belongs to certain games.

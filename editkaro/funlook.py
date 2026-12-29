@@ -28,7 +28,7 @@ from .common import ROOT, load_json, save_json, settings
 NEWEST, NOT_OLDER = 3, 21       # so many of a channel's newest videos, and how many days old they may be
 COMMENTS = 150                  # the top comments of a video: 6 to 8 seconds
 OLD_ONE = 40                    # the usual talk under a channel: read once under its 40th newest video
-WATCH_MOST_S = 45 * 60          # Gemini watches no longer video than this (its free day holds 7.5 hours a key)
+WATCH_MOST_S = 35 * 60          # Gemini watches no longer video than this (one of 39 minutes took 6 minutes and gave 17 things; its free day holds 7.5 hours a key)
 WATCH_AT_ONCE = 2
 WRITERS, UNDER_ONE = 3, 5       # a phrase counts when so many different people wrote it, under the videos of two channels, or of one
 SINGLE = 5                     # single words among the phrases, at most (a word says little by itself)
@@ -159,7 +159,7 @@ def counted(videos):
     return out
 
 
-def phrases(videos, usual=(), most=25):
+def phrases(videos, usual=(), most=20):
     """What several different viewers wrote, the widest spread first: [{'text', 'people', 'channels', 'video', 'day', 'like': one of the comments}].
     usual: phrases people write under older videos too."""
     plain, praise, usual = _plain(), {ear(w) for w in PRAISE}, set(usual)
@@ -172,7 +172,7 @@ def phrases(videos, usual=(), most=25):
             continue
         if all(x in titles or x in plain for x in ks) and (g['n'] < 4 or all(x in titles or x in praise for x in ks)):
             continue                                         # (four everyday words can be a famous line: "ye badi achi baat hai")
-        if g['n'] == 1 and (len(g['who']) < WRITERS + 1 or len(g['videos']) < 2 or len(k) < (2 if k.isdigit() else 3) or k.isdigit() and len(k) > 3):
+        if g['n'] == 1 and (len(g['who']) < WRITERS + 1 or len(g['videos']) < 2 or len(k) < (2 if k.isdigit() else 3) or k.isdigit() and not (31 < int(k) < 1000 and int(k) % 10)):       # ("67" may be a joke, "20" is a number)
             continue
         got.append((k, g, raw))
     got.sort(key=lambda x: (-len(x[1]['who']), -x[1]['n']))
@@ -286,8 +286,8 @@ def used(new, say, troubles):
             x['videos'] = sorted({*x['videos'], v['id']})
             x['channels'] = sorted({*x['channels'], v['channel']})
             x['day'] = max(x['day'], v['day'])
-    clips = [x for x in out.values() if x['kind'] != 'joke_text'] + [x for x in out.values() if x['kind'] == 'joke_text' and len(x['videos']) > 1]
-    return sorted(clips, key=lambda x: (-len(x['channels']), -len(x['videos']), x['day']))
+    clips = [x for x in out.values() if x['kind'] not in ('joke_text', 'sticker') or len(x['videos']) > 1]       # (a written joke or a sticker of one video is that video's own)
+    return sorted(clips, key=lambda x: (-len(x['channels']), -len(x['videos']), x['moment'] == 'other', [-ord(c) for c in x['day']]))
 
 
 # ---------------------------------------------------------------- the lists
