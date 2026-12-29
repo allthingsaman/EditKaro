@@ -1440,7 +1440,8 @@ def main():
             gone = [i for i in x.out if any(str(f.get('id')) == i for f in plan.get('fun') or [])]
             if not gone:
                 die(f"no {', '.join(x.out)} in this video's fun")
-            funlib.taken_out(pdir.name, [f for f in plan['fun'] if str(f.get('id')) in gone])
+            from . import funjokes
+            funlib.taken_out(pdir.name, funjokes.settle(pdir, [f for f in plan['fun'] if str(f.get('id')) in gone], 0)[0])
             plan['fun'] = [f for f in plan['fun'] if str(f.get('id')) not in gone]
             save_json(pdir / 'polish.json', plan)
             print(f"-> out of the video: {', '.join(gone)}. next: python run.py polish {pdir.name} --build")

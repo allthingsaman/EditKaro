@@ -17,7 +17,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import fun, funjokes as fj, funnow, watchpage as wp  # noqa: E402
+from editkaro import fun, funfill, funjokes as fj, funnow, watchpage as wp  # noqa: E402
 from editkaro.common import load_json, save_json  # noqa: E402
 from tests.test_fun import Work  # noqa: E402
 
@@ -259,6 +259,20 @@ class TheAnswer(Jokes):
         t = {**self.tl, 'tracks': {**self.tl['tracks'], 'V6': [{'graphic': 'fun', 'id': 'U1', 'rec_f': 300, 'len_f': 50}]}}
         save_json(self.p / 'timeline.json', t)
         self.assertEqual([(j['text'], j['design'], j['a'], j['b']) for j in fj.written(self.p)], [('Toll: 40 rupaye', 'bill', 12.0, 14.0)])
+
+
+class TheLibrary(Jokes):
+    def test_a_sound_that_only_an_idea_has_stays_and_is_noted(self):
+        self.plan(entry(ideas=[*IDEAS[:2], {**IDEAS[2], 'item': 'shankh'}]))
+        with mock.patch.object(funfill, 'OUTPUT', self.dir / 'output'):
+            self.assertEqual(set(funfill.in_work()), {'dhol', 'shankh'})
+        self.row('shankh', kind='sound', path=str(self.dir / 'shankh.wav'), s=1.0)
+        self.ask(entry(ideas=[*IDEAS[:2], {**IDEAS[2], 'item': 'shankh'}]))
+        self.answer(U1='Visa nahi laga.')
+        out = []
+        with mock.patch('editkaro.funlib.taken_out', lambda p, items: out.extend(x['item'] for x in items)), mock.patch.object(fun, 'project_dir', lambda n: self.dir / 'output' / n):
+            self.assertIn('out of the video: U1', self.command(self.p.name, '--out', 'U1'))
+        self.assertEqual((out, load_json(self.p / 'polish.json')['fun']), (['shankh'], []))
 
 
 class HisWords(Jokes):

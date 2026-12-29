@@ -868,8 +868,9 @@ def in_work():
         if time.time() - f.stat().st_mtime > 45 * 86400:     # (nobody worked on it for weeks: it comes back when it is opened again)
             continue
         for x in (load_json(f, {}) or {}).get('fun') or []:
-            if isinstance(x, dict) and x.get('item'):
-                out.setdefault(x['item'], f.parent.name)
+            for one in [x, *(x.get('versions') or [])] if isinstance(x, dict) else ():      # (EK-045: an idea can have its own sound)
+                if isinstance(one, dict) and one.get('item'):
+                    out.setdefault(one['item'], f.parent.name)
     return out
 
 
