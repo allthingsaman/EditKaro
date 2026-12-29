@@ -53,7 +53,9 @@ class AsToday(Folder):
         tl = ts.cut(pdir, self.SAID, remove)
         from editkaro import export
         plan = export.resolve_plan(tl, name, False)
-        return {'project': self.load(name, 'project.json'), 'timeline': tl, 'clips': plan['clips'], 'tracks': plan['video_names'],
+        project = self.load(name, 'project.json')
+        self.assertEqual(project.pop('mode'), 'standard')                # EK-048 writes it down; all the rest is as it was
+        return {'project': project, 'timeline': tl, 'clips': plan['clips'], 'tracks': plan['video_names'],
                 'said': [ln for ln in said.splitlines() if 'starts' in ln or 'the sound of the video' in ln],
                 'in alongside': sorted(p.name for p in (pdir / 'alongside').iterdir())}
 
