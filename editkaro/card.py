@@ -7,7 +7,7 @@ doesn't. Every step asks here instead of finding out by itself:
     model(path, key, exam)          EK-016 phase 2: a model that tries itself on this card once (as fast? the same answers?)
     together(fn, items)             the same work on many pictures: several at once on the processor's cores, in order
     used(key, on_card)              one fact for the stopwatch (run.py, `python run.py timing <project>`)
-    listing()                       every model and video job with "card" or "processor" and why (`python run.py gpu`)
+    listing()                       every model, video job and drawing with "card" or "processor" and why (`python run.py gpu`)
 
 EK-038: NVIDIA, AMD or Intel. chips.py knows the makes and which chip is used (settings "card"); an NVIDIA card is asked exactly
 as before (tests/test_card_photo.py), on the others every step tries itself first (trials.py for the video jobs).
@@ -667,11 +667,16 @@ JOBS = {
     'second-even': {'name': 'an even copy of the second recording', 'in': 'pair', 'write': 'h264', 'setting': 'video_gpu'},
     'edit-copies': {'name': 'edit copies for Resolve', 'in': 'export', 'why': 'no card writes their formats (DNxHR, ProRes)'},
 }
+# EK-050: what is drawn by a hidden browser. A table of its own: every line of JOBS is a question to ffmpeg (tests/test_card_photo.py).
+DRAWN = {
+    'moving-graphics': {'name': 'moving graphics (numbers, names, lists)', 'in': 'polish, graphics',
+                        'why': 'measured on an RTX 3050 (31 Dec 2026): no faster there, ten of them 215 s, the processor 212'},
+}
 
 
 def name_of(key):
-    """A model or video job in plain words (an unknown key: itself)."""
-    return (MODELS.get(key) or JOBS.get(key) or {'name': key})['name']
+    """A model, a video job or something drawn, in plain words (an unknown key: itself)."""
+    return (MODELS.get(key) or JOBS.get(key) or DRAWN.get(key) or {'name': key})['name']
 
 
 def _switched_off(setting, cfg):
@@ -719,7 +724,7 @@ def _tried(key):
 
 
 def listing(cfg=None, tried=_tried):
-    """[(kind 'model' | 'video', key, on the card True / False, why)] of everything in MODELS and JOBS, on this
+    """[(kind 'model' | 'video' | 'drawn', key, on the card True / False, why)] of everything in MODELS, JOBS and DRAWN, on this
     computer with these settings. A model that should be on the card is started there (`tried`)."""
     cfg = settings() if cfg is None else cfg
     out = []
@@ -770,7 +775,7 @@ def listing(cfg=None, tried=_tried):
         if key == 'save-video' and str(cfg.get('encoder', 'auto')) == 'x264':
             on, why = False, 'settings "encoder" is "x264"'
         out.append(('video', key, on, why))
-    return out
+    return out + [('drawn', key, False, d['why']) for key, d in DRAWN.items()]
 
 
 # what each writing job asks of an encoder (chips.MAKES), for the list of another make's card
@@ -830,11 +835,11 @@ def print_listing(rows=None, now=None):
         print(f"-> the graphics card: {mine['name']} (how much of it is in use can't be asked)")
     else:
         print('-> the graphics card: no NVIDIA card found')
-    for kind, title in (('model', 'Models'), ('video', 'Video jobs')):
+    for kind, title in (('model', 'Models'), ('video', 'Video jobs'), ('drawn', 'Drawing')):
         print(f'\n{title}')
         for k, key, on, why in rows:
             if k == kind:
-                info = MODELS.get(key) or JOBS[key]
+                info = MODELS.get(key) or JOBS.get(key) or DRAWN[key]
                 print(f"  {'card' if on else 'processor':<10}{info['name']:<40}{info['in']:<34}{why}".rstrip())
     on = sum(1 for r in rows if r[2])
     print(f'\n{on} of {len(rows)} on the card. A step the card refuses is done by the processor, by itself.')

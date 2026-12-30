@@ -558,7 +558,7 @@ class TheList(unittest.TestCase):
     def test_every_model_and_job_and_a_reason_for_every_processor(self):
         for kw in ({}, {'cuda': False, 'works': False, 'installed': False}, {'system': 'posix'}, {'tried': lambda key: False}):
             rows = self.rows(**kw)
-            self.assertEqual(set(rows), set(card.MODELS) | set(card.JOBS))
+            self.assertEqual(set(rows), set(card.MODELS) | set(card.JOBS) | set(card.DRAWN))
             self.assertEqual([k for k, (on, why) in rows.items() if not on and not why], [], kw)
 
     def test_the_card_and_the_ways_back(self):

@@ -295,6 +295,8 @@ def render(page_dir, frames_dir=None, mov=True):
     ok, why = ready()
     if not ok:
         raise RuntimeError(why)
+    from .card import used
+    used('moving-graphics', False)                      # (EK-050: no faster on the card: card.DRAWN, docs/research.md)
     page_dir = Path(page_dir)
     frames_dir = Path(frames_dir or page_dir.with_name(page_dir.name + '-frames'))
     shutil.rmtree(frames_dir, ignore_errors=True)
