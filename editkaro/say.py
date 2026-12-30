@@ -125,7 +125,7 @@ def tries(lines, voice, out, seed, takes=TAKES, quiet=False):
     env = dict(os.environ, HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1', TOKENIZERS_PARALLELISM='false')
     # -I -B: nothing of EditKaro's own packages gets in, and not a file is written into the model's folders
     p = subprocess.Popen([str(at['python']), '-I', '-B', '-X', 'utf8', str(Path(__file__).with_name('voiceworker.py')), str(job)], env=env,
-                         stdout=subprocess.PIPE, stderr=subprocess.PIPE if quiet else subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
     got, about, last = {}, {}, []
     for ln in p.stdout:
         if not ln.startswith('@'):
