@@ -21,6 +21,7 @@ Everything stays in output/my-voice/ on this computer (git-ignored):
 import argparse
 import hashlib
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -134,7 +135,8 @@ def parts_of(t, words, x, db):
             # its exact words: the line's own where they were heard, what was heard where it is another word
             text = ' '.join(want if s >= lines_of.LIKE else ' '.join(words[k]['w'].strip() for k in ks) for want, ks, s in part if ks)
             pauses = sum(max(0.0, q['s'] - p['e'] - 0.8) for p, q in zip(words[k0:k1], words[k0 + 1:k1 + 1]))
-            out.append({'a': round(a, 2), 'b': round(b, 2), 'seconds': round(b - a, 1), 'text': text, 'n': len(text.split()), 'whole': len(part) == len(got),
+            out.append({'a': round(a, 2), 'b': round(b, 2), 'seconds': round(b - a, 1), 'text': text, 'line': ' '.join(want for want, _, _ in part),
+                        'n': len(text.split()), 'whole': len(part) == len(got),
                         'said': round(float(np.mean([s for *_, s in part])), 3), 'db': snd.above(db, words, a, b),
                         'sure': round(float(np.mean([words[k].get('p', 0.5) for k in ks])), 2), 'crushed': snd.crushed(said), 'pauses': round(pauses, 1),
                         'pace': snd.pace(len(text.split()), said)})
@@ -228,7 +230,7 @@ def new_recordings(d):
     return [p for p in got if file_key(p) not in read]
 
 
-def add(paths, print_of=None):
+def add(paths, print_of=None, listen=None):
     """Read recordings, together with the ones before. -> voice.json as it is now (saved)."""
     d = load()
     if print_of is None:
@@ -258,12 +260,12 @@ def add(paths, print_of=None):
         for i, ts in got.items():
             tries.setdefault(i, []).extend(ts)
         free += [(r, a, b) for a, b in talk]
-    d = settle(d, recs, tries, free, choose(tries, known), print_of)
+    d = settle(d, recs, tries, free, choose(tries, known), print_of, listen)
     save_json(home() / 'voice.json', d)
     return d
 
 
-def settle(d, recs, tries, free, got, print_of):
+def settle(d, recs, tries, free, got, print_of, listen=None):
     """The clips cut, how you talk written, what is missing named. -> voice.json's content."""
     import soundfile as sf
     by, now = {r['key']: r for r in recs}, time.strftime('%Y-%m-%d')
@@ -303,7 +305,7 @@ def settle(d, recs, tries, free, got, print_of):
         best, part, why = best_part(got['mine'][i]) if got['mine'].get(i) else (None, None, '')
         old = (d.get('clips') or {}).get(i)
         if best is not None:
-            out['clips'][i] = {'text': part['text'], 'lang': best['lang'], 'seconds': part['seconds'], 'at': part['a'], 'recording': best['rec'],
+            out['clips'][i] = {'text': part['text'], 'line': part['line'], 'lang': best['lang'], 'seconds': part['seconds'], 'at': part['a'], 'recording': best['rec'],
                                'tries': len(got['mine'][i]), 'db': part['db'], 'pace': part['pace'], 'who': best['who'],
                                **cut(i, by[best['rec']], part['a'], part['b'])}
         elif old and old['recording'] in gone and (home() / old['file']).is_file():
@@ -313,6 +315,7 @@ def settle(d, recs, tries, free, got, print_of):
             why = why or ('another voice says it' if i in others else f"at {fmt_ts(begun[-1]['s'])} only a part of it was heard" if begun else
                           'it is not in the recording')
             out['missing'].append({'line': i, 'why': why})
+    exact_words(out['clips'], listen)
     for f in clips.glob('*.wav'):
         if f.stem != 'permission' and f.stem not in out['clips']:
             f.unlink()
@@ -329,6 +332,21 @@ def settle(d, recs, tries, free, got, print_of):
     if (out['yes'] or {}).get('key') != out['key']:
         out['yes'] = None                               # (new clips: another sample, another yes)
     return out
+
+
+def exact_words(clips, listen=None):
+    """The voice model wants exactly the words of a clip. In a whole recording the speech model leaves out a small word now and then ("na"), and a
+    reader does too: where the two differ, the clip alone is heard once more, and the text that is nearer to it stays."""
+    doubt = {i: c for i, c in clips.items() if c.get('line') and c['line'] != c['text']}
+    if doubt:
+        if listen is None:
+            from .say import listen
+        heard = listen([(str(home() / c['file']), c['lang']) for c in doubt.values()])
+        for c in doubt.values():
+            words = heard[str(home() / c['file'])]['words']
+            c['text'] = max((c['line'], c['text']), key=lambda t: sum(lines_of.heard(t, words)))
+    for c in clips.values():
+        c.pop('line', None)
 
 
 def talk_of(free, got, print_of, d):
@@ -566,7 +584,8 @@ def main():
         t = d['talk']
         print(f"-> how you talk: {home() / 'how-you-talk.md'}" + ('' if 'pace' in t else f" (too little free talk: {t.get('seconds', 0)} s; the three questions after the lines)"))
     if paths and d['clips'] and not a.no_sample and not voicemodel.why_not():
-        if sample():
+        # (a program of its own: what heard your recording still holds a part of the card, and the voice model needs all of it)
+        if subprocess.run([sys.executable, '-X', 'utf8', '-m', 'editkaro.myvoice', '--sample'], cwd=common.ROOT).returncode == 0:
             return
     print(f'next: {next_step(load())}')
 

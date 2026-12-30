@@ -211,7 +211,7 @@ def speak(lines, out, voice, takes=TAKES, rounds=ROUNDS, quiet=False):
     if why:
         print(f'-> not spoken: {why}')
         return []
-    session = snd.know_voices()
+    session = snd.know_voices(card=False)
 
     def print_of(f):
         return snd.voice_print(snd.decode(f), session) if session is not None else None

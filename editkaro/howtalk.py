@@ -92,7 +92,9 @@ def facts(parts):
         if k and k not in small:
             names.setdefault(k, readable(w).lower())
             count[k] += 1
-    out['favourites'] = [[names[k], n] for k, n in count.most_common(40) if n >= (2 if k in FLAVOUR else 3)][:10]
+    # (the little words first: they are the person, "movie" is only what the talk was about)
+    often = sorted(((k, n) for k, n in count.items() if n >= (2 if k in FLAVOUR else 3)), key=lambda kn: (kn[0] not in FLAVOUR, -kn[1]))
+    out['favourites'] = [[names[k], n] for k, n in often][:10]
     said = [s for ws, _ in parts for s in ([ws[ln['i0']:ln['i1'] + 1] for ln in sentences(ws)])]
     said = [s for s in said if len(s) >= 3]
     if said:
@@ -130,7 +132,7 @@ def text(f, who=None, now=''):
     if f.get('language') == 'hinglish':
         out.append(f'- **English in between:** at least {f["english_share"] * 100:.0f} of 100 words' + (f': {", ".join(f["english_words"])}.' if f['english_words'] else '.'))
     if f.get('favourites'):
-        out.append('- **Words you like:** ' + ', '.join(f'{w} ({n})' for w, n in f['favourites']) + '.')
+        out.append('- **Words you say often:** ' + ', '.join(f'{w} ({n})' for w, n in f['favourites']) + '.')
     if f.get('starts'):
         out.append('- **Your sentences start with:** ' + ', '.join(f'{w} ({n})' for w, n in f['starts']) + '.')
     if f.get('sentence_words'):

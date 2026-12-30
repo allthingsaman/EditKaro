@@ -106,10 +106,15 @@ def fades(x, sr, into=0.005, out=0.025):
 
 # ---------------------------------------------------------------- whose voice
 
-def know_voices():
-    """The small model that knows voices, or None when it could not be fetched (26 MB, once)."""
+def know_voices(card=True):
+    """The small model that knows voices, or None when it could not be fetched (26 MB, once). card False: on the processor (the voice model
+    needs the whole card, and this one would hold a quarter of a GB of it)."""
     from . import whotalks
-    return whotalks.open_model()
+    if card:
+        return whotalks.open_model()
+    from . import card as hw, vision
+    path = vision.model_file('who')
+    return hw.session(path, 'who', False, vision._options) if path else None
 
 
 def voice_print(x, session):

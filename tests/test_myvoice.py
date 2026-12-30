@@ -88,7 +88,10 @@ class Folder(unittest.TestCase):
 
     def add(self, *files):
         with contextlib.redirect_stdout(io.StringIO()):
-            return myvoice.add(files, print_of)
+            return myvoice.add(files, print_of, self.once_more)
+
+    def once_more(self, files):
+        raise AssertionError('no clip here has other words than its line')
 
     def said(self, fn, *a):
         text = io.StringIO()
@@ -183,6 +186,23 @@ class TheRecording(Folder):
         said = self.said(myvoice.show, d)
         self.assertIn('line 5 (surprised): it is not in the recording', said)
         self.assertIn(ROW['surprised']['hinglish'], said)                                # the one line to record again, word for word
+
+    def test_the_exact_words_of_a_clip(self):
+        """A small word is missing in what was heard: left out by the reader, or by the speech model? The clip alone is heard once more."""
+        short = line('inviting').replace('पसंद ना आए', 'पसंद आए')
+        self.assertNotEqual(short, line('inviting'))
+        for really in (line('inviting'), short):
+            asked = []
+
+            def once_more(files):
+                asked.extend(files)
+                return {f: {'words': really.split()} for f, _ in files}
+            self.once_more = once_more
+            d = self.add(self.record(f'{len(really)}.wav', [ALL[0], (short, SITA)]))
+            self.assertEqual(d['clips']['inviting']['text'], really)
+            self.assertNotIn('line', d['clips']['inviting'])
+            self.assertEqual([Path(f).name for f, _ in asked], ['inviting.wav'])
+            self.said(myvoice.forget, True)
 
     def test_no_permission_no_copy(self):
         d = self.add(self.record('a.wav', ALL[1:]))
@@ -293,6 +313,22 @@ class TheYes(Folder):
         self.said(myvoice.thats_me)
         v, why = myvoice.voice()
         self.assertEqual((v['who'], len(v['clips']), why), ('mine', 10, ''))
+
+    def test_the_recording_then_the_sample_in_a_program_of_its_own(self):
+        """What heard the recording holds a part of the card, and the voice model needs all of it."""
+        f, asked = self.record('new.wav', ALL), []
+
+        def run(cmd, **kw):
+            asked.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0)
+        with mock.patch.object(sys, 'argv', ['myvoice', str(f)]), mock.patch.object(voicemodel, 'why_not', return_value=''), \
+                mock.patch.object(myvoice, 'add', lambda paths: myvoice.load()), mock.patch.object(myvoice.subprocess, 'run', run):
+            self.assertIn('10 of 10 feelings found', self.said(myvoice.main))
+        self.assertEqual(asked[0][-2:], ['editkaro.myvoice', '--sample'])
+        with mock.patch.object(sys, 'argv', ['myvoice', str(f)]), mock.patch.object(voicemodel, 'why_not', return_value='no card here'), \
+                mock.patch.object(myvoice, 'add', lambda paths: myvoice.load()), mock.patch.object(myvoice.subprocess, 'run', run):
+            self.assertIn('next: no card here', self.said(myvoice.main))
+        self.assertEqual(len(asked), 1)
 
     def test_another_sound_in_the_place_of_a_clip(self):
         self.said(myvoice.sample, self.speak)

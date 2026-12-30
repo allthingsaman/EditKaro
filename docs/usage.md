@@ -581,7 +581,7 @@ The page to read from, and all of it in simple words: **[your-voice.md](your-voi
 - **How you talk:** `how-you-talk.md` says how fast you talk, your pauses, how much your voice moves, the English words in between, the words you like, how your sentences start. Under 20 seconds of free talk it says "too little", under a minute "a first impression only".
 - **Everything stays in `output/my-voice/`** on this computer. `--forget` also deletes the sounds `say` made with your voice in other folders, but only files that are still exactly as EditKaro wrote them. A recording of yours in another folder stays.
 - **The voice model** comes only after your yes: about 5.5 GB, and about 5 GB for the programs it runs on, in EditKaro's cache, apart from everything else. Do you have it already? Settings `"voice_model"` names the folder, and EditKaro only reads it.
-- **An NVIDIA card with 4 GB is needed,** nearly all of it: close DaVinci Resolve and games first. Without such a card EditKaro says so in one sentence and gives you the page to read yourself.
+- **An NVIDIA card with 4 GB is needed,** nearly all of it, and about 8 GB of the computer's memory: close DaVinci Resolve and games first. Without such a card EditKaro says so in one sentence and gives you the page to read yourself.
 
 ### say: written lines, spoken (EK-047)
 ```

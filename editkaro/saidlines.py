@@ -7,6 +7,7 @@
 Words are compared by their sound ("video" and "वीडियो", "kya" and "क्या": common.sound_key), and two words heard as one, or one as two,
 count as the same ("EditKaro", "edit karo").
 """
+import functools
 import re
 
 import numpy as np
@@ -41,6 +42,7 @@ def versions(line):
     return [*out, {'lang': 'en', 'who': None, 'words': en, 'keys': [(key(w),) * 2 for w in en]}]
 
 
+@functools.lru_cache(20000)
 def key(word):
     return sound_key(norm_token(word.replace('_', '')))
 

@@ -1062,7 +1062,7 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [x] ✅ **From a recording to a voice, start to end,** with a made-up recording: the ready voice read the lines, with a fumble, a line said twice, one left out, and free talk in a noisy room. Ten of ten lines found, the missing one named; that line alone in
   a second recording was enough. The sample, the yes, three new lines, "forget my voice" (its sounds in another folder went too, the recordings stayed).
 - [x] ✅ **Permission:** without line 0 nothing is copied. With line 0 by another voice nothing is copied. Lines of a second voice are left out and named.
-- [x] ✅ **The ready voice Jahnavi:** 15 lines, every word heard as written.
+- [x] ✅ **The ready voice Jahnavi:** 15 lines in Hinglish and 12 in English, every word heard as written. A whole recording in English went through as well.
 - [ ] 🧪 **Your recording:** read [your-voice.md](your-voice.md) into your phone (about five minutes, no other help) and say "make my voice: (path)". Was the page clear? Were all lines found?
 - [ ] 👀 **The sample: is that you?** Three sentences in three feelings. Does the excited one sound excited, the serious one serious?
 - [ ] 👀 **Against the copy in the demo video:** the same sentence twice, nobody says which is which. Which one is more you?

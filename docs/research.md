@@ -2430,11 +2430,14 @@ good one; it was not tried on songs.
 - It needs 3 to 10 clean seconds of the person and the exact words in them, Hindi in Devanagari. **The feeling comes from that clip:** so there is one clip for each feeling. (Marks like "[laughs]" exist; the makers call them "best effort".)
 
 **Measured with the ready voice** (an RTX 3050 with 4 GB, 15 lines in Hinglish of 4 to 11 seconds, 60 tries): all 15 chosen tries were heard word for word by the speech model, which did not know the text. 8 minutes in all: 15 to 37 seconds a line for the four tries, the rest is loading and listening.
+The same lines in English, and one more: 12 of 12 word for word.
 The card was as good as full (3.7 of 4 GB). So nothing else may use it, and EditKaro looks first.
 
 **Finding the lines in a recording.** The speech model writes the recording down, and code looks for the cheapest way through each line's words, by their sound: "video" and "वीडियो", "edit karo" and "EditKaro" and "5" and "paanch" are the same. Words in between are allowed, a word that is missing or another one costs.
 Tried on a recording put together from the ready voice (a fumble, a line said twice, a line left out, free talk, a noisy room): all ten lines that were there were found, the missing one was named.
 - One trap: "main chai banane ki cheez deti hoon" sounds a little like the permission. So each important word of line 0 has to be heard at its own place in the line, and a "no" near it is a no.
+- The words of a clip have to be exact. In a whole recording the speech model leaves out a small word now and then ("na"). So a clip whose words differ from its line is heard once more, alone, and the nearer text stays. 18 of 19 clips then held exactly their words; in the last one
+  the second listen heard "I've finished" for "I finish".
 - Another: the model writes the same English word once in English letters and once in Devanagari, and numbers as digits. `data/loan_words.txt` and a table of numbers put that right.
 
 **Is it the same person?** The small model that tells the two speakers of a podcast apart (26 MB, Apache-2.0, in use since EK-029) makes a voice print of each line; two prints of one voice are much nearer to each other than two of different people, also when one line is angry and one is calm.
