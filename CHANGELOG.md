@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- **Your own voice, once** (EK-047, first part). You read 11 short lines into your phone, and EditKaro can speak a script in a copy of your voice.
+  - **The page to read from:** [docs/your-voice.md](docs/your-voice.md), in Hinglish and English, a line for him and for her. One take, mistakes and all: EditKaro finds every line and the best try of it, and names a line that is missing or too noisy.
+  - **Permission first.** The first line is your permission. Without it, or in another voice, nothing is copied, and no setting changes that. Other speakers are left out and named.
+  - **You hear a sample** before anything is used, and only "yes, that's me" switches your voice on. It stays on your computer. "Forget my voice" shows what goes, then deletes it with every sound made from it.
+  - **A feeling is spoken with your own feeling:** an excited line follows your excited line. Every line is spoken four times and checked by the speech model, which doesn't know the text. A line that isn't right is named.
+  - **How you talk:** a page about your speed, your pauses, the words you like. It makes a script sound like you.
+  - **Don't want to record? "Use Jahnavi":** one ready voice, a woman, made by a computer.
+  - **It needs an NVIDIA card with 4 GB** and a voice model of about 10 GB with its programs, which comes only after your yes to its size and licence. Without such a card you get the lines to read yourself, and that is the best voice anyway.
+  - New commands: `python run.py myvoice`, `python run.py say`. New setting: `"voice_model"`. The advert for your website comes with the second part. No other edit changes.
 - **Three modes: basic, standard and advanced** (EK-048). One word says how much work goes into a full edit or a stream's video, and so how much of your Claude limit it uses.
   - **Say it with your request:** "basic mode" (also "quick", "save my limit"), or "advanced mode" (also "deep", "best quality"). Say nothing: standard. The first message tells you what is left out and the word that brings it back.
   - **Basic:** clips only for the films, games and people you name, your library first; a gaming video with memes, sounds and your large face; the automatic checks. **Standard:** everything your words need, drawn jokes, music, and a critic who looks at the

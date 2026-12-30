@@ -1057,3 +1057,15 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [ ] 🧪 **A video in standard mode:** do you miss anything you had before?
 - [ ] 🧪 **"Go on in basic mode"** in the middle of an edit: is everything that was done still there, and does only the rest get smaller?
 - [ ] 👀 **How much each mode uses:** `/usage` before and after a video. (Measured numbers come with the next part of this task.)
+
+## Your own voice (EK-047, first part)
+- [x] ✅ **From a recording to a voice, start to end,** with a made-up recording: the ready voice read the lines, with a fumble, a line said twice, one left out, and free talk in a noisy room. Ten of ten lines found, the missing one named; that line alone in
+  a second recording was enough. The sample, the yes, three new lines, "forget my voice" (its sounds in another folder went too, the recordings stayed).
+- [x] ✅ **Permission:** without line 0 nothing is copied. With line 0 by another voice nothing is copied. Lines of a second voice are left out and named.
+- [x] ✅ **The ready voice Jahnavi:** 15 lines, every word heard as written.
+- [ ] 🧪 **Your recording:** read [your-voice.md](your-voice.md) into your phone (about five minutes, no other help) and say "make my voice: (path)". Was the page clear? Were all lines found?
+- [ ] 👀 **The sample: is that you?** Three sentences in three feelings. Does the excited one sound excited, the serious one serious?
+- [ ] 👀 **Against the copy in the demo video:** the same sentence twice, nobody says which is which. Which one is more you?
+- [ ] 👀 **"How you talk"** (`output/my-voice/how-you-talk.md`): is that how you talk? Which word is wrong?
+- [ ] 👀 **Jahnavi through EditKaro:** does she sound as she did when you chose her?
+- [ ] 🧪 **A computer without the voice model:** `python run.py myvoice --get-model`, then with `--agree`. The code of the model was really fetched and checked; the two large parts (the programs and the model, about 10 GB) were not, because this computer has them already.

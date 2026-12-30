@@ -640,7 +640,7 @@ MODELS = {
     'faces': {'name': 'faces and whose they are', 'in': 'read, critic, export, style',
               'why': 'it runs through OpenCV, whose normal package has no part for the card'},
     'language': {'name': 'which language you speak', 'in': 'transcribe', 'why': 'a small model, a few seconds'},
-    'made-voice': {'name': 'a script spoken (your copied voice, Jahnavi)', 'in': 'say, myvoice', 'card': 'voice_model'},
+    'made-voice': {'name': 'a script spoken by a made voice', 'in': 'say, myvoice', 'card': 'voice_model'},
     'voice-split': {'name': 'the voice split from music', 'in': 'style', 'why': 'only the style card uses it, once a video'},
 }
 JOBS = {

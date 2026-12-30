@@ -2421,6 +2421,32 @@ good one; it was not tried on songs.
 
 **The editor's input** grew from about 11,140 to about 11,400 tokens with 186 pieces instead of 59: five of each mood are named, in at most 44 letters each.
 
+## Your own voice, and a ready one (2026-12-31, EK-047)
+**The question.** Which model speaks Hindi, Hinglish and English in a copy of somebody's voice, may be used for adverts, and runs on a card with 4 GB?
+
+**Kept: [Maya 2 Native](https://huggingface.co/maya-research/maya2-native)** (release 1.0, 25 October 2026; Apache-2.0; its part Mimi is CC BY 4.0 and wants its credit). It made the voice of the demo video, and the owner chose it and the ready voice Jahnavi by ear. Its page names Linux and a card with 12 GB. What makes it fit:
+- The language part is loaded in 8 bits (a little over 3 GB), its table of words stays in the computer's memory, the part that draws the sound runs in 16 bits. About 30 seconds to load.
+- Four tries of a line at once. When a long line doesn't fit, two at once, then one.
+- It needs 3 to 10 clean seconds of the person and the exact words in them, Hindi in Devanagari. **The feeling comes from that clip:** so there is one clip for each feeling. (Marks like "[laughs]" exist; the makers call them "best effort".)
+
+**Measured with the ready voice** (an RTX 3050 with 4 GB, 15 lines in Hinglish of 4 to 11 seconds, 60 tries): all 15 chosen tries were heard word for word by the speech model, which did not know the text. 8 minutes in all: 15 to 37 seconds a line for the four tries, the rest is loading and listening.
+The card was as good as full (3.7 of 4 GB). So nothing else may use it, and EditKaro looks first.
+
+**Finding the lines in a recording.** The speech model writes the recording down, and code looks for the cheapest way through each line's words, by their sound: "video" and "वीडियो", "edit karo" and "EditKaro" and "5" and "paanch" are the same. Words in between are allowed, a word that is missing or another one costs.
+Tried on a recording put together from the ready voice (a fumble, a line said twice, a line left out, free talk, a noisy room): all ten lines that were there were found, the missing one was named.
+- One trap: "main chai banane ki cheez deti hoon" sounds a little like the permission. So each important word of line 0 has to be heard at its own place in the line, and a "no" near it is a no.
+- Another: the model writes the same English word once in English letters and once in Devanagari, and numbers as digits. `data/loan_words.txt` and a table of numbers put that right.
+
+**Is it the same person?** The small model that tells the two speakers of a podcast apart (26 MB, Apache-2.0, in use since EK-029) makes a voice print of each line; two prints of one voice are much nearer to each other than two of different people, also when one line is angry and one is calm.
+In the trial the lines of a second voice were left out, and the permission of one voice gave nothing for the lines of the other. It stops mistakes and other speakers. It does not stop somebody who imitates a voice or plays a recording of it.
+
+**Later, if somebody is not happy with it** (read about on 30 December, not tried; none of them says how much of a 4 GB card it needs):
+| Model | What speaks for it | Licence | Open |
+|---|---|---|---|
+| [ZONOS3-Mini](https://huggingface.co/Zyphra/ZONOS3-Mini) (November 2026) | 43 languages with Hindi, a copy without the words of the clip, feelings can be set | Apache-2.0 | Linux in its papers, nothing about Hinglish |
+| [Chatterbox Multilingual V3, Hindi](https://huggingface.co/ResembleAI/Chatterbox-Multilingual-hi) (June 2026) | trained further for Hindi, a control for how strong the feeling is | MIT | 3.2 GB: tight; nothing about mixed sentences |
+| [Indic-Mio](https://huggingface.co/SPRINGLab/Indic-Mio) (May 2026) | small (1.2 GB), sentences in two languages, six feelings | Apache-2.0 | the copy may be less alike |
+
 ## Moving graphics on the graphics card: measured, and left where they are (2026-12-31, EK-050)
 **The question.** The moving graphics (a name, a number, a list, a quote) are drawn by a hidden browser, picture by picture. A 3D scene of the same engine took 31 seconds on the NVIDIA card instead of 10 minutes on the small chip in the processor.
 Do our flat graphics gain too?
