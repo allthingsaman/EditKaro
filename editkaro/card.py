@@ -640,6 +640,7 @@ MODELS = {
     'faces': {'name': 'faces and whose they are', 'in': 'read, critic, export, style',
               'why': 'it runs through OpenCV, whose normal package has no part for the card'},
     'language': {'name': 'which language you speak', 'in': 'transcribe', 'why': 'a small model, a few seconds'},
+    'made-voice': {'name': 'a script spoken (your copied voice, Jahnavi)', 'in': 'say, myvoice', 'card': 'voice_model'},
     'voice-split': {'name': 'the voice split from music', 'in': 'style', 'why': 'only the style card uses it, once a video'},
 }
 JOBS = {
@@ -738,6 +739,10 @@ def listing(cfg=None, tried=_tried):
             out.append(('model', key, on, '' if on else 'settings "device" is "cpu"' if asked == 'cpu'
                         else 'its engine knows NVIDIA cards only' if chips.make(cfg) != 'nvidia'
                         else 'no NVIDIA card (or no driver) found'))
+        elif key == 'made-voice':                       # (EK-047: only on NVIDIA's cards, and only after a yes to its size)
+            from . import voicemodel
+            why = 'it needs an NVIDIA card with 4 GB' if voicemodel.no_card() else 'not fetched: myvoice --get-model' if voicemodel.missing(voicemodel.places(cfg)) else ''
+            out.append(('model', key, not why, why))
         elif m.get('tries'):
             on, why = _add_on_state(m['card'], cfg, linux=True)
             if on:

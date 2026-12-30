@@ -41,6 +41,8 @@
     python run.py studio <project>             the review studio: approve, swap, remove (Phase 5)
     python run.py look <project>               contact sheets of the footage (0.9.0)
     python run.py voice <project>              a noisy recording's voice cleaned (export and qa do it by themselves)
+    python run.py myvoice "<recording>"        your own voice, once: 11 lines you read (docs/your-voice.md; --sample, --forget; EK-047)
+    python run.py say <lines.json>             written lines spoken in your voice, or by the ready voice Jahnavi (EK-047)
     python run.py blur <project>               the background behind you blurred, you sharp (only after your yes: --offer first;
                                                --model today|better: which outline model does this video)
     python run.py export <project>             the DaVinci Resolve files (+ edit copies on Linux)
@@ -136,6 +138,8 @@ COMMANDS = {
     'critic': 'editkaro.critic',
     'look': 'editkaro.look',
     'voice': 'editkaro.voice',
+    'myvoice': 'editkaro.myvoice',  # EK-047
+    'say': 'editkaro.say',  # EK-047
     'blur': 'editkaro.bgblur',
     'brand': 'editkaro.brand',
     'colours': 'editkaro.colours',  # 2.0.0

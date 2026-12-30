@@ -1,0 +1,153 @@
+# English words people use while they speak Hindi, the way the speech model may write them in Devanagari (EK-047). It writes the same word once
+# as "video" and once as "वीडियो": with this list both are the English word "video" (how-you-talk.md counts them, and shows them the way
+# creators type them). "english: spellings"; the nuqta (फ़/फ) and small differences don't matter. A Hindi word never belongs in here.
+video: वीडियो विडियो
+videos: वीडियोज़ वीडियोस
+computer: कंप्यूटर कम्प्यूटर कम्प्युटर
+laptop: लैपटॉप लैपटाप
+phone: फोन
+mobile: मोबाइल मोबाईल
+camera: कैमरा कैमरे
+mic: माइक माईक
+email: ईमेल इमेल
+app: ऐप एप
+button: बटन
+link: लिंक
+file: फाइल फाईल
+folder: फोल्डर
+screen: स्क्रीन
+simple: सिंपल सिम्पल
+time: टाइम टाईम
+timing: टाइमिंग
+minute: मिनट मिनिट
+second: सेकंड सेकेंड सेकण्ड
+free: फ्री
+form: फॉर्म फार्म
+password: पासवर्ड
+fail: फेल
+zero: ज़ीरो
+try: ट्राई ट्राइ
+copy: कॉपी कापी
+permission: परमिशन पर्मिशन
+edit: एडिट
+editing: एडिटिंग
+editor: एडिटर
+channel: चैनल
+subscribe: सब्सक्राइब सबस्क्राइब
+subscriber: सब्सक्राइबर सबस्क्राइबर
+subscribers: सब्सक्राइबर्स सबस्क्राइबर्स
+like: लाइक
+share: शेयर
+comment: कमेंट कॉमेंट
+comments: कमेंट्स कॉमेंट्स
+post: पोस्ट
+online: ऑनलाइन
+internet: इंटरनेट
+website: वेबसाइट
+download: डाउनलोड
+upload: अपलोड
+software: सॉफ्टवेयर
+tool: टूल
+tools: टूल्स
+code: कोड
+coding: कोडिंग
+project: प्रोजेक्ट
+office: ऑफिस
+team: टीम
+boss: बॉस
+meeting: मीटिंग
+client: क्लाइंट
+business: बिज़नेस बिजनेस
+company: कंपनी कम्पनी
+job: जॉब
+market: मार्केट
+marketing: मार्केटिंग
+money: मनी
+bank: बैंक
+card: कार्ड
+gym: जिम
+doctor: डॉक्टर
+hospital: हॉस्पिटल
+school: स्कूल
+college: कॉलेज
+class: क्लास
+teacher: टीचर
+exam: एग्ज़ाम एग्जाम
+movie: मूवी
+film: फिल्म
+films: फिल्में
+music: म्यूज़िक म्यूजिक
+scene: सीन
+hero: हीरो
+story: स्टोरी
+game: गेम
+games: गेम्स
+gaming: गेमिंग
+stream: स्ट्रीम
+live: लाइव
+train: ट्रेन
+bike: बाइक
+traffic: ट्रैफिक
+hotel: होटल
+party: पार्टी
+birthday: बर्थडे
+gift: गिफ्ट
+order: ऑर्डर
+coffee: कॉफी
+breakfast: ब्रेकफास्ट
+lunch: लंच
+dinner: डिनर
+problem: प्रॉब्लम प्रोब्लम
+problems: प्रॉब्लम्स
+solution: सॉल्यूशन
+start: स्टार्ट
+stop: स्टॉप
+finish: फिनिश
+ready: रेडी
+best: बेस्ट
+perfect: परफेक्ट
+easy: ईज़ी ईजी
+difficult: डिफिकल्ट
+different: डिफरेंट
+important: इंपॉर्टेंट इम्पोर्टेंट
+actually: एक्चुअली ऐक्चुअली एक्चुली
+basically: बेसिकली
+seriously: सीरियसली
+literally: लिटरली
+honestly: ऑनेस्टली
+exactly: एग्ज़ैक्टली एग्जैक्टली
+okay: ओके
+sorry: सॉरी
+thanks: थैंक्स
+please: प्लीज़ प्लीज
+bro: ब्रो
+guys: गाइज़ गाइज
+friend: फ्रेंड
+friends: फ्रेंड्स
+family: फैमिली
+idea: आइडिया
+plan: प्लान
+work: वर्क
+model: मॉडल
+photo: फोटो
+picture: पिक्चर
+voice: वॉइस वॉयस
+sound: साउंड
+light: लाइट
+setup: सेटअप
+quality: क्वालिटी
+style: स्टाइल
+script: स्क्रिप्ट
+content: कंटेंट
+creator: क्रिएटर
+level: लेवल
+number: नंबर नम्बर
+percent: परसेंट
+crazy: क्रेज़ी क्रेजी
+funny: फनी
+boring: बोरिंग
+mood: मूड
+tension: टेंशन
+weekend: वीकेंड
+morning: मॉर्निंग
+night: नाइट

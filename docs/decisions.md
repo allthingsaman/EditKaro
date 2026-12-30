@@ -211,6 +211,13 @@ section, never rewritten, so the history stays readable.
 - **No program starts with Windows.** After a restart the link sleeps until Claude is open here; the page is also a file for a double click. (Starting it with Windows would change your computer's settings: only if you ask.)
 - **When no Claude waits,** the button opens Claude with your feedback in its box, and you press Enter. Claude's own links can fill the box in, never send it.
 
+## 2026-12-28 and 31: your own voice (EK-047)
+- **You read 11 lines once,** and EditKaro can speak a script in your voice. The voice model stays the one of the demo video, and Jahnavi is the only ready voice: you chose both by ear.
+- **Permission first, without a switch.** No copy without line 0 in the same voice. Voices are compared by their sound: two people can sound alike, so this stops mistakes and other speakers, not somebody who really wants to cheat.
+- **Your yes counts for exactly these clips.** When a clip is another one, you hear a new sample and say yes again.
+- **Decided while building** (Claude, in the night of 31 December): of two tries that are equally good the later one stays, as in your videos. "Forget my voice" deletes only files that are still exactly as EditKaro wrote them. The makers' newer code and weights are not taken by
+  themselves: one fixed version, checked after the download.
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|

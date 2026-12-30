@@ -24,6 +24,9 @@ output/*
 *.ogg
 *.opus
 *.flac
+*.amr
+*.3gp
+*.wma
 *-sample.*
 *voice-sample*
 

@@ -53,6 +53,8 @@ owner will give reference videos of each kind, edited the way they like, for Edi
 whose lips move with it. A smaller use for EditKaro: **fixing a word** you said wrong, or adding a missing line,
 in your own voice, without recording again.
 
+**Since December 2026 (EK-047) the first part is there:** a copy of your own voice on a 4 GB card, with your permission, and every line checked by the speech model ([your-voice.md](your-voice.md)). Fixing a single word inside a real video, and the lips, still wait. What follows was written before.
+
 **Why it waits:** the models that do this well are too big for the laptop (4 GB of video memory), so it means paying
 for an online service or renting a cloud graphics card. And it is a different product: EditKaro edits footage you
 filmed; an avatar video has no footage.

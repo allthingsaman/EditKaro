@@ -260,6 +260,19 @@ EditKaro finds more GIFs with two free keys. Put them into `~/.cache/editkaro/ke
 - Without a key that source is skipped, with one line saying so. The order and the web hunt are in `settings.json`
   (`broll_gif_sources`, `gif_hunt`).
 
+## A made voice (optional)
+EditKaro can speak a script in a copy of your own voice, or in the ready voice Jahnavi ([your-voice.md](your-voice.md)). The voice model for that is big and never comes by itself:
+```bash
+python run.py myvoice --get-model           # shows the size and the licence, and stops
+python run.py myvoice --get-model --agree   # your yes: fetches it
+```
+- **Size:** about 5.5 GB for the model and about 5 GB for the programs it runs on. While it is fetched it wants 14 GB free. When it stops in the middle, the same command goes on.
+- **Where:** `voice-model` in EditKaro's cache (`~/.cache/editkaro/`), with a Python environment of its own. EditKaro's own packages stay as they are.
+- **Every part is checked** after the download: one fixed version of the model and its code, not simply the newest.
+- **What it needs:** an NVIDIA card with 4 GB, and Python 3.10 to 3.13. On other computers it doesn't work, and EditKaro says so.
+- **Licence:** Apache-2.0, free for every use; one part is CC BY 4.0, which wants its name said.
+- **Away again:** delete the folder `voice-model`. Your voice itself is something else: `python run.py myvoice --forget`.
+
 ## Check that it works
 **The nicest check:** open Claude in the EditKaro folder and say **try the sample**. A made-up recording that comes with EditKaro is edited from start
 to end in a few minutes, and Claude tells you whether every mistake in it was found ([usage.md](usage.md), "sample").

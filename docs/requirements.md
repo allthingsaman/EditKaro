@@ -123,6 +123,7 @@ needs them.
 | The outline for the blurred room | 0.1 GB, and 0.1 GB more for the better one | your first yes to the blur (the better one: your yes to its licence too) |
 | Looking for B-roll: what is in a picture, whose face it is, scenes by their meaning | about 0.6 GB | your first video with B-roll |
 | Faces, hands and laughs | 25 MB | your first full edit |
+| **A made voice:** a copy of yours, or Jahnavi (EK-047) | about 5.5 GB for the model, about 5 GB for its programs | your yes to it (`myvoice --get-model`). Only with an NVIDIA card with 4 GB |
 | The cleaned voice | 15 MB | the first time a voice needs it |
 
 Two things come with the setup, because nearly every video needs them: the moving graphics (they also draw the jokes of a gaming video and open the pages of proof cards; an edit should not stop in the middle for

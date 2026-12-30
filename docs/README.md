@@ -12,6 +12,7 @@ Resolve, where you finish it. Start with the page that fits you.
 | [user-guide.md](user-guide.md) | **Start here: the best way to use EditKaro.** Step by step from your raw footage to Resolve, your export and the clean-up; what to say; keeping your disk and memory safe |
 | [vision.md](vision.md) | What EditKaro does and doesn't do, and what "good" looks like |
 | [library.md](library.md) | **The B-roll library on one page:** a picture of how it works, the shelves, which clip wins, what you can say |
+| [your-voice.md](your-voice.md) | **Your own voice, once:** the 11 lines to read into your phone, what happens then, and how to take it back |
 | [resolve.md](resolve.md) | DaVinci Resolve for beginners: installing it, opening EditKaro's timeline, markers, fixing a cut, adding a GIF, rendering for YouTube |
 | [usage.md](usage.md) | Every command and setting, and what to say to Claude ("edit this video", "keep #12") |
 | [installation.md](installation.md) | Setting EditKaro up: Windows first, then macOS and Linux; moving to a new computer |

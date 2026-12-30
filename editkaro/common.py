@@ -271,6 +271,8 @@ DEFAULT_SETTINGS = {
     'history_first': True,        # EK-032: a documentary: old pictures from museums first (oldsources.py)
     'maps': True,                # EK-032: the maps of output/<project>/maps.json (maps.py); false = none, as before
                                  # one, nothing looks for your face; false = EditKaro asks for a video file, as before
+    'voice_model': '',           # EK-047: where the voice model is, when it isn't in EditKaro's cache: a folder with env, code and weights in it,
+    #                              or {"python": ..., "code": ..., "weights": ...} (only read, never written to)
     # 1.1.1
     'cold_open_break': 'tv',     # between a cold open and the video's real start: "tv" (colour bars and a beep, 1 s),
                                  # the path of a video of yours with its sound, or false (a straight cut)

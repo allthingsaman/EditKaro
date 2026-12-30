@@ -82,6 +82,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "the words on screen in Hinglish" / "in English" / "in Hindi (Devanagari)" | 2.0.0: the language of the pop-ups and graphics, kept for every video (`brief <project> --screen-text`); a full edit asks once. "for this video only": just this one |
 | "fewer sounds" / "no sound cap" / "a drop before the reveal" | 2.0.0: fewer sounds a minute (`sounds_per_min`, 3 by default; `0` = no cap) / the music stops just before that sound (`"drop"`) |
 | "fix it until 9" / "only one round of fixes" / "enough, show me" | 2.0.0: the critic's bar for this video (project.json `"min_score"`, 9.5 by default) / its rounds of fixes (`"max_fix_rounds"`, 3) / the rounds stop now and you get the score and the list (`critic --stop`) |
+| "make my voice" / "make my voice: (path)" | EK-047: the 11 lines of [your-voice.md](your-voice.md) are found in your recording, you hear a sample, and only your "yes, that's me" lets EditKaro use it (`myvoice`) |
+| "say this in my voice: ..." / "use Jahnavi" / "forget my voice" | EK-047: a script spoken in your voice, or by the ready voice (`say`); everything of your voice deleted, after you saw what (`myvoice --forget`) |
 | "check the captions" | 1.0.0: Claude reads every caption line like a viewer and fixes wrong names and numbers (`captions`; it does this anyway before Resolve) |
 | "they use fewer memes than that" / "the card is right" | your change goes on the card with your reason (`--override`) / the card is confirmed (`--confirm`) |
 
@@ -559,6 +561,42 @@ time also a 15 MB download). The cleaned voice is set back to your own loudness,
 by `render`, the preview and the Resolve edit copies; your recording itself is never changed. A clean recording is
 left alone. `--check` only measures; `--again` cleans again (after a settings change). The way back:
 `"voice_clean": "off"`. Today a whole file is cleaned or not; a noisy stretch inside one long file is a later step.
+
+### myvoice: your own voice, once (EK-047)
+```
+python run.py myvoice "<recording>"       # finds the 11 lines in it, keeps the best try of each, and lets you hear a sample
+python run.py myvoice                     # what is there and what comes next (reads a recording you put into output/my-voice/)
+python run.py myvoice --lines [--english] # the lines to read
+python run.py myvoice --sample            # the sample again
+python run.py myvoice --thats-me          # your yes to the sample
+python run.py myvoice --forget [--yes]    # what would be deleted; with --yes it is gone
+python run.py myvoice --get-model         # the voice model: size and licence; --agree is your yes
+```
+The page to read from, and all of it in simple words: **[your-voice.md](your-voice.md)**. Tell Claude "make my voice".
+- **Your permission first.** Line 0 is your permission. Without it nothing is copied, and there is no setting for that. EditKaro compares the voice of every line with the voice of line 0; what somebody else says is left out and named. Another person's
+  permission doesn't count for your lines, and a "no" is a no.
+- **Mistakes are fine.** It finds the lines in the whole recording, in any order, with tries and talk in between, in Hinglish or English. The best try stays; when two are as good, the later one. A line that is missing, too noisy or too loud is named, and one new
+  recording with only that line is enough.
+- **You hear it before it is used:** three sentences you never said. Only after `--thats-me` does `say` use your voice. New clips need a new sample and a new yes.
+- **How you talk:** `how-you-talk.md` says how fast you talk, your pauses, how much your voice moves, the English words in between, the words you like, how your sentences start. Under 20 seconds of free talk it says "too little", under a minute "a first impression only".
+- **Everything stays in `output/my-voice/`** on this computer. `--forget` also deletes the sounds `say` made with your voice in other folders, but only files that are still exactly as EditKaro wrote them. A recording of yours in another folder stays.
+- **The voice model** comes only after your yes: about 5.5 GB, and about 5 GB for the programs it runs on, in EditKaro's cache, apart from everything else. Do you have it already? Settings `"voice_model"` names the folder, and EditKaro only reads it.
+- **An NVIDIA card with 4 GB is needed,** nearly all of it: close DaVinci Resolve and games first. Without such a card EditKaro says so in one sentence and gives you the page to read yourself.
+
+### say: written lines, spoken (EK-047)
+```
+python run.py say <lines.json>            # one checked sound file for every line, in said/ next to the file
+python run.py say --text "कभी सोचा है?" --feeling curious
+   --voice mine|jahnavi    --out <folder>    --takes 4    --script (no voice, only the page to read it yourself)
+```
+`lines.json`: `[{"name": "opening", "feeling": "curious", "text": "कभी सोचा है, ...", "show": "Kabhi socha hai, ..."}]`. Hindi is written in Devanagari, English words in it too ("वीडियो"); an English line in English letters. `show` is the same line for reading.
+The feelings are those of [your-voice.md](your-voice.md): normal, excited, explaining, joking, surprised, serious, annoyed, proud, curious, inviting.
+- **Whose voice:** yours when you said yes to it, else **Jahnavi**, the ready voice (a woman, made by a computer, no real person). `--voice` asks for one of them.
+- **Every line is checked.** It is spoken four times. The speech model, which doesn't know the text, writes down what it hears, and a second model says how near the voice is to the real one. The try that says what is written, in the nearest voice, stays. When none is right, four more.
+  A line that is still not right is named ("listen to it").
+- **An excited line gets your excited clip,** a serious one your serious clip. A feeling you didn't record takes the nearest one you did.
+- Then the silence around it goes, a dragging copy gets a little quicker, the tone moves gently toward your microphone, and all lines are equally loud. 48 kHz, one channel. `said.json` keeps what was heard.
+- It takes about half a minute a line on a 4 GB card. The model asks that listeners know when a voice was made by a computer: one line in the description is enough.
 
 ### blur: the background behind you blurred (1.1.5; since EK-022 only when you say yes)
 ```
@@ -1843,6 +1881,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `claude_app` | `"auto"` | EK-044: where "Send all my feedback" opens Claude when no window waits for it: `"auto"` (where you used it last), `"vscode"`, `"desktop"` (the Claude app) or `"terminal"` |
 | `gaming_gameplay` | `true` | EK-051: in a video from a stream, good gameplay counts too, also where you say nothing; the story decides what of it comes in. `false`: scenes are rated by what you say, as before |
 | `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |
+| `voice_model` | nothing | EK-047: where the voice model lies when you have it already: a folder with `env`, `code` and `weights` in it, or `{"python": "...", "code": "...", "weights": "..."}`. EditKaro only reads it. Nothing: EditKaro's own cache (`myvoice --get-model`) |
 | `fun_starter` | `true` | EK-049: your first gaming video fetches a first set of memes, sounds and music (about 125 MB), once, beside the edit. `false`: only with `fun --fill`, or your own folder |
 | `fun_now` | `true` | EK-045: before a stream is edited, what people in India laugh about now is looked up, and the editor gets the list. `false`: no list, the edit is planned as before |
 | `fun_now_days` | `7` | EK-045: ... again when it is this many days old |
