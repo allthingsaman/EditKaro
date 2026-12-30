@@ -1720,7 +1720,7 @@ EditKaro measures every command it runs on a project, by itself. `python run.py 
   you typed is in it, and it stays on your computer. An edit made before the stopwatch has no times. A command that is killed
   from outside (the window closed) leaves no line.
 
-`python run.py gpu` lists every model and every video job with "card" or "processor", and the reason when it is the
+`python run.py gpu` lists every model, every video job and the moving graphics with "card" or "processor", and the reason when it is the
 processor. It starts the models that should be on the card, so it says what really happens on your computer. It also says
 how much of the card's memory is in use: more than half (DaVinci Resolve open), or a game keeping the card working, counts as busy.
 
@@ -1739,6 +1739,9 @@ tried again; `python run.py gpu --try` does it now. While a game or DaVinci Reso
 
 `gpu` shows every chip in the computer, which one is used, and what each trial said. A laptop with two chips uses the NVIDIA one; `"card": "amd"` in
 `settings.json` chooses the other, `"off"` none. When a chip stops in the middle, the processor finishes that step.
+
+**Moving graphics stay on the processor (EK-050).** `gpu` lists them under "Drawing". Ten of them were drawn both ways: 212 seconds on the processor, 215 on the graphics card. A flat graphic is drawn in no time;
+what takes long is taking each finished picture out of the hidden browser, and the card doesn't help there. The numbers: [research.md](research.md).
 
 ### The checks side by side: `together`
 `python run.py together <project>` runs `qa --listen`, the storyboard's pictures and the caption check at the same time

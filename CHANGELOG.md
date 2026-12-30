@@ -50,6 +50,8 @@
   - **No fixed rules:** a scene may be in both videos, and the second one may be short.
   - **Compared at the end:** when the finished second one is clearly weaker, the message and the watch page say "I would not upload it".
   - "Only one video from this stream", or settings `"stream_videos": "one"`.
+- **Moving graphics and the graphics card: measured, nothing changes** (EK-050). The same ten graphics were drawn on the processor (212 seconds) and on the card (215 seconds): no gain, so they stay where they are. An experimental way of the
+  engine saves 18 % on the card, less than the quarter we wanted to see before relying on it. `python run.py gpu` now lists the moving graphics with the reason, and `python run.py timing <project>` names them. The numbers: [docs/research.md](docs/research.md).
 - Fixed: EditKaro works on Python 3.10 and 3.11 again (five files could not be read there).
 - Fixed: a stream's list that had become a video was made again when somebody opened it later, and forgot your yes. It stays now until `--undo`.
 - **Repaired: the watch page after a clean-up** (EK-044). The clean-up deletes the small clips of the places where a video stops for a joke, and the page then counted the finished video 1 to 2 minutes too short: its buttons and

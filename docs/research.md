@@ -2421,6 +2421,32 @@ good one; it was not tried on songs.
 
 **The editor's input** grew from about 11,140 to about 11,400 tokens with 186 pieces instead of 59: five of each mood are named, in at most 44 letters each.
 
+## Moving graphics on the graphics card: measured, and left where they are (2026-12-31, EK-050)
+**The question.** The moving graphics (a name, a number, a list, a quote) are drawn by a hidden browser, picture by picture. A 3D scene of the same engine took 31 seconds on the NVIDIA card instead of 10 minutes on the small chip in the processor.
+Do our flat graphics gain too?
+
+**Measured** on the owner's laptop (an RTX 3050 with 4 GB, 6 cores): ten graphics, eight of them from his finished videos (a band, a comment button, a rank, a number, a title, big words, a line of years, a small tag), a quote in Hindi and an emoji
+with a soft shadow. 1,722 pictures, eight graphics in 4K and two in full HD. Each one was drawn today's way, twice on the card, and today's way again.
+A run beside another busy program was thrown away and made again.
+
+| | first time | second time | the computer's memory | the card's memory | work for the processor |
+|---|---|---|---|---|---|
+| as today (the processor) | 211.5 s | 212.1 s | 2.6 GB | none | 437 s, all cores added up |
+| on the card | 215.0 s | 214.4 s | 2.4 GB | 1.9 GB | 425 s |
+| on the card, with the engine's experimental fast capture | 172.3 s | 174.1 s | 2.5 GB | 2.7 GB | 336 s |
+
+- **The card alone saves nothing** (1.4 % slower). The engine's log says why. Of the 23 seconds of a 4K graphic about 10 pass before the first picture: it opens up to five browsers and tries itself. After that one 4K picture takes 178 ms from the page to the file
+  without the card and 176 with it: a flat page is quickly drawn, and handing the finished picture over as a PNG file is the work.
+- **The fast capture** hands the picture over in another way, and only works on a card. 18 % less time in all: from 10 to 30 % for eight of the ten, nothing for the two with a soft shadow around a shape, which it can't draw (it goes back to the usual way by itself).
+  The bar was a quarter, set before measuring. In minutes: the 14 graphics of one 4K video take 5, it would save one. For that EditKaro would depend on a part its makers call experimental, and that doesn't check its own pictures when several browsers draw.
+- **The pictures are the same to the eye.** Laid over black, grey and white and compared one by one: 0.05 of 255 steps apart on average, the see-through part 0.04. The worst single pixel is 235 steps apart, on an edge one pixel wide
+  (five of the ten were looked at with the differences made ten times stronger); never more than 0.6 % of a picture is more than 8 steps apart (a soft shadow). Drawn twice the same way, 1,717 of 1,722 pictures are equal bit for bit on the processor, 1,693 on the card. The fast capture's pictures are the card's.
+- **Decided:** nothing changes, so there is no new setting. `python run.py gpu` lists the moving graphics under "Drawing" with this result, and `timing` says "processor: moving graphics". Worth another look when the engine's fast capture is no longer experimental
+  (0.10.82 was the newest version on 30 December; EditKaro stays with 0.10.41, the one it was tested with), or for graphics in 3D.
+- **How the card is asked,** for whoever tries again: the engine's option `--browser-gpu` alone takes the small chip in the processor; with the variable `SHIM_MCCOMPAT=0x800000001`, let through by `HYPERFRAMES_CHROME_ENV_PASSTHROUGH`, it takes the NVIDIA card.
+  The fast capture is `--experimental-fast-capture`. Another make of card was not tried.
+- Maps are not part of this: they are drawn by EditKaro's own code, without the browser. The drawn jokes of gaming videos open a browser of their own; that one was not measured.
+
 ## The first set of memes, sounds and music (2026-12-29, EK-049)
 **What a gaming video really uses.** The owner's eight finished stream videos used 294 different things of his library, 628 times: 132 clips that fill the picture, 93 sounds, 59 pieces of music, a few cut-out clips and stickers. The
 famous ones came again and again. So a small set of the right ones beats a big one: 150 names, every kind of moment covered at least twice.
