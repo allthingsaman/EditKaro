@@ -13,9 +13,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import autopilot, finalcheck, fixword, fun, funjokes, funlib, funquiet, gameviews, jokes, lookfirst, polish, stream, transcribe  # noqa: E402
+from editkaro import autopilot, critic, cut, finalcheck, fixword, fun, funjokes, funlib, funquiet, gameviews, jokes, lookfirst, polish, stream, transcribe  # noqa: E402
 from editkaro.common import load_json, save_json  # noqa: E402
-from tests import test_fun  # noqa: E402
+from tests import test_critic, test_fun  # noqa: E402
 
 H, W, ff = test_fun.H, test_fun.W, test_fun.ff
 F, X = {'event': 'F01'}, {'event': 'X1'}
@@ -371,6 +371,94 @@ class Heard(unittest.TestCase):
         self.assertIn('(Vibhishan: Bolte raho / Vibhishan: Main sun raha hoon)', funjokes.shown(both))
         self.assertIn('(from Vibhishan)', funjokes.shown({**joke, 'data': {'messages': [{'name': 'Vibhishan', 'text': 'Main sun raha hoon.'}]}}))
         self.assertIn('(Vibhishan: sun)', funjokes.shown({**joke, 'data': {'messages': [{'name': 'Vibhishan', 'text': 'sun'}]}}))
+
+
+class TheOpeningAsItPlays(unittest.TestCase):
+    """The critic and the stranger see the opening with its look, not only the same moments later."""
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.pdir, tl = test_critic.made_up_edit(tmp.name)
+        self.tl = {**tl, 'gaming': {'webcam': None}, 'cold_open': {'t0': 20.0, 't1': 23.0, 'lines': [5, 7], 'parts': [{'t0': 20.0, 't1': 23.0, 'lines': [5, 5], 'say': 'namaste'}, {'t0': 30.0, 't1': 32.0, 'lines': [7, 7], 'say': 'phir milenge'}], 'look': {'bw': True}}}
+        self.save()
+        self.still = mock.patch('editkaro.storyboard.still', side_effect=self.drawn)
+        self.asked = []
+
+    def save(self):
+        save_json(self.pdir / 'timeline.json', self.tl)
+
+    def drawn(self, pdir, timeline, t, cache, front=False, **k):
+        from PIL import Image
+        self.asked += [round(t, 2)] if front else []
+        return Image.new('RGB', (64, 36))
+
+    def make(self, rnd=1):
+        with self.still, mock.patch('editkaro.assets.index', return_value={'assets': {}}), mock.patch.object(critic, '_face_box', test_critic.face_in_the_middle), \
+                mock.patch.object(critic, 'measure', return_value=[]), mock.patch('builtins.print'):
+            critic.make(self.pdir, rnd)
+        return self.pdir / 'critic' / f'r{rnd}'
+
+    def test_a_picture_every_second_and_it_comes_first(self):
+        d = self.make()
+        self.assertEqual(self.asked, [20.5, 21.5, 22.5, 30.5, 31.5])
+        text = (d / 'critic-input.txt').read_text(encoding='utf-8')
+        self.assertLess(text.index('opening-01.jpg: #O1-#O5'), text.index('sheet-01.jpg'))
+        self.assertLess(text.index('#O4   0:03.5 = #'), text.index('PICTURES'))
+        self.assertTrue((d / 'opening-01.jpg').is_file())
+        del self.tl['gaming']                               # (any other kind of video: as before)
+        self.assertEqual(critic.opening_tiles(self.pdir, self.tl, [{'t': 1.0}]), [])
+
+    def test_a_problem_of_the_opening_is_told_as_one_and_goes_when_it_changes(self):
+        d = self.make()
+        same = load_json(d / 'packets.json')['review.json']['opening']['O2']
+        save_json(d / 'review.json', {'problems': [{'tile': '#o2', 'kind': 'text_over_face', 'what': 'the label lies on his eyes', 'fix': 'no words in this part'},
+                                                   {'tile': same, 'kind': 'text_over_face', 'what': 'a pop-up on his mouth', 'fix': 'smaller'}], 'facts': []})
+        with mock.patch('builtins.print'), self.still:
+            self.assertEqual(critic.merge(self.pdir), 0)
+            pend = load_json(self.pdir / 'critic' / 'fixes.json')['pending']
+            self.assertEqual(sorted(x['what'] for x in pend), ['In the opening: the label lies on his eyes', 'a pop-up on his mouth'])
+            critic.second_look(self.pdir)
+        self.assertIn('opening-01.jpg', (d / 'second-input.txt').read_text(encoding='utf-8'))
+        save_json(d / 'second.json', {'problems': [{'tile': 'O2', 'kind': 'text_over_face', 'what': 'letters over his face', 'fix': 'leave them out'}]})
+        with mock.patch('builtins.print'):
+            self.assertEqual(critic.merge(self.pdir), 0)
+        self.assertEqual([x['what'][:14] for x in load_json(self.pdir / 'critic' / 'fixes.json')['fix']], ['In the opening'])      # (two saw that one, not the other)
+        asked = len(self.asked)
+        self.tl['cold_open']['parts'][0]['words'] = False
+        self.save()
+        d = self.make(2)
+        self.assertGreater(len(self.asked), asked)
+        save_json(d / 'review.json', {'problems': [], 'facts': []})
+        with mock.patch('builtins.print'):
+            self.assertEqual(critic.merge(self.pdir), 0)
+        fixes = load_json(self.pdir / 'critic' / 'fixes.json')
+        self.assertEqual([x['what'][:14] for x in fixes['fix']], [])
+        self.assertIn('and the opening (#O1 ...)', (d / 'critic-input.txt').read_text(encoding='utf-8'))
+
+
+class WhatWentQuietly(test_fun.TheRules):
+    """Words that went without a line about it, and a piece of music that lost its end with them."""
+    for name in [n for n in dir(test_fun.TheRules) if n.startswith('test_')]:
+        locals()[name] = None
+    del name
+
+    def test_a_lone_word_is_named_with_the_way_back(self):
+        rows = [{'num': 4, 'kind': 'lone word', 'range': [61.0, 61.4], 'label': 'Achha.'}, {'num': 5, 'kind': 'dead air', 'range': [70.0, 75.0], 'label': ''},
+                {'num': 6, 'kind': 'lone word', 'range': [80.0, 80.3], 'label': 'Haan.', 'restored': True}]
+        got = cut.left_alone(Path('lanka-10min'), rows)
+        self.assertEqual(len(got), 1)
+        self.assertIn('#4 1:01.0 "Achha."', got[0])
+        self.assertTrue(got[0].endswith('run.py keep lanka-10min 4'))
+        self.assertNotIn('Haan', got[0])
+        self.assertEqual(cut.left_alone(Path('x'), rows[1:]), [])
+
+    def test_music_that_should_end_on_a_word_that_is_gone(self):
+        self.row('veena', kind='music', feeling='sad', path=str(self.dir / 'veena.mp3'), s=90.0, **{'in': 0.0})
+        m = {'id': 'M1', 'kind': 'music', 'mood': 'sad', 'anchor': F, 'until': {'line': 'L1', 'say': 'gone'}}
+        jobs, problems, notes = self.check(m)
+        self.assertEqual((problems, jobs[0]['s']), ([], fun.LENGTH['music']))
+        self.assertIn('M1: the word it should end on ("gone") was cut out', ' '.join(notes))
+        self.assertNotIn('should end on', ' '.join(self.check({**m, 'until': 4})[2]))
 
 
 if __name__ == '__main__':

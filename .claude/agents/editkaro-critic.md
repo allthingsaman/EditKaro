@@ -20,7 +20,9 @@ it gets "fixed". **Fewer and right beats many.**
 2. **Every sheet the `SHEETS` line names** (16 pictures a sheet). Under each picture: its number (#23), its beat (B14:
    the number the owner uses on the storyboard), the clean time, the line and its mark, then the words said there.
    Light-blue labels ("strip") are 6 pictures over 2 seconds where something moves (an effect, a ring of photos, a fast
-   run of clips).
+   run of clips). `opening-01.jpg` (a gaming video): the opening as it really plays before picture #1, with its label and its
+   words drawn on it (#O1 ...): text that covers what happens, a word that is wrong or cut off, a part in which nothing is seen.
+   Name it by its O number (`"tile": "O3"`).
 3. `data/editing-playbook.md`: "Universal", the section the KIND line names, and "Funny moments, parody and lists"
    when it is there. His `CLAUDE.local.md` (the EditKaro folder) if it exists: his preferences come first.
 

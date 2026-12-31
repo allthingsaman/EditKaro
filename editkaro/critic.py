@@ -424,6 +424,61 @@ def draw_tiles(pdir, timeline, tiles, quiet=False):
     return paths
 
 
+def opening_sig(timeline):
+    """A gaming video's opening as it is now ('' without one): another part, another word on it, and it is looked at again."""
+    if not timeline.get('cold_open') or not gameviews.on(timeline):
+        return ''
+    return 'opening-' + hashlib.md5(json.dumps(timeline['cold_open'], sort_keys=True, default=str).encode()).hexdigest()
+
+
+def opening_tiles(pdir, timeline, tiles):
+    """The opening of a gaming video as it really plays: black and white, its label, his words on the screen. It is a copy in front of the video, so the
+    pictures of the clean cut never showed it, and only the opening's own look saw it (31 Dec 2026). [{'n': 'O1', 't': the finished video's second,
+    'same': the picture of that moment at its own place, 'said', 'file' ...}]; [] without one."""
+    from .storyboard import still
+    from .timeline import cold_open_parts
+    co = timeline.get('cold_open')
+    if not tiles or not opening_sig(timeline):
+        return []
+    parts, spoken = cold_open_parts(co), _said_index(pdir, timeline)[2]
+    whole = sum(float(p['t1']) - float(p['t0']) for p in parts)
+    step, cache, out, before = max(OPENING_EVERY_S, whole / (2 * COLS * ROWS - len(parts))), {}, [], 0.0
+    d = cdir(pdir) / 'tiles'
+    d.mkdir(parents=True, exist_ok=True)
+    for p in parts:
+        a, b = float(p['t0']), float(p['t1'])
+        n = max(1, int(round((b - a) / step)))
+        for k in range(n):
+            t = a + (b - a) * (k + 0.5) / n
+            same = min(tiles, key=lambda x: abs(x['t'] - t))
+            name = f'open-{len(out) + 1:02d}.jpg'
+            still(pdir, timeline, t, cache, front=True).save(d / name, quality=85)
+            out.append({'n': f'O{len(out) + 1}', 't': round(before + t - a, 2), 'beat': same['beat'], 'line': same.get('line'), 'same': same['n'], 'file': name,
+                        'said': ' '.join(w for x, y, w in spoken if max(a, t - SAID_S) < y and x < min(b, t + SAID_S))})
+        before += b - a
+    return out
+
+
+def opening_rows(opening):
+    return ['', 'THE OPENING AS IT PLAYS, before picture #1 (seconds of the finished video; its label and its words are drawn on the pictures; = is the same moment at its own place, '
+                'without them). Something wrong here: name it by its O number:'] + \
+        [f"#{x['n']:<4} {fmt_ts(x['t'])} = #{x['same']}" + (f'  "{x["said"]}"' if x['said'] else '  (no words)') for x in opening]
+
+
+def _named_there(opening):
+    return {'opening': {x['n']: x['same'] for x in opening}} if opening else {}
+
+
+def in_the_opening(doc, packet):
+    """A problem named by a picture of the opening ("O3") gets the number of the same moment at its own place, and says where it was seen."""
+    names = packet.get('opening') or {}
+    for x in (doc.get('problems') or [] if isinstance(doc, dict) else []):
+        n = str(x.get('tile') or '').lstrip('#').upper()
+        if n in names:
+            x['tile'], x['of_opening'] = names[n], True
+    return doc
+
+
 def blank(img):
     """'black' | 'empty' (one flat colour) | None, for a clip's own frame (no text over it)."""
     import numpy as np
@@ -758,6 +813,7 @@ def measure(pdir, timeline, tiles, quiet=False):
 
 # ---------------------------------------------------------------- 2.1.0: the critic hears the cut
 HEARS_MAX = 10                  # fumble facts a critic gets (the first in time): its input stays short
+OPENING_EVERY_S = 1.0           # the opening as it plays: a picture about every second, two sheets at most
 JOINS_MAX = 5                   # joins a listening pass flagged, listed
 KEPT_SHARE = 0.5                # a take (or a stumble) counts as kept when this share of its words is in the edit
 INTENDED = ('intentional', 'on purpose', 'for emphasis', 'for effect', 'deliberate')
@@ -935,9 +991,11 @@ def lines_rows(pdir, timeline, a=None, b=None):
     return out
 
 
-def write_packet(pdir, timeline, rnd, tiles, show, facts, out_txt, write_to, sheets_prefix, a=None, b=None, note=None):
+def write_packet(pdir, timeline, rnd, tiles, show, facts, out_txt, write_to, sheets_prefix, a=None, b=None, note=None, opening=()):
     """One critic's input: the head, the facts, the sheets, the pictures with what is on screen, the lines."""
     names = write_sheets(pdir, timeline, show, out_txt.parent, sheets_prefix)
+    if opening:
+        names = {**write_sheets(pdir, timeline, opening, out_txt.parent, 'opening'), **names}
     body = head_lines(pdir, timeline, tiles, rnd)
     if note:
         body.append(note)
@@ -946,6 +1004,7 @@ def write_packet(pdir, timeline, rnd, tiles, show, facts, out_txt, write_to, she
     rel = f'output/{Path(pdir).name}/critic/r{rnd}' + ('/parts' if out_txt.parent.name == 'parts' else '')
     body.append(f'SHEETS ({rel}/; under each picture: #number, beat, clean time, line, mark, then the words '
                 'said there): ' + '; '.join(f'{k}: #{v[0]}-#{v[-1]}' for k, v in names.items()))
+    body += opening_rows(opening) if opening else []
     body += ['', 'PICTURES (clean time; "him" = his face on screen; what is on screen and heard, from the edit):']
     body += [tile_row(tl) for tl in show]
     body += ['', 'LINES (clean time; {mark}: the reader\'s)'] + lines_rows(pdir, timeline, a, b)
@@ -990,17 +1049,21 @@ def make(pdir, rnd=1, quiet=False):
     facts = measure(pdir, timeline, tiles, quiet)
     total = float(timeline['duration'])
     show, note = tiles, None
+    now, last = opening_sig(timeline), (load_json(cdir(pdir, rnd - 1) / 'tiles.json', {}) or {}) if rnd > 1 else {}
+    opening = opening_tiles(pdir, timeline, tiles) if now and now != last.get('opening') else []       # (as the round before saw it: not again)
     if rnd > 1:
-        before = {tl['sig'] for tl in (load_json(cdir(pdir, rnd - 1) / 'tiles.json', {}) or {}).get('tiles') or []}
+        before = {tl['sig'] for tl in last.get('tiles') or []}
         changed = [k for k, tl in enumerate(tiles) if tl['sig'] not in before]
         keep = sorted({j for k in changed for j in (k - 1, k, k + 1) if 0 <= j < len(tiles)})
         show = [tiles[j] for j in keep]
         for j in keep:
             tiles[j]['changed'] = j in changed
         facts = [fc for fc in facts if any(fc['t0'] - 0.3 <= tiles[k]['t'] <= fc['t1'] + 0.3 for k in changed)]
+        if opening and not show:                          # (only the opening changed)
+            show = [tl for tl in tiles if tl['n'] in {x['same'] for x in opening}]
         note = (f'CHANGED: {len(changed)} picture(s) changed since round {rnd - 1} (marked * in PICTURES); the others '
-                'are their neighbours, for context: review the changed ones')
-    save_json(d / 'tiles.json', {'built': timeline.get('built'), 'round': rnd, 'tiles': tiles})
+                'are their neighbours, for context: review the changed ones') + (', and the opening (#O1 ...)' if opening else '')
+    save_json(d / 'tiles.json', {'built': timeline.get('built'), 'round': rnd, 'tiles': tiles, **({'opening': now} if now else {}), **({'opening_tiles': opening} if opening else {})})
     save_json(d / 'facts.json', {'facts': facts})
     packets = {}
     if rnd > 1 and not show:
@@ -1010,8 +1073,8 @@ def make(pdir, rnd=1, quiet=False):
     if total <= PART_MIN * 60 * 1.3:
         out = d / 'critic-input.txt'
         write_packet(pdir, timeline, rnd, tiles, show, facts, out, f'output/{name}/critic/r{rnd}/review.json', 'sheet',
-                     note=note)
-        packets['review.json'] = {'tiles': [tl['n'] for tl in show], 'facts': [fc['id'] for fc in facts]}
+                     note=note, opening=opening)
+        packets['review.json'] = {'tiles': [tl['n'] for tl in show], 'facts': [fc['id'] for fc in facts], **_named_there(opening)}
     else:
         (d / 'parts').mkdir()
         n_parts = int(-(-total // (PART_MIN * 60)))
@@ -1025,8 +1088,8 @@ def make(pdir, rnd=1, quiet=False):
             write_packet(pdir, timeline, rnd, tiles, mine, fs, out,
                          f'output/{name}/critic/r{rnd}/parts/review-{k + 1:02d}.json', f'sheet-{k + 1:02d}', lo, hi,
                          note=(note or '') + f' PART {k + 1} of {n_parts}: {fmt_ts(max(0, lo))}-{fmt_ts(min(total, hi))} '
-                         '(20 s over each edge, for context)')
-            packets[f'parts/review-{k + 1:02d}.json'] = {'tiles': [tl['n'] for tl in mine], 'facts': [fc['id'] for fc in fs]}
+                         '(20 s over each edge, for context)', opening=opening if k == 0 else ())
+            packets[f'parts/review-{k + 1:02d}.json'] = {'tiles': [tl['n'] for tl in mine], 'facts': [fc['id'] for fc in fs], **_named_there(opening if k == 0 else ())}
     save_json(d / 'packets.json', packets)
     if not quiet:
         n_sheets = len(list(d.glob('sheet-*.jpg'))) + len(list((d / 'parts').glob('*.jpg'))) if (d / 'parts').exists() \
@@ -1188,7 +1251,7 @@ def _check_review(doc, packet, kind_label):
     probs = []
     if not isinstance(doc, dict):
         return [f'{kind_label}: not a JSON object']
-    tiles = set(packet.get('tiles') or [])
+    tiles = set(packet.get('tiles') or []) | set((packet.get('opening') or {}).values())
     facts = set(packet.get('facts') or [])
     for x in doc.get('problems') or []:
         k = x.get('kind')
@@ -1253,7 +1316,8 @@ def merge(pdir, quiet=False):
     least, most = rounds_cfg(pdir)
     last = rnd >= 1 + most                                # 2.0.0: round 1, then at most "max_fix_rounds" more
     packets = load_json(d / 'packets.json', {}) or {}
-    tiles = (load_json(d / 'tiles.json', {}) or {}).get('tiles') or []
+    drawn = load_json(d / 'tiles.json', {}) or {}
+    tiles = drawn.get('tiles') or []
     by_n = {tl['n']: tl for tl in tiles}
     facts = (load_json(d / 'facts.json', {}) or {}).get('facts') or []
     probs, reviews = [], []
@@ -1262,7 +1326,7 @@ def merge(pdir, quiet=False):
         if doc is None:
             probs.append(f'{rel}: missing (the critic writes it)')
             continue
-        probs += _check_review(doc, packet, rel)
+        probs += _check_review(in_the_opening(doc, packet), packet, rel)
         reviews.append((rel, doc))
     second = load_json(d / 'second.json', None)
     if not share_rule():                                  # EK-019: how long his face is away is no fault by itself
@@ -1270,7 +1334,8 @@ def merge(pdir, quiet=False):
             if isinstance(doc, dict):
                 doc['problems'] = [x for x in doc.get('problems') or [] if x.get('kind') != 'face_gone']
     if second is not None:
-        probs += _check_review(second, load_json(d / 'second-packet.json', {}) or {}, 'second.json')
+        packet = load_json(d / 'second-packet.json', {}) or {}
+        probs += _check_review(in_the_opening(second, packet), packet, 'second.json')
     if probs:
         for p in probs:
             print('PROBLEM', p)
@@ -1300,26 +1365,28 @@ def merge(pdir, quiet=False):
         for x in doc.get('problems') or []:
             tl = by_n[x['tile']]
             kind = x['kind']
-            near = [tl]
-            hit = next((i for i in items + for_you if 'fact' in i and _same(i['kind'], kind) and
+            near, early = [tl], bool(x.get('of_opening'))      # (seen in the opening: another place than the same moment later)
+            hit = next((i for i in items + for_you if 'fact' in i and not early and _same(i['kind'], kind) and
                         i['t'] - 1.0 <= tl['t'] <= i['t1'] + 1.0), None)
             if hit:                                       # code measured it too: one problem, both see it
                 if 'critic' not in hit['by']:
                     hit['by'].append('critic')
                     hit['seen'] = x['what']
                 continue
-            dup = next((i for i in items + for_you + pending if _same(i['kind'], kind) and abs(i['t'] - tl['t']) <= 1.0), None)
+            dup = next((i for i in items + for_you + pending if _same(i['kind'], kind) and abs(i['t'] - tl['t']) <= 1.0 and bool(i.get('of_opening')) == early), None)
             if dup:
                 continue
-            it = _item(kind, tl['t'], near, x['what'], x.get('fix') or '', ['critic'], tl.get('ids') or [],
+            it = _item(kind, tl['t'], near, ('In the opening: ' if early else '') + x['what'], x.get('fix') or '', ['critic'], tl.get('ids') or [],
                        x.get('sure', True), beat=tl['beat'])
+            if early:
+                it.update(of_opening=True, sigs=[drawn.get('opening')])      # (it changes when the opening does)
             if it['how_bad'] == 'could':
                 for_you.append(it)
             elif it['how_bad'] == 'must' and last:        # 2.0.0: no second look in the last round: on his list,
                 it['note'] = 'one critic saw it in the last round, not checked twice'   # costing half a should
                 items.append(it)
             elif it['how_bad'] == 'must':
-                agree = next((y for y in second_probs if _same(y.get('kind'), kind) and   # the same picture, or the
+                agree = next((y for y in second_probs if _same(y.get('kind'), kind) and bool(y.get('of_opening')) == early and   # the same picture, or the
                               (y.get('tile') == tl['n'] or                                    # same clip or text on
                                set((by_n.get(y.get('tile')) or {}).get('ids') or []) & set(tl.get('ids') or []))), None)
                 if agree:
@@ -1338,12 +1405,12 @@ def merge(pdir, quiet=False):
     old = (load_json(d / 'before.json', None) if rnd > 1 else None) or load_json(fixes, {}) or {}
     done = []
     if rnd > 1:                                           # what the round before asked for: fixed, still there, untouched
-        now = {tl['sig'] for tl in tiles}
+        now = {tl['sig'] for tl in tiles} | {drawn.get('opening')}
         carried = []
         for f in old.get('fix') or []:
             changed = any(s not in now for s in f.get('sigs') or []) or not f.get('sigs')
             again = next((i for i in items + for_you + pending if _same(i['kind'], f['kind']) and
-                          abs(i['t'] - f['t']) <= 1.5), None)
+                          abs(i['t'] - f['t']) <= 1.5 and bool(i.get('of_opening')) == bool(f.get('of_opening'))), None)
             if changed and not again:
                 done.append({**f, 'status': 'fixed', 'round': rnd})
             elif again:                                   # one problem: what is seen now, with its story
@@ -1359,7 +1426,7 @@ def merge(pdir, quiet=False):
                 carried.append({**f, 'note': 'not changed yet'})
         items = carried + items
         mine = old.get('for_you') or []                   # already on his list: not again
-        seen_before = lambda i: any(_same(i['kind'], o['kind']) and abs(i['t'] - o['t']) <= 1.0 for o in mine)   # noqa: E731
+        seen_before = lambda i: any(_same(i['kind'], o['kind']) and abs(i['t'] - o['t']) <= 1.0 and bool(i.get('of_opening')) == bool(o.get('of_opening')) for o in mine)   # noqa: E731
         items, pending, for_you = ([i for i in grp if not seen_before(i)] for grp in (items, pending, for_you))
         for_you = mine + for_you
         done = (old.get('done') or []) + done
@@ -1459,13 +1526,15 @@ def second_look(pdir, quiet=False):
         return 0
     d = cdir(pdir, rnd)
     timeline = load_json(Path(pdir) / 'timeline.json')
-    tiles = (load_json(d / 'tiles.json', {}) or {}).get('tiles') or []
+    drawn = load_json(d / 'tiles.json', {}) or {}
+    tiles = drawn.get('tiles') or []
+    opening = drawn.get('opening_tiles') or [] if any(it.get('of_opening') for it in pend) else []
     want = {n + j for it in pend for n in it['tiles'] for j in (-1, 0, 1)}
     show = [tl for tl in tiles if tl['n'] in want]
     out = d / 'second-input.txt'
     write_packet(pdir, timeline, rnd, tiles, show, [], out, f'output/{Path(pdir).name}/critic/r{rnd}/second.json',
-                 'second-sheet', note='A SECOND LOOK: only these pictures, from a longer edit; review them as usual')
-    save_json(d / 'second-packet.json', {'tiles': [tl['n'] for tl in show], 'facts': []})
+                 'second-sheet', note='A SECOND LOOK: only these pictures, from a longer edit; review them as usual', opening=opening)
+    save_json(d / 'second-packet.json', {'tiles': [tl['n'] for tl in show], 'facts': [], **_named_there(opening)})
     (d / 'second.json').unlink(missing_ok=True)
     if not quiet:
         print(f'-> a second look at {len(show)} picture(s): {out}')

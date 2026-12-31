@@ -1620,6 +1620,9 @@ screen; 2.1.0: where the cut kept a fumble (a sentence that stopped half-way nex
 said twice, a stumble; from `takes.json`, left out when Claude called it on purpose or was unsure) and the joins
 `qa --listen` flagged, each one line with its time and picture number. The critic answers each (a real fumble costs
 the cut points; "fine here, because ..." goes to your list). Switch: `"critic_hears_cut": false`.
+A gaming video that begins with an opening (31 Dec 2026): the critic and the stranger who watches also see that opening as it plays,
+with its look and its words, a picture about every second (`opening-01.jpg`, #O1 ...). Before, they only saw the same moments later in the
+video. A later round shows it again only when it changed.
 The **critic** helper (`editkaro-critic`, always fresh) looks at every sheet and checks a fixed list: **must fix**
 (the wrong character or film, black or empty, a purple card, text over your face or cut off, your face covered on a
 punchline, a logo or another film inside a clip, an opening that gives the ending away), **should fix** (a clip's mood
@@ -1749,6 +1752,7 @@ if you recorded in Log.
 python run.py find <project> "Ravan ne Sita"        # where a phrase was said (word-exact times)
 python run.py find <project> "Lanka" --near 470     # only near 470 s
 python run.py fixword <project> "Ravn" "Ravan"      # fix a misheard word everywhere (--at 92.5: one place; --dry: show only)
+                                                    #   the lines keep their numbers (31 Dec 2026), also when the new words bring a "?" or a "."
 python run.py unclear <project>                     # EK-033: the words that were hard to hear, asked once on a page
 python run.py captions <project>                    # 1.0.0: every caption line as viewers will read it (the caption check)
 python run.py brand [<project> [<name>|none]]       # 1.0.0: your brands, and which one a video gets

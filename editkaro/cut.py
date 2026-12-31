@@ -689,6 +689,8 @@ def run(pdir, only_check=False):
     print(f"-> clean timeline: {fmt_ts(s['raw'])} -> {fmt_ts(s['clean'])} ({gone / max(1e-6, s['raw']):.0%} removed), "
           f"{s['pieces']} pieces, {len(timeline['markers'])} marker(s)")
     print(f"-> {pdir / 'timeline.json'}\n-> {path}")
+    for ln in left_alone(pdir, numbered):
+        print(ln)
     if project.get('target_minutes') or project.get('shortened'):
         from .shorten import after_cut                  # EK-027: he asked for a length
         for ln in after_cut(pdir, project, timeline):
@@ -701,6 +703,16 @@ def run(pdir, only_check=False):
         for ln in as_long(project, timeline):
             print(ln)
     print(f'next: python run.py render {pdir.name}   and   python run.py export {pdir.name}')
+
+
+def left_alone(pdir, removals):
+    """A line for the words nobody took out: they stood alone after a removal and went with it, and only review.md said so (31 Dec 2026: an "Ok." a piece
+    of music should have ended on)."""
+    rows = [r for r in removals if r['kind'] == 'lone word' and not r.get('restored')]
+    if not rows:
+        return []
+    return [f'   went with what was cut beside them (a single short word, nothing else around it): ' + ', '.join(f"#{r['num']} {fmt_ts(r['range'][0])} \"{r['label']}\"" for r in rows[:8])
+            + (f' and {len(rows) - 8} more' if len(rows) > 8 else '') + f'. One back: python run.py keep {pdir.name} {rows[0]["num"]}']
 
 
 def main():

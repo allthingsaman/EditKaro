@@ -470,7 +470,7 @@ def resolve(pdir, plan, timeline, anchor, words=None):
         jobs.append(job)
     jobs.sort(key=lambda j: j['t'])
     for j in [j for j in jobs if j['kind'] == 'music']:
-        end = _until(j, jobs, timeline, speech, anchor, ev)
+        end = _until(j, jobs, timeline, speech, anchor, ev, notes)
         if isinstance(end, str):
             problems.append(f"{j['id']}: {end}")
             jobs.remove(j)
@@ -479,7 +479,7 @@ def resolve(pdir, plan, timeline, anchor, words=None):
     return jobs, problems, notes
 
 
-def _until(j, jobs, timeline, speech, anchor, ev):
+def _until(j, jobs, timeline, speech, anchor, ev, notes=None):
     """The clean second a piece of music ends. "until": seconds; {"line", "say"}: with that word; {"event": "F03"}; "U7": 0.3 s before that joke;
     "next": when he speaks again after a pause; "scene": the end of this scene."""
     want, t = j.get('until'), j['t']
@@ -496,6 +496,8 @@ def _until(j, jobs, timeline, speech, anchor, ev):
                 return got
             if got is None:
                 end = t + LENGTH['music']
+                if notes is not None:
+                    notes.append(f"{j['id']}: the word it should end on (\"{want.get('say') or want.get('line')}\") was cut out of the video: it plays {LENGTH['music']:g} s now, to {fmt_ts(end)}. \"until\": another place")
             else:
                 end = got['t_word_end']
     elif want == 'next':
