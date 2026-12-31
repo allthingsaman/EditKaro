@@ -12,7 +12,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import assets, broll, captions, cut, fun, funplace, gameviews, opening, scenestart, streamclip, teaser, teaserwords  # noqa: E402
+from editkaro import assets, broll, captions, cut, fun, funplace, gameviews, opening, saidagain, scenestart, streamclip, teaser, teaserwords  # noqa: E402
 from editkaro.common import for_new, load_json, save_json  # noqa: E402
 from tests import test_fun, test_teaser  # noqa: E402
 
@@ -421,6 +421,55 @@ class AnotherMoment(unittest.TestCase):
         self.assertTrue(any('not known any more' in x for x in self.plan()[1]))
         save_json(self.p / 'project.json', {k: v for k, v in doc.items() if k != 'stream'})
         self.assertEqual(len(streamclip.sources(self.p)), 2)                            # (a gaming video that is no stream: its own seconds)
+
+
+class SaidAgainAndAgain(unittest.TestCase):
+    """Live talk that turns one thing over and over: named, never cut."""
+    HILL = [('Is ban mein hum kuchh bhi paka sakte hain.', 10.0), ('Phal bahut meethe hain.', 14.0), ('Yahan hum kuchh bhi paka sakte hain bhai.', 17.0), ('Mujhe laga kuchh bhi paka sakte hain.', 22.0)]
+
+    def words(self, rows):
+        out, lines = [], []
+        for n, (text, t) in enumerate(rows, 1):
+            w = said(text, t, each=0.25)
+            lines.append({'n': n, 'i0': len(out), 'i1': len(out) + len(w) - 1, 's': t, 'e': w[-1]['e'], 'text': text})
+            out += w
+        return out, lines
+
+    def find(self, rows, scene=lambda i: 0):
+        w, lines = self.words(rows)
+        return [(g['what'], g['n'], [saidagain.line_no(lines, i) for i in g['at']]) for g in saidagain.find(w, {i: (x['s'], x['e']) for i, x in enumerate(w)}, scene)]
+
+    def test_a_sentence_three_times(self):
+        self.assertEqual(self.find(self.HILL), [('kuchh bhi paka sakte', 3, ['L1', 'L3', 'L4'])])
+        self.assertEqual(self.find(self.HILL[:3]), [])                                  # (twice is how people talk)
+        self.assertEqual(self.find(self.HILL[:3] + [('Mujhe laga kuchh bhi paka sakte hain.', 60.0)]), [])
+        self.assertEqual(self.find(self.HILL, lambda i: i // 12), [])                   # (another scene is another moment)
+        quick = [('Yeh dhanush mat uthao!', 5.0), ('Dhanush mat uthao!', 6.5), ('Dhanush mat uthao bhai!', 7.7)]
+        self.assertEqual(self.find(quick), [])                                          # (a shout of three seconds costs nobody anything)
+
+    NAME = [('Yeh vibhishan hai.', 1.0), ('Vibhishan nahin, Kumbhakarna.', 4.0), ('Vibhishan kaun hai?', 7.0), ('Bada vibhishan.', 10.0), ('Chalo aage lanka.', 13.0)]
+
+    def test_one_word_turned_over_and_over(self):
+        self.assertEqual(self.find(self.NAME), [])                                      # (four times)
+        rows = self.NAME[:3] + [('Bada vibhishan, accha vibhishan.', 10.0)]
+        self.assertEqual([(w, n) for w, n, _ in self.find(rows)], [('vibhishan', 5)])
+        self.assertEqual(self.find(rows + [(f'Vibhishan number {k}.', 60.0 + 20 * k) for k in range(3)]), [])      # (the video is about it)
+        rows = [('Setu bandhan dekho.', 1.0), ('Kaisa bandhen hai?', 4.0), ('Bandhan nahin bandhen.', 7.0), ('Pakka bandhan.', 10.0)]
+        self.assertEqual([(w, n) for w, n, _ in self.find(rows)], [('bandhan', 5)])       # (heard one letter off: one word)
+
+    def test_an_offer_in_takes_and_in_cut_until_it_is_answered(self):
+        w, lines = self.words(self.HILL)
+        project = {'stream': {'from': 'ban', 'scenes': [{'n': 1, 'range': [0.0, 40.0]}]}}
+        got = saidagain.for_takes(project, w, lines)
+        self.assertEqual(len(got), 3)
+        self.assertIn('"kuchh bhi paka sakte" 3 times in 14 s, 0:10.0-0:24.1 (L1, L3, L4)', got[-1])
+        self.assertTrue(all(x.startswith('#') for x in got))
+        self.assertEqual(saidagain.for_takes({}, w, lines), [])                         # (only a stream's video)
+        self.assertEqual(saidagain.for_takes({'stream': {**project['stream'], 'middles': [[16.0, 20.0, 'fruit']]}}, w, lines), [])
+        whole = cut_of((8.0, 30.0))
+        self.assertIn('"again_ok": ["L1"]', saidagain.for_cut('.', project, whole, w, lines, {})[0])
+        self.assertEqual(saidagain.for_cut('.', project, whole, w, lines, {'again_ok': ['L3']}), [])
+        self.assertEqual(saidagain.for_cut('.', project, cut_of((8.0, 13.5), (21.0, 30.0)), w, lines, {}), [])      # (one saying went: twice is fine)
 
 
 if __name__ == '__main__':

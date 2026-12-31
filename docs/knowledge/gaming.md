@@ -97,6 +97,10 @@ finished streams strong scenes were hardly ever left over: 1.7 minutes in one, 0
 - His silence is not dead air while something happens in the game (`gamecut.py`, EK-028).
 - In a video made from a stream the short gaps go too, from 1.5 s on, where nothing is said **and** nothing happens (settings `"gaming_pace"`).
   Never in a fight, in the game's own dialogue, or in the second after a fail.
+- **One thing said again and again costs the stranger** (1 January 2027): three sentences of one scene that say the same within half a minute, or one word turned over five times or more. `takes.txt` lists them, `cut` names those that still
+  play (`saidagain.py`): an offer, never a cut, because as often it is the joke itself. In nine finished videos: none in five of them, one in four;
+  three in an earlier cut of the one a fresh viewer nearly left twice, both places among them. Not
+  found by it: a long talk about something only the two players understand, said once.
 - **A scene begins with what it is about, not with the first word about it** (1 January 2027). Helpers read a scene by its words, so one began with "What happened?", eight seconds after the hit. Code names it (`scenestart.py`: he asks at
   once, or what went wrong is on the screen at once, **and** the game did something hard in the 12 seconds before that don't play). In 246 scenes of eleven finished videos it speaks once, at the right place. A few seconds of the hit
   over his question are enough (`streamclip.py`, plan.json `"stream"`): the game of then, his webcam of now.

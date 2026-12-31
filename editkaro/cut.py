@@ -702,6 +702,9 @@ def run(pdir, only_check=False):
         from .scenestart import lines as begins_after     # 1 January 2027: a scene that begins after what it is about
         for ln in begins_after(pdir, project):
             print(ln)
+        from .saidagain import for_cut as said_again      # ... and live talk that turns one thing over and over
+        for ln in said_again(pdir, project, timeline, words, load_json(pdir / 'transcript' / 'sentences.json') or [], cut):
+            print(ln)
         from .stream import after_cut as as_long         # EK-030: a video made from a whole stream
         for ln in as_long(project, timeline):
             print(ln)

@@ -1007,7 +1007,7 @@ def header(project, data, extra=''):
                 + (': ' + ', '.join(f'{v} {k}' for k, v in data['counts'].items() if v) if data['groups'] else ''),
                 '# format: takes A, B, C in time order (X = a suggested removal) with [start-end] in recording seconds.',
                 '# Rules: .claude/skills/edit-video/references/deciding-takes.md, "A gaming video".',
-                *text(data, project.get('name') or 'PROJECT')]
+                *text(data, project.get('name') or 'PROJECT'), *([*data['said_again'], ''] if data.get('said_again') else [])]
     p, ht = data['pauses'], data['head_tail']
     rows = [f"# Retakes and problems in \"{project.get('title') or project.get('name')}\" "
             f"({fmt_ts(project.get('duration') or 0)}, lines L1-L{data['lines']}){extra}",
@@ -1130,6 +1130,9 @@ def run(pdir, quiet=False, embed=None, actions=None):
             'thoughts': again}
     if game:
         data.update(game=game, max_pause=None)
+        from . import saidagain                          # 1 January 2027: live talk that turns one thing over and over: an offer
+        if offers := saidagain.for_takes(project, words, lines):
+            data['said_again'] = offers
     tokens, parts = write(pdir, project, data)
     data['tokens'], data['parts'] = tokens, parts
     data['groups'] = groups + data.pop('thoughts')       # one list for `cut`; the M groups last
@@ -1164,6 +1167,8 @@ def run(pdir, quiet=False, embed=None, actions=None):
         if data['actions']:
             print(f"   {len(data['actions'])} action(s) with no words, pictures in takes-actions/: "
                   + ', '.join(f"{a['id']} {fmt_ts(a['range'][0])} ({a['where']})" for a in data['actions']))
+        if data.get('said_again'):
+            print(f"   one thing said again and again: {len(data['said_again']) - 2} place(s), an offer at the top of takes.txt")
         if project.get('stream'):                           # 1 January 2027: a scene that begins after what it is about
             from .scenestart import lines as begins_after
             for ln in begins_after(pdir, project):

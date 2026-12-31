@@ -563,6 +563,9 @@ come twice. The last one stays. Nothing goes by itself, and the same words about
 With several files it also points at a file recorded after the goodbye, or one that says earlier lines again: a part
 you recorded again, which `move` puts in its place (1.1.0).
 
+**One thing said again and again** (a video made from a stream): at the top of `takes.txt` stand the places where live talk turns one thing over and over ("... 3 times in 14 s"), and `cut` names those that still play. A stranger has it after
+the first time. It is an offer: nothing goes by itself, and often it is the joke. cut.json `"again_ok": ["L204"]` ends the question.
+
 ### cut: check the decisions and build the clean timeline
 ```
 python run.py cut <project> --check     # check cut.json only: prints every PROBLEM
