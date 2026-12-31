@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **A silent place is found before the video is saved, not after it.** A frozen picture whose sound ends early and a pause in the recording right behind it are one silence to a viewer. `autopilot --check` hears both together now, with the music and
+  the effects: on four finished videos it names the same places as the saved files do, to a tenth of a second, in about 2 seconds.
+- **A corrected word leaves the other "dollars" alone.** One misheard "dollars" was put right, and "375 dollars" in the posting texts changed with it. A plural of an everyday word counts as an everyday word now: it changes only in the line you corrected.
 - **What your viewers did** (SH-004, second part; PostKaro has read the numbers since its 0.21). `python run.py viewers <project>` lays YouTube's "still watching" curve over your edit and names the three moments people went back to, the three where they
   left, how many the opening kept, and every scene.
   - **Honest first:** under about 1,000 real plays YouTube says nothing, and neither does EditKaro ("too few to tell"). A bump that could be chance is called that. Two jokes in the same 6 or 7 seconds share a number.

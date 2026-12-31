@@ -106,11 +106,36 @@ class Silence(test_fun.TheRules):
         plan = [{'id': i, 'kind': 'freeze', 'item': 'x', 'anchor': F, **more} for i, more in (('U1', {}), ('U2', {}), ('U3', {'silence': True}))]
         tl = self.built(('U1', 3.0, 3.0), ('U2', 0.5, 3.0), ('U3', 0.5, 3.0), plan=plan)
         got = funquiet.left(self.dir, tl)
-        self.assertEqual([i for i, _, _ in got], ['U2'])
+        self.assertEqual([x[0] for x in got], ['U2'])
         self.assertAlmostEqual(got[0][1], 20.0 + 3.0 + 0.5, delta=0.11)       # (the second of the finished video: the first stop is before it)
         self.assertAlmostEqual(got[0][2], 2.5, delta=0.11)
         self.assertIn('1 place(s)', funquiet.left_line(self.dir, tl))
         self.assertEqual(funquiet.left_line(self.dir, {**tl, 'stops': tl['stops'][:1]}), '')
+
+    def beside(self, quiet):
+        """The edit's sound as `qa` makes it: a tone, silent in these stretches of the clean video."""
+        (self.dir / 'check').mkdir(exist_ok=True)
+        off = '+'.join(f'between(t,{a},{b})' for a, b in quiet) or '0'
+        ff('-f', 'lavfi', '-i', f"aevalsrc='if({off},0,0.2*sin(2*PI*300*t))':s=48000:d=60", '-c:a', 'pcm_s16le', self.dir / 'check' / 'edit-sound.wav')
+
+    def test_a_quiet_end_and_the_pause_behind_it_are_one_silence(self):
+        plan = [{'id': i, 'kind': 'freeze', 'item': 'x', 'anchor': F} for i in ('U1', 'U2', 'U3')]
+        tl = self.built(('U1', 2.2, 3.0), ('U2', 2.2, 3.0), ('U3', 3.0, 3.0), plan=plan)       # (0.8 s without a sound at the end: nobody minds)
+        self.assertEqual(funquiet.left(self.dir, tl), [])
+        self.beside([(9.98, 10.7), (20.3, 21.0), (29.0, 32.0)])
+        (i, t, s, rest), = funquiet.left(self.dir, tl)       # (U2's pause begins later; around U3 only the recording is quiet: that is his)
+        self.assertEqual(i, 'U1')
+        self.assertAlmostEqual(t, 12.2, delta=0.11)
+        self.assertAlmostEqual(s, 1.5, delta=0.11)
+        self.assertAlmostEqual(rest, 0.7, delta=0.11)
+        self.assertIn('0.7 s of it a pause in the recording beside it', funquiet.left_line(self.dir, tl))
+
+    def test_what_plays_over_the_pause_ends_it(self):
+        tl = self.built(('U1', 2.2, 3.0), plan=[{'id': 'U1', 'kind': 'freeze', 'item': 'x', 'anchor': F}])
+        self.beside([(9.98, 10.7)])
+        ff('-f', 'lavfi', '-i', 'sine=440:d=1', '-af', 'volume=6dB', self.dir / 'hit.wav')
+        tl.update(media={'h': {'path': str(self.dir / 'hit.wav')}}, tracks={'A3': [{'media': 'h', 'rec_f': 252, 'len_f': 25, 'src_in': 0.0, 'src_out': 1.0}]})
+        self.assertEqual(funquiet.left(self.dir, tl), [])
 
     def test_a_walkthrough_may_stand_in_silence(self):
         plan = [{'id': 'U1', 'kind': 'freeze', 'anchor': F}]
@@ -157,6 +182,18 @@ class LineNumbers(unittest.TestCase):
         words = load_json(self.dir / 'transcript' / 'words.json')
         hits, n = fixword.find_all(words, wrong)
         return fixword.put(self.dir, [(i, n, right) for i in hits], words)
+
+    def test_the_plural_of_an_ordinary_word_is_ordinary_too(self):
+        said = 'Ek sikka chahiye. Private dollars dekho. Kumbhakarans so raha hai.'       # ("dollar" is in data/ordinary_words.txt, "dollars" is not)
+        transcribe.write_transcript(self.dir, [{'w': w, 's': 0.5 * k, 'e': 0.5 * k + 0.45, 'p': 0.5} for k, w in enumerate(said.split())], {})
+        save_json(self.dir / 'final' / 'post-texts.json', {'youtube': {'description': 'Lanka costs 375 dollars. Kumbhakarans sleeps.'}})
+        self.fix('dollars', 'dance')
+        self.fix('Kumbhakarans', 'Kumbhakaran')
+        fixword.still(self.dir)
+        self.assertEqual(load_json(self.dir / 'final' / 'post-texts.json')['youtube']['description'], 'Lanka costs 375 dollars. Kumbhakaran sleeps.')
+        words = [{'w': 'Taadaka.'}]
+        self.assertTrue(fixword.is_gone(words, 'Taadakon'))
+        self.assertFalse(fixword.is_gone(words, 'Taadakas'))        # (he still says the name itself)
 
     def test_a_question_inside_the_new_words_splits_no_line(self):
         got = self.fix('samundar', 'Samundar? Haan. Samundar')

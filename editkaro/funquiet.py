@@ -4,7 +4,8 @@ had 21 such places (42 s without any sound), the ones he liked have 0 to 5.
   * `notes`   (`polish --check`) a line of its own for each, with up to three sounds of the shelf that have the same feeling and are really heard about as
               long as the picture stands. Not the file's length counts but what is heard of it: many sounds are quiet at their beginning or their end.
               Each file is measured once and remembered (fun/heard.json).
-  * `left`    (`autopilot --check`) how many are left in the edit as it is built: the finished stops themselves are listened to.
+  * `left`    (`autopilot --check`) how many are left in the edit as it is built: the finished stops themselves are listened to, with what plays
+              before and after each (1 Jan 2027: a stop's quiet end and a pause in the recording behind it were 2 s together, and only the saved file said so).
   * `places`  (`render`) the saved file, listened to once.
 
 Silence on purpose stays: "sound": false (no sound at all) or "silence": true (a short sound, and then nobody says anything). Nothing here ever stops an edit.
@@ -22,6 +23,8 @@ from .common import fmt_ts, load_json, rate, save_json
 UNDER_DB = -45.0      # quieter than this is silence
 SILENT_S = fun.HUSH_S  # ... and this long it is felt
 STEP_S = 0.05         # a sound's loudest sample, so often
+FINISH_DB = 2.0       # the finished sound is evened once more, by about so much: a sound that fades out is under the line a little sooner there
+LOOK = 60             # so many steps of the recording beside a stop are listened to (3 s)
 READ_S = 8.0          # no picture stands longer than this
 NEARLY_S = 0.8        # a sound that is offered leaves less than this without anything
 OVER_S = 1.5          # the ones cut off by not more than this come first
@@ -67,10 +70,10 @@ def levels(rows):
     return {i: have[k] for i, (_, k) in keys.items() if have.get(k)}
 
 
-def _runs(db, least, end=None):
+def _runs(db, least, end=None, under=UNDER_DB):
     """[(from, to)] seconds of the stretches under UNDER_DB that last at least `least`."""
     out, a, end = [], None, len(db) * STEP_S if end is None else end
-    for k, quiet in enumerate([*(v < UNDER_DB for v in db), False]):
+    for k, quiet in enumerate([*(v < under for v in db), False]):
         if quiet and a is None:
             a = k
         elif not quiet and a is not None:
@@ -157,8 +160,32 @@ def notes(pdir, jobs):
 
 # ---------------------------------------------------------------- the edit as it is built, and the saved file
 
+def around(pdir, timeline):
+    """What plays when no stop does, as `_peaks` tells it for every STEP_S of the clean video: the voice as a saved video has it, the music and the effects.
+    None when the edit's sound was never made (`qa` makes it)."""
+    f = Path(pdir) / 'check' / 'edit-sound.wav'
+    if not f.is_file():
+        return None
+    from .render import LUFS, VOICE_CHAIN
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-nostdin', '-i', str(f), '-af', f'{VOICE_CHAIN},ebur128=framelog=quiet', '-ac', '1', '-ar', str(RATE), '-f', 'f32le', '-'], capture_output=True)
+    said, n = re.findall(r'I:\s+(-?[\d.]+) LUFS', r.stderr.decode('utf-8', 'replace')), int(STEP_S * RATE)
+    x = np.abs(np.frombuffer(r.stdout[:len(r.stdout) // 4 * 4], np.float32))
+    if not len(x) or not said or float(said[-1]) < -70:
+        return None
+    out = 20 * np.log10(np.maximum(np.pad(x, (0, -len(x) % n)).reshape(-1, n).max(1), 1e-5)) + min(30.0, LUFS - float(said[-1]))
+    its, fps = [it for tr in ('A2', 'A3') for it in timeline['tracks'].get(tr) or []], float(rate(timeline['fps']))
+    with ThreadPoolExecutor(4) as ex:
+        heard = list(ex.map(lambda it: _peaks(timeline['media'][it['media']]['path'], float(it['src_in']), float(it['src_out']) - float(it['src_in'])), its))
+    for it, db in zip(its, heard):
+        a = int(round(it['rec_f'] / fps / STEP_S))
+        part = out[max(0, a):a + len(db)]
+        part[:] = np.maximum(part, db[max(0, -a):][:len(part)])
+    return out
+
+
 def left(pdir, timeline):
-    """[(id, second of the finished video, seconds without a sound)] of the stops as they are built, those on purpose left out."""
+    """[(id, second of the finished video, seconds without a sound, how much of it is the recording beside the picture)] of the stops as they are built,
+    those on purpose left out."""
     from .funjokes import settle
     from .timeline import later, stops_of
     stops = stops_of(timeline)
@@ -170,12 +197,24 @@ def left(pdir, timeline):
     f, stops = float(rate(timeline['fps'])), [s for s in stops if s['id'] not in meant]
     with ThreadPoolExecutor(4) as ex:
         heard = list(ex.map(lambda s: _peaks(s['path'], 0.0, int(s['len_f']) / f), stops))
-    out = []
+    beside, out = around(pdir, timeline), []
     for s, db in zip(stops, heard):
-        n = int(s['len_f']) / f
-        for a, b in _runs((db + [-99] * int(round(n / STEP_S)))[:int(round(n / STEP_S))], SILENT_S, n):
-            out.append((s['id'], later(timeline, s['f'] / f) - n + a, b - a))
+        n, k = int(s['len_f']) / f, int(round(int(s['len_f']) / f / STEP_S))
+        db, at = (db + [-99] * k)[:k], int(round(s['f'] / f / STEP_S))
+        # What is quiet right before it and right behind it belongs to the same silence (another stop there is one of its own).
+        before, after = ([], []) if beside is None else (list(beside[max(0, at - LOOK):at]), list(beside[at:at + LOOK]))
+        before, after = _quiet(before[::-1]), _quiet(after)
+        runs = _runs([-99] * before + db + [-99] * after, SILENT_S, (before + after) * STEP_S + n, UNDER_DB + FINISH_DB)
+        for a, b in runs:
+            a, b = a - before * STEP_S, b - before * STEP_S
+            if (own := min(b, n) - max(a, 0.0)) > 2 * STEP_S:  # (only the recording is quiet there: that pause is his)
+                out.append((s['id'], later(timeline, s['f'] / f) - n + a, b - a, max(0.0, b - a - own)))
     return out
+
+
+def _quiet(db):
+    """How many steps from the first on are silent."""
+    return next((k for k, v in enumerate(db) if v >= UNDER_DB + FINISH_DB), len(db))
 
 
 def left_line(pdir, timeline):
@@ -186,7 +225,7 @@ def left_line(pdir, timeline):
         return f'(the pictures that stand could not be listened to: {type(e).__name__})'
     if not got:
         return ''
-    return (f"{len(got)} place(s) where a picture stands without any sound for {SILENT_S:g} s or more: " + ', '.join(f'{i} at {fmt_ts(t)} ({s:.1f} s)' for i, t, s in got)
+    return (f"{len(got)} place(s) where a picture stands without any sound for {SILENT_S:g} s or more: " + ', '.join(f'{i} at {fmt_ts(t)} ({s:.1f} s' + (f', {r:.1f} s of it a pause in the recording beside it' if r > 0.15 else '') + ')' for i, t, s, r in got)
             + f'. python run.py polish {Path(pdir).name} --check offers sounds that last ("silence": true: it is meant so)')
 
 

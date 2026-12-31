@@ -169,12 +169,32 @@ def _all(text, changes, lines):
     return text
 
 
+def forms(word):
+    """An English word with and without its "s": the "dollars" of a text is the "dollar" he says (31 Dec 2026: "375 dollars" had become "375 dance")."""
+    t = norm_token(word)
+    if not re.fullmatch(r'[a-z]{3,}', t):
+        return {t}
+    return {t, t + 's', t + 'es'} | ({t[:-1]} if t.endswith('s') and not t.endswith('ss') else set()) | ({t[:-2]} if t.endswith('es') else set()) | ({t[:-3] + 'y'} if t.endswith('ies') else set()) \
+        | ({t[:-1] + 'ies'} if t.endswith('y') else set())
+
+
+def everyday(word):
+    """An ordinary word, in the singular or the plural."""
+    from .unclear import is_ordinary
+    return any(is_ordinary(t) for t in forms(word) if len(t) > 2 or t == norm_token(word))
+
+
+def is_gone(words, old):
+    """Is the old word nowhere in the video any more, not even in its other form?"""
+    ts = old.split()
+    return not find_all(words, old)[0] and not (len(ts) == 1 and (f := forms(old)) and any(norm_token(w['w']) in f and not w.get('fixed') for w in words))
+
+
 def reach(pdir, changes):
     """The plans and the texts made from the words, with the corrections in them. changes: [{'old', 'new', 'lines' (the lines
     it was corrected in), 'gone' (the old word is nowhere else in the video)}]. A place is changed when its entry names one of these
     lines; any other one only when the old word is gone and is no ordinary word (a name). -> ['polish.json (2)', ...]"""
-    from .unclear import is_ordinary
-    changes = [{**c, 'lines': set(c['lines']), 'everyday': (e := all(is_ordinary(w) for w in c['old'].split())), 'gone': c['gone'] and not e} for c in changes]
+    changes = [{**c, 'lines': set(c['lines']), 'everyday': (e := all(everyday(w) for w in c['old'].split())), 'gone': c['gone'] and not e} for c in changes]
     done = []
     for name in dict.fromkeys((*QUOTES, *SHOWN)):
         f = Path(pdir) / name
@@ -214,7 +234,7 @@ def still(pdir):
             c = changes.setdefault((norm_token(old), new), {'old': old, 'new': new, 'lines': set()})
             c['lines'] |= {ln['n'] for ln in lines if ln['i0'] <= k - 1 and ln['i1'] >= a}
     for c in changes.values():
-        c['gone'] = not find_all(words, c['old'])[0]
+        c['gone'] = is_gone(words, c['old'])
     return reach(pdir, changes.values()) if changes else []
 
 
@@ -296,7 +316,7 @@ def put(pdir, spots, words=None, fixed=True):
             if part is not None:
                 w['part'] = part
     for c in changes.values():
-        c['gone'] = not find_all(words, c['old'])[0]
+        c['gone'] = is_gone(words, c['old'])
     ends, renumbered = new_ends(before, old_words, sizes), []
     if ends:
         from .transcribe import keep_lines
