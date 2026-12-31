@@ -1,6 +1,21 @@
 # Changelog
 
 ## Unreleased
+- **What had to be mended by hand in the last two stream videos** (1 Jan 2027). Changes of the picture or the timing count for videos begun from today on; a finished one that is built again stays as you saw it.
+  - **A joke that stops the video stops it exactly where the cut is,** when your sentence is over there, however little was cut out (`"stop_at_joins"`).
+  - **The words over a stream's opening come sentence by sentence,** each when its first word is said: no punch line is read before it is heard, and no "hai!" stands alone (`"teaser_pages"`). A part's words can stand
+    somewhere else (`"words_at": "top"`). The subtitles there hold only what is heard, and the fresh look at the opening sees a clip that lies over it.
+  - **A meme that comes up out of black begins with its first bright picture;** where somebody speaks in the dark, that picture stands until the clip reaches it, so no word is lost (`"meme_bright_start"`; `fun --bright` looks
+    through the clips you have already).
+  - **A chapter card on the first word of a new scene lies over the jump itself.** Before, the new scene blinked for a moment first (`"title_at_join"`).
+  - **A written joke leaves a busy picture for a much calmer one** among its usual places, and white letters leave a light ground (`"joke_calm_place"`; `"where"` always wins).
+  - **More house spellings:** "ke lie" is "ke liye", "Tin" is "teen", "too" is "tu" where the words beside it say so, and "waah", "sawaal", "boliye", "samajhiye", "gaadi" (`"captions_neighbours"`). "Me too" and "a lie" stay.
+  - **A choice between two options can have a second short sound when one is taken** (`"then"`), and `polish --check` offers three when it would be silent.
+  - **Said to the editor now, silent before,** each a line and never a change: a scene that begins after the thing it is about, with the seconds before it (list, `takes`, `cut`); the same thing said over and over in live
+    talk (`takes`, `cut`); a stop that would freeze your face halfway to large; three clips of the same person in one video (`polish --check`).
+  - **One line in plan.json shows another moment of your own recording over your words** (`"stream": [from, to]`): the seconds of the fall while you ask what happened, your webcam of now over it, exact to the picture.
+  - **The critic:** a serious problem that was put right before anybody looked a second time goes into the next round, which looks only at what changed; before, a whole new round was left. And `critic --stop` no longer writes
+    that you said stop when you didn't (`--why`).
 - **The guides are held against the program.** Every command, switch, setting and link that a page names is looked up by the tests now. Of 63 pages, one (an old plan) named commands that do not exist; it says so now.
 - **A silent place is found before the video is saved, not after it.** A frozen picture whose sound ends early and a pause in the recording right behind it are one silence to a viewer. `autopilot --check` hears both together now, with the music and
   the effects: on four finished videos it names the same places as the saved files do, to a tenth of a second, in about 2 seconds.
