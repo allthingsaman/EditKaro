@@ -3,6 +3,7 @@
     python run.py test
 """
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -10,8 +11,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import autopilot, funjokes, funquiet, jokes  # noqa: E402
-from editkaro.common import save_json  # noqa: E402
+from editkaro import autopilot, fixword, funjokes, funquiet, jokes, transcribe  # noqa: E402
+from editkaro.common import load_json, save_json  # noqa: E402
 from tests import test_fun  # noqa: E402
 
 H, W, ff = test_fun.H, test_fun.W, test_fun.ff
@@ -131,6 +132,65 @@ class Silence(test_fun.TheRules):
         self.assertAlmostEqual(d, 2.0, delta=0.1)
         self.assertIn('1 place(s)', funquiet.file_line(f))
         self.assertIn('0:02.0 (2.0 s)', funquiet.file_line(f))
+
+
+class LineNumbers(unittest.TestCase):
+    """A corrected word never moves the numbers the plans point at."""
+    SAID = 'Hanuman ne chhalaang lagayi. Samundar bahut bada tha. Ram ne kaha me??. Phir Lanka aayi. Raavan. Hasa.'
+
+    def setUp(self):
+        t = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(t.cleanup)
+        self.dir = Path(t.name)
+        save_json(self.dir / 'project.json', {'title': 'Lanka', 'sources': [], 'duration': 30.0})
+        transcribe.write_transcript(self.dir, [{'w': w, 's': 0.5 * k, 'e': 0.5 * k + 0.45, 'p': 0.5} for k, w in enumerate(self.SAID.split())], {})
+        save_json(self.dir / 'polish.json', {'fun': [{'id': 'U1', 'kind': 'freeze', 'anchor': {'line': 'L4', 'say': 'Lanka aayi'}}, {'id': 'U2', 'kind': 'sound', 'anchor': {'line': 'L6'}}]})
+        save_json(self.dir / 'cut.json', {'remove': [{'from': 'L5', 'to': 'L6', 'why': 'x'}, {'from': 12.5, 'to': 14.0}]})
+        save_json(self.dir / 'read' / 'reader.json', {'marks': [{'line': 6, 'mark': 'joke'}], 'topics': [{'lines': [4, 5, 6]}]})
+
+    def lines(self):
+        return [ln['text'] for ln in load_json(self.dir / 'transcript' / 'sentences.json')]
+
+    def fix(self, wrong, right):
+        words = load_json(self.dir / 'transcript' / 'words.json')
+        hits, n = fixword.find_all(words, wrong)
+        return fixword.put(self.dir, [(i, n, right) for i in hits], words)
+
+    def test_a_question_inside_the_new_words_splits_no_line(self):
+        got = self.fix('samundar', 'Samundar? Haan. Samundar')
+        self.assertFalse(got['moved'])
+        self.assertEqual(self.lines()[1], 'Samundar? Haan. Samundar bahut bada tha.')
+        self.assertEqual(len(self.lines()), 6)
+        self.assertTrue(self.lines()[3].startswith('Phir Lanka'))
+        self.assertEqual(self.fix('kaha', 'kaha: chalo!')['moved'], False)      # (and again, on top of the first one)
+        self.assertEqual((len(self.lines()), self.lines()[2]), (6, 'Ram ne kaha: chalo! me??.'))
+        self.assertNotIn('ends', load_json(self.dir / 'transcript' / 'words.json')[0])
+
+    def test_a_line_that_loses_its_full_stop_stays_a_line(self):
+        self.assertFalse(self.fix('lagayi', 'lagayi,')['moved'])
+        self.assertEqual(self.lines()[:2], ['Hanuman ne chhalaang lagayi,', 'Samundar bahut bada tha.'])
+
+    def test_the_new_punctuation_is_taken_as_it_is_written(self):
+        self.fix('me', 'me?')
+        self.assertEqual(self.lines()[2], 'Ram ne kaha me?')
+        self.fix('tha', 'thha')                             # (none written: the old one stays)
+        self.assertEqual(self.lines()[1], 'Samundar bahut bada thha.')
+
+    def test_two_whole_lines_that_become_one_take_the_plans_with_them(self):
+        got = self.fix('Raavan Hasa', 'Raavanhasa')         # (L5 and L6 are one word now: there is no L6 any more)
+        self.assertTrue(got['moved'])
+        self.assertEqual(len(self.lines()), 5)
+        fun = load_json(self.dir / 'polish.json')['fun']
+        self.assertEqual([x['anchor']['line'] for x in fun], ['L4', 'L5'])
+        self.assertEqual(load_json(self.dir / 'cut.json')['remove'], [{'from': 'L5', 'to': 'L5', 'why': 'x'}, {'from': 12.5, 'to': 14.0}])
+        self.assertEqual(load_json(self.dir / 'read' / 'reader.json'), {'marks': [{'line': 5, 'mark': 'joke'}], 'topics': [{'lines': [4, 5, 5]}]})
+        self.assertIn('polish.json (1)', got['renumbered'])
+        self.assertIn('moved with them', fixword.next_steps(self.dir, got))
+
+    def test_lines_from_an_older_edit_are_made_anew(self):
+        save_json(self.dir / 'transcript' / 'sentences.json', [{'n': 1, 'i0': 0, 'i1': 3, 's': 0.0, 'e': 2.0, 'text': 'x'}])      # (not these words' lines)
+        self.fix('samundar', 'Sagar')
+        self.assertEqual(len(self.lines()), 6)
 
 
 if __name__ == '__main__':

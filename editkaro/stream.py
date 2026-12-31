@@ -1056,7 +1056,7 @@ def build(pdir, doc, name=None):
                                        **{k: r[k] for k in ('gameplay', 'does') if r.get(k)},
                                        **({'check': [[there(t), why] for t, why in r['check']]} if r.get('check') else {})} for r in rows]})
     save_json(dst / 'project.json', project)
-    write_transcript(dst, out, project)
+    write_transcript(dst, [{k: v for k, v in w.items() if k != 'ends'} for w in out], project)      # (its lines are its own)
     return dst
 
 

@@ -48,13 +48,12 @@ def find_all(words, phrase):
 
 def replace_at(words, i, n, new_text, fixed=False):
     """The n words from i replaced by new_text's words: one for one keeps each time; otherwise the
-    new words share the old stretch by their length. The old last word's punctuation stays.
+    new words share the old stretch by their length. The old last word's punctuation stays, unless the new text brings its own.
     fixed (EK-033): somebody corrected it: "fixed", sure (p 1), and "was" says what was heard before."""
     old = words[i:i + n]
     new = new_text.split()
-    tail = _tail(old[-1]['w'])
-    if tail and not new[-1].endswith(tail):
-        new[-1] += tail
+    if not _tail(new[-1]):                                  # (written with its own: that one is meant: "me??." -> "me?" is not "me???.")
+        new[-1] += _tail(old[-1]['w'])
     keep = {k: v for k, v in old[0].items() if k == 'lang'} if all('lang' in w for w in old) else {}
     p = min(w.get('p', 1.0) for w in old)
     if len(new) == len(old):
@@ -219,29 +218,96 @@ def still(pdir):
     return reach(pdir, changes.values()) if changes else []
 
 
+# ---------------------------------------------------------------- 31 Dec 2026: the lines keep their numbers
+
+def new_ends(before, words, spots):
+    """Where the lines end after the corrections: [word number] for each line of before, or None when they can't stay as they are (the lines
+    don't belong to these words, or a whole line went into its neighbour). spots: [(first word, how many before, how many now)]"""
+    if not before or before[0]['i0'] != 0 or before[-1]['i1'] != len(words) - 1 or any(a['i1'] + 1 != b['i0'] for a, b in zip(before, before[1:])):
+        return None
+    out = []
+    for ln in before:
+        end, move = ln['i1'] + 1, 0                         # (the first word after it)
+        for i, n, k in spots:
+            if i + n <= end:
+                move += k - n
+            elif i < end:                                   # (the line ended inside the corrected words: as much of the new ones stay in it)
+                move += round((end - i) * k / n) - (end - i)
+        out.append(end + move - 1)
+    return out if out[0] >= 0 and all(b > a for a, b in zip(out, out[1:])) else None
+
+
+def renumber(pdir, now):
+    """The plans point at the same words when the lines did get other numbers. now: {old number: new number}. Every "line", "lines", and "from"/"to"
+    written as L... in the plans and the posting texts is moved. -> ['polish.json (3)', ...]"""
+    def moved(v, bare=True):
+        m = re.fullmatch(r'(\s*L?)(\d+)(\s*)', str(v), re.I) if isinstance(v, (str, int)) and not isinstance(v, bool) else None
+        if not m or not bare and 'L' not in m[1].upper() or (new := now.get(int(m[2]), int(m[2]))) == int(m[2]):
+            return v, 0
+        return (new if isinstance(v, int) else f'{m[1]}{new}{m[3]}'), 1
+
+    def walk(x):
+        n = 0
+        if isinstance(x, dict):
+            out = {}
+            for k, v in x.items():
+                if k in ('line', 'from', 'to') and not isinstance(v, (dict, list)):
+                    v, m = moved(v, k == 'line')
+                elif k == 'lines' and isinstance(v, list) and not any(isinstance(y, (dict, list)) for y in v):
+                    got = [moved(y) for y in v]
+                    v, m = [g[0] for g in got], sum(g[1] for g in got)
+                else:
+                    v, m = walk(v)
+                out[k], n = v, n + m
+            return out, n
+        if isinstance(x, list):
+            got = [walk(v) for v in x]
+            return [g[0] for g in got], sum(g[1] for g in got)
+        return x, 0
+    done = []
+    for name in dict.fromkeys((*QUOTES, *SHOWN)):
+        f = Path(pdir) / name
+        if f.exists() and isinstance(doc := load_json(f, None), dict):
+            doc, n = walk(doc)
+            if n:
+                save_json(f, doc)
+                done.append(f'{name} ({n})')
+    return done
+
+
 def put(pdir, spots, words=None, fixed=True):
     """The corrections written: spots [(first word, how many, the right words)]. The transcript, its lines, the .srt files, the plans and
-    the texts. -> {'places', 'reached': [...], 'moved': the lines have other numbers now}"""
+    the texts. The lines stay the lines they were (their numbers are what the plans point at), whatever punctuation the new words bring.
+    -> {'places', 'reached': [...], 'moved': the lines have other numbers now, 'renumbered': [the plans that were moved with them]}"""
     pdir = Path(pdir)
     tdir = pdir / 'transcript'
     words = words if words is not None else load_json(tdir / 'words.json')
     before = load_json(tdir / 'sentences.json') or []
     if not (tdir / 'words-before-fixes.json').exists():
         shutil.copy2(tdir / 'words.json', tdir / 'words-before-fixes.json')
-    changes = {}
+    changes, old_words, sizes = {}, words, []
     for i, n, right in sorted(spots, key=lambda x: -x[0]):      # from the end, so earlier indexes stay right
         old, part = ' '.join(w['w'] for w in words[i:i + n]).strip().strip(TRAIL), words[i].get('part')
         c = changes.setdefault((norm_token(old), right), {'old': old, 'new': right, 'lines': set()})
         c['lines'] |= {ln['n'] for ln in before if ln['i0'] <= i + n - 1 and ln['i1'] >= i}
         words, k = replace_at(words, i, n, right, fixed)
+        sizes.append((i, n, k))
         for w in words[i:i + k]:
             if part is not None:
                 w['part'] = part
     for c in changes.values():
         c['gone'] = not find_all(words, c['old'])[0]
+    ends, renumbered = new_ends(before, old_words, sizes), []
+    if ends:
+        from .transcribe import keep_lines
+        words = keep_lines(words, ends)
     write(pdir, words)
     after = load_json(tdir / 'sentences.json') or []
-    return {'places': len(spots), 'reached': reach(pdir, changes.values()), 'moved': [ln['s'] for ln in before] != [ln['s'] for ln in after]}
+    reached = reach(pdir, changes.values())
+    moved = [ln['s'] for ln in before] != [ln['s'] for ln in after]
+    if moved and after:                                     # (a whole line went into its neighbour: the plans go with it)
+        renumbered = renumber(pdir, {ln['n']: next((x['n'] for x in after if x['e'] >= (ln['s'] + ln['e']) / 2), after[-1]['n']) for ln in before})
+    return {'places': len(spots), 'reached': reached, 'moved': moved, 'renumbered': renumbered}
 
 
 def write(pdir, words):
@@ -270,6 +336,7 @@ def keep_fixed(old, new):
     for run in runs:
         a, b = run[0]['s'], run[-1]['e']
         mid = [(w['s'] + w['e']) / 2 for w in new]
+        run = [{k: v for k, v in w.items() if k != 'ends'} for w in run]      # (a new transcription has its own lines)
         if any(w.get('fixed') for w in run):
             new = sorted([w for w, m in zip(new, mid) if not a - 0.05 <= m <= b + 0.05] + run, key=lambda w: w['s'])
         else:
@@ -281,7 +348,8 @@ def next_steps(pdir, got):
     """What is still made from the old words, in one line ('' = nothing)."""
     pdir, steps = Path(pdir), []
     if got.get('moved'):
-        steps.append('the lines have other numbers now: check the plans (broll --check, polish --check)')
+        steps.append('the lines have other numbers now' + (f" (moved with them: {', '.join(got['renumbered'])})" if got.get('renumbered') else '')
+                     + ': check the plans (broll --check, polish --check)')
     drawn = any(x.get('kind') == 'words' for x in (load_json(pdir / 'polish.json', {}) or {}).get('fun') or [] if isinstance(x, dict))    # (words he said)
     if (drawn or any(x.startswith(('polish.json', 'timeline.json')) for x in got.get('reached') or [])) and (load_json(pdir / 'timeline.json', {}) or {}).get('polish'):
         steps.append(f'python run.py polish {pdir.name} --build')

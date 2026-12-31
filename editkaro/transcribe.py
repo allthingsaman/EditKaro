@@ -837,7 +837,8 @@ def transcribe(wav, model_req, lang_req, device_req, beam=None):
 
 def sentences(words, soft_max=30, hard_max=60, gap=0.8):
     """Group words into sentence lines for Claude to read. Long sentences are only broken at a comma
-    (or at hard_max), so a line end is never mistaken for a sentence end."""
+    (or at hard_max), so a line end is never mistaken for a sentence end.
+    A word's "ends" (keep_lines, after a correction): true = a line ends with it, false = none does, whatever the rule says."""
     out, cur = [], []
     for i, w in enumerate(words):
         cur.append(w)
@@ -845,13 +846,27 @@ def sentences(words, soft_max=30, hard_max=60, gap=0.8):
         end_punct = is_sentence_end(w['w'])
         long_gap = nxt is not None and nxt['s'] - w['e'] > gap
         comma_break = len(cur) >= soft_max and w['w'][-1:] in ',;:'
-        if nxt is None or end_punct or long_gap or comma_break or len(cur) >= hard_max:
+        if nxt is None or w.get('ends', end_punct or long_gap or comma_break or len(cur) >= hard_max):
             text = ' '.join(x['w'] for x in cur)
             if 2 * sum(1 for x in cur if x.get('unsure')) >= len(cur):
                 text = '(unclear) ' + text     # the recogniser was guessing
             out.append({'s': cur[0]['s'], 'e': cur[-1]['e'], 'i0': i - len(cur) + 1, 'i1': i, 'text': text})
             cur = []
     return out
+
+
+def keep_lines(words, ends):
+    """The words with their lines ending where `ends` says (word numbers): the plans point at lines by their numbers, and a corrected word with a "?"
+    inside must not move all numbers after it (31 Dec 2026). Only the words where the rule would do something else carry a mark ("ends")."""
+    words, ends = [{k: v for k, v in w.items() if k != 'ends'} for w in words], set(ends)
+    while True:
+        last, bad = {ln['i1'] for ln in sentences(words)}, None
+        for k in sorted(last ^ ends):                       # (the first one that differs; a mark there may change what the rule does after it)
+            bad = k if k < len(words) - 1 else None
+            break
+        if bad is None:
+            return words
+        words[bad]['ends'] = bad in ends
 
 
 # ======================= EditKaro: one recording from several parts, the transcript =======================
