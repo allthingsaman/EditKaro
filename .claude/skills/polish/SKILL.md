@@ -198,15 +198,19 @@ these numbers, code keeps them; "without the card in this video" = project.json 
      `viewers go back to this` beside a kind of moment (or the line `WHAT VIEWERS OF OTHER GAMING VIDEOS WATCH AGAIN`; mostly not there yet) is measured: when two things fit equally well, that one first. A moment without it is not worse; never add
      something because of it.
   8. **Three ideas for every written joke, then a judge (EK-045):** the input has the block `THREE IDEAS FOR A WRITTEN JOKE` (not there: switched off, one idea as before). A `joke`, `freeze`, `black`, `endcard` or a funny `title` gets
-     `"happens"` (what a viewer sees there, one plain sentence, without a joke) and `"versions"`: three different **ideas**, not three wordings: somebody else in the picture, the thing the words talk about, the best picture with a dry line, what it
+     `"happens"` (what a viewer sees there, one plain sentence, without a joke; for you and for later, the judge never reads it) and `"versions"`: three different **ideas**, not three wordings: somebody else in the picture, the thing the words talk about, the best picture with a dry line, what it
      cost, his words from before against now, a line of these weeks where it really fits. Write each one as if it were the only one; a weak third one to fill the list is no idea (two good ones are allowed). What he said about earlier written
      jokes stands in the same block, in his words: learn how they were found, don't write them again. One idea is enough for a running joke, a plain title ("Attempt 2") and what he asked for himself.
+     **A joke is for the viewer (EK-052):** the judge has what a viewer has, two pictures and the last words heard, and may answer "I don't get it". So ask it of every idea first: does somebody who came a minute ago understand
+     it in two seconds? Never a joke on something only the creator himself would notice (his own name, a word on the screen nobody reads, something from an hour ago), and never one that has to be explained.
      Before anything is drawn, once for the whole video:
      - `python run.py polish <project> --check` until only "nobody chose among the ideas yet" is left (every idea must be one that can be built);
      - `python run.py fun <project> --judge` writes the input and prints a line. Start **one fresh `editkaro-joke-judge`** with exactly that `Input:` line and not one word more: not who wrote them, not which one you like, not how many
        should stay (type not available yet: a general helper with "You are the EditKaro joke judge: read .claude/agents/editkaro-joke-judge.md and do exactly that", then the same line);
      - the same command again takes the answer: what is wrong in it goes back to the same helper, else every moment has its joke or none.
      - **"None"** means the moment stays without one: that is an answer, not a mistake. One more try only where the moment is worth it, with new ideas; a second "none" is the end of it.
+     - **"I don't get it"** counts the same. Don't add words that explain the joke: another idea, one the picture and the last words carry, or none.
+     - `--judge --again` (all) or `--judge --again U7 U12`: judged once more by a fresh judge, for a video whose jokes were judged before EK-052 or where he says "I didn't get that one".
      - Then `--check`, `--build`. What was chosen is kept: a rebuild, another order, a corrected letter asks nobody again. A joke you change after the viewer, or that he asks for, needs no judge: one idea, no `"versions"`.
      A model's taste in jokes is only fairly good: the judge throws out weak ones, it is no proof that the rest is funny. The viewer, and he, still are.
   - Rough words, gaali and politics stay as he said them (his own choice: "I just want to be real"), and may be the best moments of the video. Title and thumbnail text stay clean.

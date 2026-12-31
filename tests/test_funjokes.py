@@ -160,7 +160,9 @@ class AsBefore(Jokes):
 
 
 class TheInput(Jokes):
-    def test_what_the_judge_reads(self):
+    def test_what_the_judge_read_before(self):
+        """Settings "joke_stranger": false: the judge is told what happens, letter by letter as before EK-052."""
+        self.cfg['joke_stranger'] = False
         fj.keep('Lanka ka bijli bill', True, 'this one is very good', moment='Lanka burns')
         said, text = self.ask(entry())
         self.assertIn('1 moments with 3 ideas', said)
@@ -170,6 +172,25 @@ class TheInput(Jokes):
         for x in ('the sea wants a toll', 'dry line', 'best moment', 'bijli', 'very good', 'liked', 'EK-045'):      # (what the writer thought, and what he likes)
             self.assertNotIn(x, text)
         self.assertTrue((fj.folder(self.p) / 'judge-1.jpg').exists())                          # (black without the recording: it still goes on)
+        self.assertEqual(text.splitlines()[5:9], ['', 'THE SCENE: The leap', '', 'M1  0:13  what happens: Hanuman leaps over the sea in one go'])
+
+    def test_the_judge_is_a_stranger(self):
+        said, text = self.ask(entry())
+        for x in ('the last words heard: "Hanuman jumps over the big blue sea', 'PICTURES: ', 'judge-1.jpg', '"Visa nahi laga."', 'a printed bill', 'the sound with it: dhol', 'M1  0:13\n'):
+            self.assertIn(x, text)
+        for x in ('what happens', 'leaps', 'in one go', 'THE SCENE', 'The leap', 'THE VIDEO', 'One monkey against', 'said after', 'burns', 'the sea wants a toll', 'best moment', 'liked'):
+            self.assertNotIn(x, text)
+        self.assertEqual(load_json(fj.folder(self.p) / 'asked.json')['moments']['M1']['happens'], 'Hanuman leaps over the sea in one go')      # (it stays for the editor)
+
+    def test_the_writer_hears_whom_the_judge_is(self):
+        with mock.patch.object(fj, 'stranger', lambda: False):
+            before = fj.lines(self.p)
+        now = fj.lines(self.p)
+        self.assertEqual(now[:len(before)], before)
+        self.assertEqual(len(now), len(before) + 1)
+        self.assertIn('A JOKE IS FOR THE VIEWER', now[-1])
+        self.cfg['joke_versions'] = 1                                                          # (one idea, no judge: nothing about him)
+        self.assertEqual(fj.lines(self.p), [])
 
     def test_the_order_is_mixed_and_even(self):
         got = fj.orders([3] * 12, 'x')
@@ -238,6 +259,38 @@ class TheAnswer(Jokes):
         third = entry(ideas=[{'idea': 'fish', 'text': 'Machhli ne dekha'}, {'idea': 'boat', 'text': 'Naav wala berozgaar'}])
         self.assertEqual((fj.open_ones(self.p, [third]), self.jobs(third)[0]), ([], []))
         self.assertEqual(len(fj.open_ones(self.p, [entry(say='jumps')])), 1)                  # (another moment has its own two)
+
+    def test_what_nobody_gets_is_out(self):
+        for n, word in enumerate(("I don't get it", 'I don\u2019t get it.', 'i dont get it')):
+            say, line = ('today', 'tail', 'stones')[n], {'line': f'L{n + 1}'}
+            self.ask(entry(anchor={**line, 'say': say}))
+            save_json(fj.folder(self.p) / 'judge.json', {'moments': {'M1': {'pick': word, 'why': 'who is meant by the toll here?'}}})
+            out = []
+            self.assertTrue(fj.take(self.p, out.append), out)
+            self.assertIn("I don't get it: who is meant", out[1])
+            self.assertIn('not understood: U1', '\n'.join(out))
+            self.assertIn('one more try', '\n'.join(out))                                      # (counts as "none")
+            self.assertEqual(self.jobs(entry(anchor={**line, 'say': say}))[:2], ([], []))
+        self.assertEqual([r.get('lost') for r in fj.memory(self.p)], [True] * 3)
+        self.ask(entry())
+        self.answer(U1='none')
+        self.assertNotIn('lost', fj.memory(self.p)[-1])
+
+    def test_judged_once_more(self):
+        two = [entry(), entry('U2', anchor={'line': 'L2', 'say': 'tail'}, item=None, sound=False, ideas=[{'idea': 'a', 'text': 'Poonchh ka petrol'}, {'idea': 'b', 'text': 'Fire brigade kahan hai'}])]
+        self.ask(*two)
+        self.answer(U1='Visa nahi laga.', U2='none')
+        self.assertIn('nothing to judge', self.command(self.p.name, '--judge'))
+        said = self.command(self.p.name, '--judge', '--again', 'U1')
+        self.assertIn('1 earlier answers laid aside', said)
+        self.assertIn('1 moments with 3 ideas', said)
+        self.assertEqual([r['id'] for r in fj.memory(self.p)], ['U2'])
+        self.answer(U1='none')
+        self.assertIn('2 earlier answers laid aside', self.command(self.p.name, '--judge', '--again'))
+        self.assertEqual(len(load_json(fj.folder(self.p) / 'asked.json')['moments']), 2)
+        self.assertEqual(len(list(fj.folder(self.p).glob('judged-before-*.json'))), 2)        # (nothing is lost)
+        with self.assertRaises(SystemExit):
+            self.command(self.p.name, '--judge', '--again', 'U9')
 
     def test_a_wrong_answer_goes_back(self):
         self.ask(entry())
@@ -405,6 +458,8 @@ class TheHelper(unittest.TestCase):
         self.assertIn('tools: Read, Write\n', text)
         for x in ('the owner', 'loved.json', 'bystander', 'praised', 'Aman'):
             self.assertNotIn(x, text)
+        for x in ("I don't get it", 'Nobody explains the moment to you'):
+            self.assertIn(x, text)
 
     def test_the_project_file_that_helpers_see_says_nothing_about_what_he_likes(self):
         ours = '\n'.join(ln for ln in (ROOT / 'CLAUDE.md').read_text(encoding='utf-8').splitlines() if 'joke' in ln.lower())
