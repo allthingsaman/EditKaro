@@ -322,6 +322,9 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "make the Resolve copies" / "kept parts only" | the edit copies (Linux) |
 | **"done"** / "exported" | your export is found and the upload video made, then Claude asks about the clean-up |
 | **"post it"** / "no teaser" | the texts with chapters, the Instagram teaser (or not), and PostKaro's "Post it" link |
+| "what did my viewers do?" | SH-004: where people went back in your uploaded video and where they left, over your edit (from about 1,000 plays on, for a video posted with PostKaro) |
+| "basic mode" · "standard mode" · "advanced mode" | EK-048: how much work goes into a video, and so how much of your Claude limit it takes ([usage.md](usage.md), "mode") |
+| "make my voice: (a recording of the 11 lines)" | EK-047: a copy of your own voice, on this computer only ([your-voice.md](your-voice.md)) |
 | **"clean up, keep the edit"** / **"delete the whole project"** | the clean-up (Claude shows the list and sizes first) |
 | "what would a clean-up delete?" | the list with sizes; nothing is deleted |
 | "let me review it" | the review studio in your browser (it makes its own small video to play) |
