@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- **A stream's opening shows the event itself, and jokes a stranger understands** (EK-052), after your review of the video of 30 December.
+  - **The opening is chosen by what is seen:** the seconds in which something falls, breaks or blows up, with your reaction, never you talking about it or waiting for it. Code moves a part that only held your line onto its event, a part of a scene in which
+    nothing happens goes back, and a fresh helper looks at the pictures of each part before the video is built. For a video that is made already: `python run.py stream <video> --opening`.
+  - **Words in the opening:** a line of yours that is hard to hear stands on the picture, and so does your strongest one. Never what somebody in the game says.
+  - **The joke judge knows only what a viewer knows:** two pictures and the last words heard. Nobody explains the moment to it any more, and "I don't get it" throws a joke out. `fun <project> --judge --again U7` asks a fresh judge once more.
+  - **Jokes from the picture, in every video made to entertain:** a helper who hears nothing goes through pictures of the whole cut and what the game itself writes: who had bad luck, what can't be, what happens behind you, what comes back
+    (`fun <project> --look`). Its finds compete with those from your words, nobody tells the judge which is which, and the better one wins.
+  - **A second look at the quiet stretches** (`fun <project> --quiet`): every stretch without anything that is longer than usual in your earlier videos gets a moment, or one line why not. `fun <project> --count` puts the video beside your earlier ones. No number is a rule.
+  - Film reviews and all other videos keep their opening exactly as it was. The way back, one by one: settings `"stream_teaser": "words"`, `"teaser_words": false`, `"joke_stranger": false`, `"fun_from_picture": false`. The basic mode goes without the look at the picture.
 - **Your own voice, once** (EK-047, first part). You read 11 short lines into your phone, and EditKaro can speak a script in a copy of your voice.
   - **The page to read from:** [docs/your-voice.md](docs/your-voice.md), in Hinglish and English, a line for him and for her. One take, mistakes and all: EditKaro finds every line and the best try of it, and names a line that is missing or too noisy.
   - **Permission first.** The first line is your permission. Without it, or in another voice, nothing is copied, and no setting changes that. Other speakers are left out and named.
