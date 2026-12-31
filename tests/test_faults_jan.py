@@ -10,7 +10,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import fun, funplace, gameviews, teaser, teaserwords  # noqa: E402
+from editkaro import captions, cut, fun, funplace, gameviews, opening, teaser, teaserwords  # noqa: E402
 from editkaro.common import for_new, load_json, save_json  # noqa: E402
 from tests import test_fun, test_teaser  # noqa: E402
 
@@ -191,6 +191,63 @@ class TheOpeningsWords(test_teaser.HisWordsOverIt):
         new = [x for _, _, x in self.rows(t, '2027-01-02')]
         self.assertFalse(' '.join(old).endswith('bhai'), old)
         self.assertEqual(' '.join(new), 'arre dekho hanuman pahad le aaya hai bhai')
+
+
+class TheOpening(test_teaser.HisWordsOverIt):
+    """Where its words stand, its subtitles, its pictures."""
+    for name in [n for n in dir(test_teaser.HisWordsOverIt) if n.startswith('test_')]:
+        locals()[name] = None
+    del name
+
+    def test_the_words_go_where_he_wants_them(self):
+        from PIL import Image
+        middle = {}
+        for at in (None, 'top', 'bottom'):
+            t = self.timeline('Pul gir gaya!', False, False)
+            if at:
+                t['cold_open']['parts'][0]['words_at'] = at
+            box = Image.open(self.laid(t)[0]['png']).getchannel('A').getbbox()
+            middle[at] = (box[1] + box[3]) / 2 / 180
+        self.assertLess(middle['top'], 0.35)
+        self.assertGreater(middle['bottom'], 0.7)
+        self.assertGreater(middle[None], 0.7)
+        op = {'kind': 'cold_open', 'parts': [{'from': 'L2', 'to': 'L2', 'range': [4.0, 6.0], 'words_at': 'sky'}]}
+        self.assertTrue(any('"words_at"' in e and 'top' in e for e in cut.removals_of({'opening': op}, {'groups': []}, 60.0)[1]))
+
+    def test_its_subtitles_hold_only_what_is_heard_there(self):
+        words = said('Yeh kaun hai? Hanuman ne pahad utha liya, dekho.', 1.0)          # (from 1.0, a word every 0.35 s: "Hanuman" at 2.05, "liya," ends at 3.75)
+        t = cut_of((0.0, 10.0), cold_open={'f0': 50, 'f1': 94, 't0': 2.0, 't1': 3.76, 'len_f': 44})
+        cs = captions.cues(t, words, table={})
+        got = captions.with_cold_open(cs, t, words, {})
+        front, rest = got[:-len(cs)], got[-len(cs):]
+        self.assertEqual(' '.join(x for *_, x in front), 'Hanuman ne pahad utha liya,')
+        self.assertAlmostEqual(front[0][0], 0.05, places=2)
+        self.assertEqual([x for *_, x in rest], [x for *_, x in cs])                    # (the video itself: as it was)
+        whole = {**t, 'cold_open': {**t['cold_open'], 't0': 0.9, 't1': 5.0}}
+        self.assertEqual([x for *_, x in captions.with_cold_open(cs, whole, words, {})[:len(cs)]], [x for *_, x in cs])
+        self.assertIn('dekho', captions.with_cold_open(cs, t)[0][2])                    # (without the words of the recording nobody can tell: as before)
+
+    def test_one_single_picture_is_half_a_second(self):
+        got = opening.one_picture({'parts': [{'part': 1, 'see': 'a bridge', 'happens': True, 'stay': True, 'out': [[0.0, 0.0], [2, 2, 'fog'], [3.0, 4.0]]}]})
+        self.assertEqual(got['parts'][0]['out'], [[0.0, 0.5], [2, 2.5, 'fog'], [3.0, 4.0]])
+        self.assertEqual(opening.check_look(got, 1), [])
+        self.assertTrue(opening.check_look(opening.one_picture({'parts': [{'part': 1, 'see': 'x', 'happens': True, 'stay': True, 'out': [[2.0, 1.0]]}]}), 1))
+        self.assertIsNone(opening.one_picture(None))
+        self.assertEqual(opening.one_picture({'parts': 'x'}), {'parts': 'x'})
+
+    def test_a_clip_over_that_second_is_what_it_shows(self):
+        red = self.d / 'replay.mp4'
+        ff('-f', 'lavfi', '-i', 'color=red:s=320x180:r=25:d=2', '-pix_fmt', 'yuv420p', red)
+        blue = self.d / 'stream.mp4'
+        ff('-f', 'lavfi', '-i', 'color=blue:s=320x180:r=25:d=8', '-pix_fmt', 'yuv420p', blue)
+        t = cut_of((0.0, 3.0), (4.0, 8.0), media={'game.mp4': {'path': str(blue), 'height': 180}, 'P1': {'path': str(red), 'kind': 'owner_file'}}, markers=[], zooms=[])
+        t['tracks']['V2'] = [{'media': 'P1', 'src_in': 0.0, 'src_out': 2.0, 'rec_f': 100, 'len_f': 50, 'layout': 'full'}]      # (4.0 to 6.0 of the video = 5.0 to 7.0 of the recording)
+        save_json(self.d / 'timeline.json', t)
+        project = {'sources': [{'path': str(blue), 'duration': 8.0, 'offset': 0.0}]}
+        got = [tuple(int(v) for v in p[60, 100]) for p in opening.frames_of(self.d, project, [2.0, 6.0, 7.5], 200)]
+        self.assertEqual(['blue' if b > 200 else 'red' if r > 200 else '?' for b, g, r in got], ['blue', 'red', 'blue'])
+        t['tracks']['V2'][0]['hook'] = False                                            # (it stays out of the opening)
+        self.assertIsNone(opening.laid_over(self.d, t, 6.0))
 
 
 if __name__ == '__main__':

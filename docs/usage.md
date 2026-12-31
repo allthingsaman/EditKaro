@@ -393,6 +393,7 @@ python run.py stream <video> --opening --move 2,4  these parts onto the nearest 
   settings `"teaser_trim": false`.
 - **Words in the opening (EK-052).** A line of yours that is hard to hear (the game is loud, or the words were hard to catch) stands on the picture, and so does your strongest line of the opening. One line at a time, and never what
   somebody in the game says. Not wanted: settings `"teaser_words": false`; one part: `"words": false` on it in `cut.json`, or `"words": "your text"`.
+  Another place for them: `"words_at": "top"` on that part (they lay over the very thing the line was about).
 - **The list** says for each scene what happens, where in your stream, why it is good and how long it plays. What was left out is below it, the best
   first. "There are 14 good minutes; you asked for 10" is said, and "only 7 are good enough" too: it doesn't fill up with weak scenes.
 - **Nothing is cut before your yes.** Then the scenes become a project of its own next to the stream's, from the same file (nothing is copied), and the normal

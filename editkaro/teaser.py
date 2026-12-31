@@ -161,6 +161,12 @@ def words_wish(x):
     return '' if x is None or isinstance(x, (bool, str)) else 'opening: a part\'s "words" is true (his words on screen), false (none) or the right words themselves'
 
 
+def place_wish(x):
+    """What is wrong with a part's "words_at" ('' = fine)."""
+    from .fun import PLACES
+    return '' if x is None or x in PLACES else f'opening: a part\'s "words_at" is where his words stand: {", ".join(PLACES)}'
+
+
 def under_the_game(g, said, a, b):
     """Is the game (g: opening.of_video) about as loud as he is, around a line at a..b of the recording? said: [(from, to)] of every word."""
     import numpy as np
@@ -300,7 +306,8 @@ def lay_words(pdir, timeline):
         if f1 - f0 < 0.2 * fps or any(it['rec_f'] < f1 and it['rec_f'] + it['len_f'] > f0 and it.get('hook') is not False for it in timeline['tracks'].get('V3') or []):
             continue
         pic = Image.fromarray(spoken_picture(r['text'], W, H, WORDS_HIGH if W >= H else 0.045, WHO['you'], 0.72 if W >= H else 0.86))
-        cx, cy = spot(pic.width / W, pic.height / H, avoid_at(timeline, r['a'], r['b'] - r['a'], []), [PLACES[x] for x in ('bottom', 'bottom-west', 'top')])
+        cx, cy = spot(pic.width / W, pic.height / H, *(([], [PLACES[p['words_at']]]) if p.get('words_at') in PLACES else
+                                                      (avoid_at(timeline, r['a'], r['b'] - r['a'], []), [PLACES[x] for x in ('bottom', 'bottom-west', 'top')])))
         frame = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         frame.alpha_composite(pic, (max(0, int(cx * W - pic.width / 2)), max(0, int(cy * H - pic.height / 2))))
         f = Path(pdir) / 'polish' / 'overlays' / f'teaser-words-{len(out) + 1}.png'

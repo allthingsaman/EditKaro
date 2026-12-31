@@ -188,6 +188,16 @@ def tail_cues(timeline, tail, words, table=None):
                  'duration': f / float(rate(timeline['fps']))}, words, table=table)
 
 
+EDGE_S = 0.12             # a word is heard in the opening when no more than this of it lies outside
+
+
+def heard_there(timeline, words, a, b, t0, t1, table=None):
+    """Of a caption (a to b, clean seconds) that reaches out of an opening's part (t0 to t1), what is heard in it: [(from, to, text)]. The whole line stood there before (31 Dec
+    2026: the words before it were read, and nobody said them)."""
+    mine = [w for x, y, w in kept_words(timeline, words, no_length=True) if x >= max(a - 0.01, t0 - EDGE_S) and y <= min(b + 0.01, t1 + EDGE_S)]
+    return cues(timeline, mine, table=table) if mine else []
+
+
 def with_cold_open(cs, timeline, words=None, table=None):
     """The cues as the preview and the Resolve timeline play them: the cold open's cues first, then all of them later
     by its length. words: the recording's words, for a hook line's own tail."""
@@ -200,7 +210,11 @@ def with_cold_open(cs, timeline, words=None, table=None):
     for p in parts:                                     # one after another; in a row of hook lines, no flash of a
         t0, t1 = float(p['t0']), float(p['t1'])         # neighbour's words (under a quarter second)
         least = 0.25 if len(parts) > 1 else 0.0
-        front += [(at + max(a, t0) - t0, at + min(b, t1) - t0, t) for a, b, t in cs if min(b, t1) - max(a, t0) > least]
+        for a, b, t in cs:
+            if min(b, t1) - max(a, t0) <= least:
+                continue
+            heard = heard_there(timeline, words, a, b, t0, t1, table) if words and (a < t0 - EDGE_S or b > t1 + EDGE_S) else [(a, b, t)]
+            front += [(at + max(x, t0) - t0, at + min(y, t1) - t0, z) for x, y, z in heard]
         at += t1 - t0
         for a, b, t in tail_cues(timeline, p['tail'], words, table) if p.get('tail') and words else ():
             front.append((at + a, at + b, t))
