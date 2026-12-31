@@ -33,7 +33,7 @@ import textwrap
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from . import modes
+from . import funlib, modes
 from .common import OUTPUT, ROOT, die, load_json, project_dir, rate, save_json, settings
 
 KINDS = ('joke', 'freeze', 'black', 'endcard', 'title')
@@ -394,13 +394,20 @@ def ask(pdir):
     if not waits:
         return None
     anchor = anchors(pdir, timeline, words)
-    problems = [p for p in fun.check(pdir, plan, timeline, anchor, words)[0] if '--judge' not in p]
-    if problems:
-        die('polish.json: every idea must be one that can be built, first mend\n   ' + '\n   '.join(problems))
-    at = {}
-    for k in range(MOST):
-        for j in fun.resolve(pdir, {**plan, 'fun': settle(pdir, items, k)[0]}, timeline, anchor, words)[0]:
-            at.setdefault(j['id'], j['t'])
+    at, problems = {}, []
+
+    def mend():
+        if problems:
+            die('polish.json: every idea must be one that can be built, first mend\n   ' + '\n   '.join(problems))
+    with funlib.once():
+        for k in range(max(len(x['versions']) for x in waits)):      # (what costs nothing first: a word that isn't there, a sound that isn't on the shelf)
+            jobs, bad, _ = fun.resolve(pdir, {**plan, 'fun': settle(pdir, items, k)[0]}, timeline, anchor, words)
+            problems += [p for p in bad if p not in problems and '--judge' not in p]
+            for j in jobs:
+                at.setdefault(j['id'], j['t'])
+        mend()
+        problems = [p for p in fun.check(pdir, plan, timeline, anchor, words)[0] if '--judge' not in p]
+        mend()
     moments = sorted(({'x': x, 't': at[str(x.get('id'))]} for x in waits if str(x.get('id')) in at), key=lambda m: m['t'])
     if not moments:
         return None

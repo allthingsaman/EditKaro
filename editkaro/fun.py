@@ -589,6 +589,11 @@ def check(pdir, plan, timeline, anchor, words=None):
     """`polish --check`'s part: (problems, notes); how the rules of gaming.md, "The fun", are kept."""
     if not plan.get('fun'):
         return [], []
+    with funlib.once():
+        return _check(pdir, plan, timeline, anchor, words)
+
+
+def _check(pdir, plan, timeline, anchor, words):
     want = on(pdir, timeline)
     if not want:
         return [], [f"the fun layer is off for this video: the {len(plan['fun'])} in polish.json are left out"]

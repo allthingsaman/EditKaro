@@ -17,6 +17,7 @@ comes last, and is never deleted. A thing he took out of two videos comes later 
 """
 import contextlib
 import datetime
+import functools
 import json
 import os
 import sqlite3
@@ -127,6 +128,38 @@ def _row(rec):
 
 # ---------------------------------------------------------------- the things
 
+_HELD = None
+
+
+@contextlib.contextmanager
+def once():
+    """While a plan is checked the library is read once (31 Dec 2026: `polish --check` read all of it up to 240 times). Nothing writes it
+    meanwhile; after it, everything is read afresh."""
+    global _HELD
+    if _HELD is not None:                                   # (a check inside a check: the same reading)
+        yield
+        return
+    _HELD = {}
+    try:
+        yield
+    finally:
+        _HELD = None
+
+
+def _held(f):
+    @functools.wraps(f)
+    def asked(*a, **k):
+        if _HELD is None:
+            return f(*a, **k)
+        key = (f.__name__, a, tuple(sorted(k.items())))
+        if key not in _HELD:
+            _HELD[key] = f(*a, **k)
+        got = _HELD[key]
+        return dict(got) if isinstance(got, dict) else [dict(x) for x in got]      # (a caller may write into its own)
+    return asked
+
+
+@_held
 def rows():
     """[row] of everything collected, the ones taken off too ('gone')."""
     from .library import NotInTests
@@ -232,6 +265,7 @@ def taken_out(project, items):
         pass
 
 
+@_held
 def uses(project=None):
     """[{'thing', 'project', 'use', 't', 'why', 'state', 'day'}], the newest first."""
     from .library import NotInTests
@@ -246,6 +280,7 @@ def uses(project=None):
         return []
 
 
+@_held
 def lately(project=None, n=LAST_VIDEOS):
     """{thing: the video that used it} in his last n videos, this one aside. EK-045: for music two versions of one video are one video (his
     last three "videos" were three versions of the same one)."""

@@ -13,7 +13,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import autopilot, fixword, fun, funjokes, funquiet, gameviews, jokes, transcribe  # noqa: E402
+from editkaro import autopilot, fixword, fun, funjokes, funlib, funquiet, gameviews, jokes, transcribe  # noqa: E402
 from editkaro.common import load_json, save_json  # noqa: E402
 from tests import test_fun  # noqa: E402
 
@@ -273,6 +273,31 @@ class Speed(unittest.TestCase):
         self.scan = {'key': 'k2', 'shows': []}
         self.words((10, 12), size=200)
         self.assertEqual(self.read, [10.0, 10.0, 10.0])
+
+    def test_the_library_is_read_once_while_a_plan_is_checked(self):
+        with mock.patch.object(fun, 'home', lambda: self.dir / 'fun'), mock.patch.object(fun, 'own_sounds', lambda: []), mock.patch.object(fun, 'settings', lambda: {}):
+            (self.dir / 'x.wav').touch()
+            row = {'id': 'conch', 'name': 'conch', 'what': 'a conch', 'feeling': 'win', 'kind': 'sound', 's': 1.0, 'path': str(self.dir / 'x.wav'), 'sound': True, 'norm_db': 0.0, 'max_m': -14.0, 'source': 'a test'}
+            fun.save(row)
+            with mock.patch.object(funlib, '_db', wraps=funlib._db) as opened:
+                with funlib.once():
+                    got = [funlib.rows() for _ in range(5)]
+                    got[0][0]['feeling'] = 'changed by a caller'
+                    with funlib.once():
+                        self.assertEqual(funlib.rows()[0]['feeling'], 'win')
+                    self.assertEqual(opened.call_count, 1)
+                fun.save({**row, 'id': 'drum'})                 # (after the check: read afresh)
+                self.assertEqual(len(funlib.rows()), 2)
+
+    def test_the_judge_hears_the_cheap_problems_first(self):
+        """A sound that isn't on the shelf was told after half a minute of reading pictures."""
+        save_json(self.dir / 'timeline.json', {'fps': '25/1'})
+        save_json(self.dir / 'polish.json', {'fun': [{'id': 'U1', 'kind': 'joke', 'happens': 'he falls', 'anchor': F, 'versions': [{'idea': 'a', 'text': 'a'}, {'idea': 'b', 'text': 'b'}]}]})
+        with mock.patch.object(funjokes, 'wanted', lambda *a: 3), mock.patch.object(fun, 'resolve', lambda *a: ([], ['U1: "x" is not on the shelf'], [])), \
+                mock.patch.object(fun, 'check', side_effect=AssertionError('the dear check came first')), mock.patch('sys.stderr'), mock.patch('builtins.print') as said:
+            with self.assertRaises(SystemExit) as end:
+                funjokes.ask(self.dir)
+        self.assertIn('is not on the shelf', ' '.join(map(str, [end.exception.code, *(c.args[0] for c in said.call_args_list if c.args)])))
 
 
 if __name__ == '__main__':

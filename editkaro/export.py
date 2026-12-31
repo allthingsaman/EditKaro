@@ -291,9 +291,10 @@ def jump_zoom(timeline, k):
     rare): on an edit without Phase 4's zooms, every other piece 8 % closer (settings "jump_zoom_scale"), centred as
     render centres it (a little above the middle), set in the Inspector, where you can change or remove it.
     settings "jump_zoom_resolve": false = plain cuts in Resolve (before 0.12.1)."""
-    cfg = settings()
-    if timeline.get('zooms') is not None or not cfg.get('jump_zoom', True) or not cfg.get('jump_zoom_resolve', True) \
-            or k % 2 == 0 or timeline.get('gaming') or timeline.get('voice_only'):    # EK-028, EK-032: nothing zooms by itself
+    if timeline.get('zooms') is not None or k % 2 == 0 or timeline.get('gaming') or timeline.get('voice_only'):    # EK-028, EK-032: nothing zooms by itself
+        return None
+    cfg = settings()                                        # (last: it is asked for every piece, and reads files)
+    if not cfg.get('jump_zoom', True) or not cfg.get('jump_zoom_resolve', True):
         return None
     from .render import ZOOM_Y
     s = float(cfg.get('jump_zoom_scale', 1.08))
