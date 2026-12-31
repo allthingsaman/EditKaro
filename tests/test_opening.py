@@ -201,7 +201,12 @@ class OpeningOfAVideo(unittest.TestCase):
         text = (self.p / 'opening' / 'look-input.txt').read_text(encoding='utf-8')
         for word in ('bridge', 'pul', 'gir', 'head', 'monkeys', 'Lanka', 'react', 'happens'):
             self.assertNotIn(word, text.replace('lanka-10min', ''))
-        self.assertTrue((self.p / 'opening' / 'sheet.jpg').is_file())
+        self.assertIn('part 1: ', text)
+        self.assertTrue((self.p / 'opening' / 'part-1.jpg').is_file())
+        with mock.patch.object(opening, 'thrifty', return_value=False):                      # (as EK-052 made it)
+            self.look()
+            self.assertIn('one row a part, 6 pictures of it', (self.p / 'opening' / 'look-input.txt').read_text(encoding='utf-8'))
+            self.assertTrue((self.p / 'opening' / 'sheet.jpg').is_file())
 
     def test_a_part_that_only_shows_talk_goes_back_once(self):
         self.cut([[127.0, 136.0]], seen='the bridge breaks')
@@ -213,14 +218,15 @@ class OpeningOfAVideo(unittest.TestCase):
         self.cut([[127.5, 136.0]], seen='the bridge breaks')
         self.look()
         self.answer(False)
-        self.assertIn('leave it out', self.look())
+        self.assertIn('Another moment for them', self.look())                                # (its only part: an opening of nothing is none)
+        self.assertEqual(len(self.parts()), 1)
         self.assertFalse(opening.waits(self.p))
 
     def test_a_good_one_is_done(self):
         self.cut([[127.0, 136.0]], seen='the bridge breaks')
         self.look()
         self.answer(True)
-        self.assertIn('something happens in every part', self.look())
+        self.assertIn('plays 9.0 s in 1 part(s), every second of it was looked at', self.look())
         self.assertFalse(opening.waits(self.p))
         self.assertIn('looked at already', self.look())
 
@@ -231,6 +237,111 @@ class OpeningOfAVideo(unittest.TestCase):
         self.assertFalse(opening.on({'name': 'a film review'}))
         self.assertEqual(opening.after_cut(self.p, {k: v for k, v in self.project.items() if k != 'stream'}), [])
         self.assertIn('nothing happens in the picture (1, 2)', ' '.join(opening.after_cut(self.p, self.project)))
+
+
+class EverySecondEarnsIt(OpeningOfAVideo):
+    """The owner, 31 Dec 2026: no length in numbers; every second earns its place, by a movement or by a line."""
+    for name in [n for n in dir(OpeningOfAVideo) if n.startswith('test_')]:
+        locals()[name] = None                               # (they ran already)
+    del name
+
+    def named(self, *parts):
+        """The helper's answer: (happens, [seconds that don't earn it]) a part; then the command again."""
+        save_json(self.p / 'opening' / 'look.json', {'parts': [{'part': k, 'see': 'a bridge', 'happens': h, 'stay': True, 'why': 'x', 'out': out} for k, (h, out) in enumerate(parts, 1)]})
+        return self.look()
+
+    def ranges(self):
+        return [tuple(p['range']) for p in self.parts()]
+
+    def test_the_seconds_that_show_nothing_go(self):
+        self.cut([[126.0, 136.0], [128.0, 131.0]], seen='the bridge breaks')
+        self.look()
+        text = self.named((True, [[0.0, 2.0, 'he only walks'], [8.5, 9.5, 'only dust']]), (True, []))
+        self.assertEqual(self.ranges(), [(128.0, 134.5), (128.0, 131.0)])                    # (the last picture named is the last one there is: to the end)
+        self.assertIn('part 1: 10.0 s -> 6.5 s, without 0.0-2.0 he only walks; 8.5-9.5 only dust', text)
+        self.assertIn('the opening plays 9.5 s in 2 part(s); written into cut.json', text)
+        self.assertNotIn('PROBLEM', text)
+        self.assertFalse(opening.waits(self.p))                                              # (looked at once: what is left was seen)
+        self.assertEqual(self.parts()[0]['was'][:2], [126.0, 136.0])
+        text = self.look()
+        self.assertIn('looked at already', text)
+        self.assertIn('without 0.0-2.0', text)
+        self.assertNotIn('PROBLEM', text)
+
+    def test_a_hole_in_the_middle_makes_two(self):
+        self.cut([[126.0, 131.9]], seen='the bridge breaks')
+        self.look()
+        self.assertIn('in 2 pieces', self.named((True, [[2.0, 4.0, 'the same stones again']])))
+        self.assertEqual(self.ranges(), [(126.0, 128.0), (130.0, 131.9)])
+
+    def test_never_into_a_word_or_a_line_that_is_being_said(self):
+        words = said('are pul gir gaya yaar', 10.0)                                          # 10.0 to 11.9
+        self.assertEqual(opening.trimmed(8.0, 16.0, [[2.5, 8.0]], words), [(8.0, 12.0)])     # (it began: it is said to its end)
+        self.assertEqual(opening.trimmed(8.0, 16.0, [[0.0, 3.0]], words), [(9.9, 16.0)])
+        long = said('are pul gir gaya yaar aur bandar bhi gir gaye saare', 10.0)             # (too long to wait for: at least the word)
+        self.assertEqual(opening.trimmed(8.0, 16.0, [[2.5, 8.0]], long), [(8.0, 10.75)])
+        self.assertEqual(opening.trimmed(8.0, 16.0, [[2.5, 8.0]], words, his=lambda text, t: 'pul' not in text), [(8.0, 10.75)])     # (somebody in the game says it)
+        close = [{**w, 'e': round(w['s'] + 0.4, 2)} for w in long]                           # (no gap between the words: the next one is not eaten too)
+        self.assertEqual(opening.trimmed(8.0, 16.0, [[2.5, 8.0]], close), [(8.0, 10.8)])
+        self.assertEqual(opening.trimmed(8.0, 16.0, [[0.0, 4.9]], close), [(12.8, 16.0)])
+        self.assertEqual(opening.trimmed(8.0, 16.0, [[0.1, 0.3], [3.0, 3.6]], ()), [(8.0, 16.0)])      # (not worth a cut)
+        self.assertEqual(opening.trimmed(8.0, 16.0, [[0.0, 8.0]], ()), [])
+
+    def test_a_line_is_good_over_a_plain_picture(self):
+        self.cut([[117.0, 124.0]], line=True)
+        text = self.look()
+        self.assertIn('it is there for its line', text)
+        self.assertNotIn('PROBLEM', text)
+        text = self.named((False, [[0.0, 7.0, 'only a road']]))
+        self.assertIn('it is there for its line: it stays', text)
+        self.assertEqual(self.ranges(), [(117.85, 120.15)])                                  # (his words, and nothing around them)
+        self.assertEqual(self.parts()[0]['say'], 'are pul dekho yaar kitna')
+
+    def test_his_own_wish_is_never_touched(self):
+        self.cut([[117.0, 124.0]], asked=True)
+        self.look()
+        self.assertIn('his own wish', self.named((False, [[0.0, 7.0, 'only a road']])))
+        self.assertEqual(self.ranges(), [(117.0, 124.0)])
+
+    def test_a_part_with_neither_leaves(self):
+        self.cut([[127.0, 131.0], [128.0, 132.0]], seen='the bridge breaks')
+        self.look()
+        self.assertIn('"line": true', self.named((True, []), (False, [])))                   # (once another moment is looked for)
+        self.assertEqual(len(self.ranges()), 2)
+        self.cut([[127.0, 131.0], [128.5, 131.9]], seen='the bridge breaks')
+        self.look()
+        self.assertIn('part 2: it leaves', self.named((True, []), (False, [])))
+        self.assertEqual(self.ranges(), [(127.0, 131.0)])
+
+    def test_an_answer_that_is_no_list_goes_back(self):
+        self.cut([[127.0, 131.0]], seen='x')
+        self.look()
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            self.named((True, ['0.0-2.0']))
+        self.assertEqual(opening.check_look({'parts': [{'part': 1, 'see': 'x', 'happens': True, 'stay': True}]}, 1), [])
+
+    def test_a_part_grows_only_for_something_new(self):
+        sig = opening.signals(seen(answers=False), self.words)
+        scene_ = {'a': 100, 'b': 170, 'show': [], 'skip': []}
+        self.assertEqual(opening.place(sig, 128.0, 131.0, scene_)[1], 131.0)                 # (nobody answers: three seconds of falling stones are no reason)
+        self.assertGreater(opening.place(opening.signals(seen(), self.words), 128.0, 131.0, scene_)[1], 131.5)
+        with mock.patch.object(opening, 'thrifty', return_value=False):
+            self.assertGreater(opening.place(sig, 128.0, 130.5, scene_)[1], 131.5)           # (as before)
+
+    def test_no_length_is_right_or_wrong(self):
+        rows = [scene(1, 100, 170, 4, 'fail'), scene(2, 200, 260, 4)]
+        for to in ('2:10', '2:49'):
+            doc = choice([1, 2], opening=[{'at': '2:08', 'to': to, 'seen': 'the bridge breaks'}])
+            self.assertEqual(stream.check_choice(doc, rows, self.words, seen=True), [])
+            self.assertIn('s together', ' '.join(stream.check_choice({**doc, 'opening': [{**doc['opening'][0], 'say': 'gir gaya'}]}, rows, (), seen=False)))
+            with mock.patch.object(opening, 'thrifty', return_value=False):
+                self.assertIn('s together', ' '.join(stream.check_choice(doc, rows, self.words, seen=True)))
+        doc['opening'][0]['line'] = True
+        self.assertIn('there for its line: copy it', ' '.join(stream.check_choice(doc, rows, self.words, seen=True)))
+        self.assertIn('Every second of it earns its place', opening.choose())
+        self.assertNotRegex(opening.EARNS, r'\d')
+        with mock.patch.object(opening, 'thrifty', return_value=False):
+            self.assertEqual(opening.choose(), opening.CHOOSE)
 
 
 class OpeningInTheCut(unittest.TestCase):

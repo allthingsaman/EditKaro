@@ -63,18 +63,22 @@ doesn't belong. `rather`: the version you would rather watch to the end, or `sam
 Answer with one line: which one, and how many breaks.
 
 ## JOB: OPENING
-A video begins with a few short parts, one after the other, before it really starts. You get only their pictures: one row a part, from its first moment to its last. The small picture in a corner
-is the man who plays. There is no sound and nobody tells you anything about them. Look at each row by itself:
+A video begins with a few short parts, one after the other, before it really starts. You get only their pictures, part by part, from its first moment to its last, as the input says. The small picture in a corner
+is the man who plays. There is no sound and nobody tells you anything about them. Look at each part by itself:
 - **`see`: what do you see happen?** In one sentence, only what the pictures show: who or what, what changes from the first picture to the last, what his face and hands do. Not what it could mean,
   not what you guess he says. ("The bridge breaks in the middle and stones fall into the sea; he throws his hands up.")
 - **`happens`:** `true` when something happens that one can see: something falls, breaks, burns, is hit, runs away, turns up, or his face or hands clearly answer something. `false` when a man
   only talks, waits, walks, stands or drives, and the last picture is about the first one. A pretty picture in which nothing changes is `false`.
 - **`stay`:** you scroll, this is the first thing you see. Would you go on watching?
 - **`why`:** one short sentence, the real reason.
+- **`out`, only when your input has a `SECONDS` line: which seconds don't earn their place?** The second stands on every picture. A second earns it when something happens in it that you have not seen yet, or when he answers it with
+  his face or his hands. The others go: the walk or the drive there, waiting, a pause, the dust after it, the same thing once more. `[from, to, "what is there"]`, from the first of those pictures to the last of them, at the beginning,
+  at the end or in the middle. Keep the picture right before it happens: without it nobody sees what changed. `[]` when every second is worth it; that is a normal answer. No part is too long or too short by itself: only its pictures count.
 
 Write the file the `WRITE` line names:
 ```json
-{"parts": [{"part": 1, "see": "the bridge breaks and falls into the sea, and he holds his head", "happens": true, "stay": true, "why": "I want to know who was on it"},
+{"parts": [{"part": 1, "see": "the bridge breaks and falls into the sea, and he holds his head", "happens": true, "stay": true, "why": "I want to know who was on it",
+            "out": [[0.0, 1.5, "he only walks to the bridge"], [6.0, 7.5, "dust, nothing new"]]},
            {"part": 2, "see": "a man stands at a door, nothing changes", "happens": false, "stay": false, "why": "I can't tell what this is about"}]}
 ```
 Every part gets its answer. Answer with one line: the numbers of the parts in which something happens.

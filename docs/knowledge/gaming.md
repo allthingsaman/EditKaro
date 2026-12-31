@@ -74,6 +74,9 @@ talk about it. Nobody was found who measured openings of gaming videos by themse
   head jumps, a laugh or a shock comes up. The event counts more than the answer, both together most. It is a pointer: a slow fall without a sound is only found by somebody who looks.
 - **The part:** 2 seconds before the event, his answer to its end, no word cut in two, 9 seconds at most.
 - **A fresh look decides:** a helper who sees the pictures of a part and is told nothing says what it sees and whether it would stay.
+- **Every second earns its place** (the owner, 31 December 2026): "If a line is good, we will keep that. If a movement is good, we will keep that. We don't care if it is a 5 second, 10 second, 15 second, 20 second, or more or less." So
+  there is no length for an opening. The same helper names the seconds in which nothing new is seen (the walk there, the dust after it, the same thing once more), and they are taken off. It hears nothing: a part that is there for a good line
+  keeps the line. A part is made longer for his reaction only when there is one in the added seconds.
 - **Words on it:** his line where it is hard to hear, and his strongest one. A viewer of an opening has no sound memory of the video yet.
 - Only for a video from a stream. In a film review the words are the content: there the opening stays as it was.
 

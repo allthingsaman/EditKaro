@@ -128,7 +128,7 @@ def more_input(w, rows):
     L = _head(w, 'MORE') + [
         f'LENGTH: as long as its story needs, at most {own_clock(hi)}. It may be shorter than {own_clock(lo)}: a complete story is never filled up. '
         '"plays" is how long a scene is in the video when its empty moments are cut (code measured it).',
-        *([opening.CHOOSE] if opening.by_sight(w) else []), *scene_lines(w, rows), '',
+        *([opening.choose()] if opening.by_sight(w) else []), *scene_lines(w, rows), '',
         f"THE FIRST VIDEO (it is made and stays as it is): \"{doc['title']}\". {doc['story']}",
         'Its scenes: ' + ', '.join(f"S{r['n']}" for r in doc['rows'] if r['take']), '', f"WRITE: {told(w.pdir, 'more.json')}"]
     f = d / 'more-input.txt'

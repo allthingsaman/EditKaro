@@ -30,10 +30,10 @@ missing: it is no video; say in `no_more` what it was and what is missing, in on
 - In the order it happened; only the opening shows something early. A scene brings the scenes it `Needs`, or say in `without` why it works alone.
 - **It ends on the payoff.** No goodbye, no loose end.
 - **Its length is its story's.** Six complete minutes are better than ten with filler. `spare`: scenes you would add when he wants it longer, the best first (may be empty).
-- **The opening:** two to four short moments (2 to 8 s each, 10 to 25 s together) from its own scenes that make a stranger stay, never the answer
-  itself. Copy the words exactly as the input has them (`Line`), with their times. **Only when your input has an `OPENING:` line, this wins:** choose them by what is seen, the event itself
+- **The opening:** a few short moments (four at most) from its own scenes that make a stranger stay, never the answer itself. Every second earns its place, by a good line or by something that happens: the walk there, a pause,
+  the dust after it, the same thing once more stay out, and there is no length it should have. Copy the words exactly as the input has them (`Line`), with their times. **Only when your input has an `OPENING:` line, this wins:** choose them by what is seen, the event itself
   in the picture with his reaction right after it, never him talking about it or waiting for it, and say what a viewer sees: `"seen": "the lid falls on your head"`, `"reaction": "you hold your
-  head"`; `say` only when he says something in it.
+  head"`; `say` only when he says something in it. A line so good that it earns its place over a plain picture: `"line": true` with its `say`.
 - The numbers in [ ] are how strong the one who watched it found a scene, 1 to 5: a hint, not a rule. `GAMEPLAY 4: ...` = good to watch without a word, with its best seconds: a hint too.
   The speech was written down by a machine: single words can be wrong.
   Never make up an event.

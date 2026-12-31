@@ -577,7 +577,7 @@ def choose_input(w, rows):
          f'LENGTH: {own_clock(lo)} to {own_clock(target)}, the scenes decide: a stream in which much happens gets the longer one, one with '
          f'little the shorter. A scene that only fills minutes stays out. ') +
         f'"plays" is how long a scene is in the video when its empty moments are cut (code measured it). Your '
-        f'"scenes" together: {together}; then "spare": what you would add next, the best first, about {own_clock(target / 2)}.', *([gameplay.CHOOSE] if any(r.get('gameplay') for r in rows) else []), *([opening.CHOOSE] if opening.by_sight(w) else []), *scene_lines(w, rows)]
+        f'"scenes" together: {together}; then "spare": what you would add next, the best first, about {own_clock(target / 2)}.', *([gameplay.CHOOSE] if any(r.get('gameplay') for r in rows) else []), *([opening.choose()] if opening.by_sight(w) else []), *scene_lines(w, rows)]
     from .morevideos import told
     L += ['', f"WRITE: {told(w.pdir, 'choice.json')}"]
     f = folder(w.pdir) / 'choose-input.txt'
@@ -703,12 +703,14 @@ def check_choice(doc, rows, words=(), first=True, most=None, seen=False):
         want = [t for t in (norm_token(v) for v in str(x.get('say') or '').split()) if t]
         if seen and not str(x.get('seen') or '').strip():
             problems.append(f"\"opening\": {x.get('at')} needs \"seen\": what a viewer sees happen there, in the picture")
-        if seen and not want:
+        if seen and opening.thrifty() and x.get('line') and not want:
+            problems.append(f"\"opening\": {x.get('at')} is there for its line: copy it (\"say\")")
+        elif seen and not want:
             pass                                            # (nobody has to talk while a bridge falls)
         elif words and (not want or sum(t in heard for t in want) < 0.6 * len(want)):
             problems.append(f"\"opening\": \"{str(x.get('say'))[:50]}\" is not said at {x.get('at')} (copy the words of the line)")
         total += e - s
-    if parts and not OPENING_S[0] * 0.6 <= total <= OPENING_S[1] * 1.15:
+    if parts and not (seen and opening.thrifty()) and not OPENING_S[0] * 0.6 <= total <= OPENING_S[1] * 1.15:      # (chosen by sight: no length it should have)
         problems.append(f'"opening" is {total:.0f} s: {OPENING_S[0]:.0f} to {OPENING_S[1]:.0f} s together')
     return problems
 
@@ -1067,7 +1069,7 @@ def build(pdir, doc, name=None):
                    mode=p['mode'] if p.get('mode') is not None else modes.first(),      # EK-048: the stream's; a stream from before the modes: today's
                    **({'gaming_kind': kind} if (kind := (p.get('stream_whole') or {}).get('kind')) else {}),
                    stream={'from': pdir.name, **({'number': doc['number'], 'short_ok': not doc.get('to')} if doc.get('number', 1) > 1 else {}), 'to': doc['target'], **({'span': doc['span']} if doc.get('span') else {}), 'title': doc['title'], 'story': doc['story'], 'middles': middles, **({'show': show} if show else {}),
-                           'opening': [{'say': x.get('say') or '', 'at': x['at'], **{k: x[k] for k in ('seen', 'reaction') if x.get(k)}, 'range': [there(seconds_of(x['at'])), there(seconds_of(x['to']))]}
+                           'opening': [{'say': x.get('say') or '', 'at': x['at'], **{k: x[k] for k in ('seen', 'reaction', 'line') if x.get(k)}, 'range': [there(seconds_of(x['at'])), there(seconds_of(x['to']))]}
                                        for x in doc['opening'] if there(seconds_of(x['at'])) is not None and there(seconds_of(x['to'])) is not None],
                            'scenes': [{'n': r['n'], 'what': r['what'], 'why': r['why'], 'kind': r['kind'], 'strength': r['strength'],
                                        'needs': r['needs'], 'range': [there(r['a']), there(r['b'])], 'plays': r['secs'],
@@ -1096,7 +1098,7 @@ def opening_lines(dst):
     for x in (p.get('stream') or {}).get('opening') or []:
         a, b = x['range']
         if x.get('seen') and opening.on(p):                 # EK-052: it is there for what is seen: with or without words
-            out.append({**with_lines(dst, a, b, words, lines), **{k: x[k] for k in ('seen', 'reaction') if x.get(k)}})
+            out.append({**with_lines(dst, a, b, words, lines), **{k: x[k] for k in ('seen', 'reaction', 'line') if x.get(k)}})
             continue
         mine = [ln for ln in lines if ln['e'] > a + 0.1 and ln['s'] < b - 0.1]
         inside = [w for w in words if a - 0.3 <= w['s'] and w['e'] <= b + 0.3]

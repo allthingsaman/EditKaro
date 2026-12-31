@@ -387,6 +387,10 @@ python run.py stream <video> --opening --move 2,4  these parts onto the nearest 
   after what it is about. Now every part is put on the moment in which something is seen or heard in the game (a sudden movement, a bang, a "mission failed") and in which you react. A part of a scene in which nothing happens at all goes
   back. Before the video is built a fresh helper sees the pictures of each part and nothing else, and says whether it would stay; a part in which it sees only a man who talks is changed once.
   `--opening` does this for a video that is made already. The way back: settings `"stream_teaser": "words"`. Film reviews and other talking videos keep their opening exactly as it was.
+- **Every second of the opening earns its place (31 December 2026).** There is no number any more, neither the "10 to 25 seconds" of before nor another one: a good movement stays, a good line stays, and the walk there, a pause, the dust
+  after it or the same thing once more goes. The fresh helper gets a picture every half second and names the seconds in which nothing new is seen; they are taken off, never in the middle of a word and never from a part you asked for. It hears
+  nothing, so a part that is there for a line of yours (`"line": true` in `cut.json`) keeps the whole line, whatever the picture shows. EditKaro says how long the opening is and what went, and never complains about a length. The way back:
+  settings `"teaser_trim": false`.
 - **Words in the opening (EK-052).** A line of yours that is hard to hear (the game is loud, or the words were hard to catch) stands on the picture, and so does your strongest line of the opening. One line at a time, and never what
   somebody in the game says. Not wanted: settings `"teaser_words": false`; one part: `"words": false` on it in `cut.json`, or `"words": "your text"`.
 - **The list** says for each scene what happens, where in your stream, why it is good and how long it plays. What was left out is below it, the best
@@ -1906,6 +1910,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `watch_page` | `true` | EK-044: a video made on autopilot ends on a page with the video, its storyboard and boxes for your feedback; `false`: only the message |
 | `claude_app` | `"auto"` | EK-044: where "Send all my feedback" opens Claude when no window waits for it: `"auto"` (where you used it last), `"vscode"`, `"desktop"` (the Claude app) or `"terminal"` |
 | `stream_teaser` | `"seen"` | EK-052: the opening of a video from a stream shows the moments in which something is seen, with your reaction. `"words"`: chosen by your lines, as before. Other videos: always as before |
+| `teaser_trim` | `true` | Every second of that opening earns its place: the seconds in which a fresh helper sees nothing new are taken off, never your words. `false`: the parts stay as long as they were chosen |
 | `teaser_words` | `true` | EK-052: in that opening a line of yours that is hard to hear stands on the picture, and so does your strongest one. `false`: no words |
 | `gaming_gameplay` | `true` | EK-051: in a video from a stream, good gameplay counts too, also where you say nothing; the story decides what of it comes in. `false`: scenes are rated by what you say, as before |
 | `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |

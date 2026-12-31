@@ -99,14 +99,16 @@ Your input has every scene of the stream. Choose what becomes the video, as an e
 6. **The length:** add up `plays`. Your scenes come to about what `LENGTH` says (two lengths: anywhere between them; choose the scenes first, and only
    those that earn their place); code takes out or adds the last bit from your `spare`. If there
    is less good material than asked for, choose less and don't fill up with weak scenes.
-7. **The opening:** two to four short moments (2 to 8 s each, 10 to 25 s together) from the chosen scenes that make a stranger stay: the scream,
-   the absurd line, the second before the disaster; never the final answer itself. Copy the words exactly as the input's lines have them, with their
-   times. None that needs an explanation.
+7. **The opening:** a few short moments (four at most) from the chosen scenes that make a stranger stay: the scream, the absurd line, the second before the disaster; never the final answer itself. Copy the
+   words exactly as the input's lines have them, with their times. None that needs an explanation. **Every second earns its place,** by a good line or by something that happens. The walk there, a pause, the dust
+   after it, a second look at the same thing: out. A moment with neither a line nor an event: out. There is no length it should have, for a moment or for all of them together: it is as long as it is good.
    **Only when your input has an `OPENING:` line, this wins:** choose the parts by what is **seen**. The event itself, in the picture, and his reaction right after it: the bridge breaks, the giant falls on
    him, the door flies open. Never him talking about it, asking about it or waiting for it: a line about something is said before it or long after, and the picture then shows a man who talks. Go
    through the chosen scenes and ask of each: is there a second in it that somebody without sound would stop at? Its place is under the scene (`GAMEPLAY` with its best seconds, `BEST TO SEE`: code only
    points). `at` = about two seconds before it happens, `to` = the end of his reaction. Each part says it: `{"id": "S9", "at": "1:04:50", "to": "1:04:56", "seen": "the boat blows up with you in it",
    "reaction": "you throw your hands up", "say": "arre yaar boat hi uda di"}`. `seen` is needed. `say` only when he says something in it, copied; a part without a word is fine.
+   **A line can earn it too:** one so good that a stranger laughs or must know what comes next, even when the picture only shows a road: `"line": true` with its `say`, and `at` and `to` are the line's own. Not a line about
+   something that can be seen elsewhere: then show that.
 
 Write the file the `WRITE` line names:
 ```json

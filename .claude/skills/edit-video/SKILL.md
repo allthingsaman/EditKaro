@@ -138,15 +138,19 @@ Then it says what comes next, one step at a time:
 5. The video is a project of its own (`<stream>-10min`): go on with step 2 on **that** project, or with the full edit. Its cut is tight (short gaps
    go by themselves), its opening for cut.json is printed by `--approve`, and `cut` says whether it is as long as he asked.
    "Another part of the stream instead": `stream <stream> --undo`, change the list, approve again (the old project is kept aside).
-   **The opening (EK-052) shows the event itself with his reaction, never him talking about it or waiting for it.** Each part of `--approve`'s opening has `"seen"`: copy it whole into cut.json. A part of your own:
+   **The opening (EK-052) shows the event itself with his reaction, never him talking about it or waiting for it. Every second of it earns its place** (his words, 31 Dec 2026), by a good movement or by a good line; it has no
+   length to reach and none to stay under: never fill it up, never cut something good because it is long. Each part of `--approve`'s opening has `"seen"`: copy it whole into cut.json. A part of your own:
    `{"from": "L12", "to": "L12", "range": [from, to], "seen": "the bridge breaks"}` in seconds of the recording, with or without words. Right after the first `cut`, before B-roll and polish:
    - `python run.py stream <video> --opening`: every part against what was measured, and the strongest moments that are not in it yet. A `PROBLEM`: `--opening --move 2` (onto the event near it), `--move "2=163.0"` (onto that
      second of the recording), `--move "2=out"`; then `cut`. **Look at the moment first** (code only points). The strongest one opens the video; the order they happened in means nothing here; none gives the end away.
-   - Then it makes one sheet of pictures: ONE fresh `editkaro-video-judge` helper **with the `Input:` line and not one word more**, and the command again. A part in which it sees only somebody who talks or waits gets another moment once;
-     the second time it leaves. A part he asked for himself: `"asked": true`, it stays.
+   - Then it makes pictures of every part, two a second: ONE fresh `editkaro-video-judge` helper **with the `Input:` line and not one word more**, and the command again. A part in which it sees only somebody who talks or waits gets another
+     moment once; the second time it leaves by itself. It also names the seconds in which nothing new is seen: code takes them off and writes cut.json, never into a word (then `cut`; it is not looked at again). It says which words went with
+     them: read that line.
+   - **It hears nothing.** A part that is there for its line, over a plain picture: `"line": true`: his words stay whole, only the seconds around them go. Set it when a stranger would laugh at the line or must know what comes next, not to
+     save a part. A part he asked for himself: `"asked": true`, not a second of it is touched.
    - **His words over it:** `cut` and `polish` say which lines stand on screen (hard to hear, or his strongest one) and which words the machine was unsure of. Read them: the right words, or none, go into that part, `"words":
      "Arre yaar, pul gir gaya!"`, `true` or `false`. A line that somebody in the game says never stands there as his. "No words in the opening": settings `"teaser_words": false`.
-   - "Open it with my lines, like before": settings `"stream_teaser": "words"`.
+   - "Open it with my lines, like before": settings `"stream_teaser": "words"`. "Keep the parts as long as they were": `"teaser_trim": false`.
 6. **Another video in the same stream (EK-046)?** Only when it is really there, and the normal answer is no. After `--approve`, beside the edit: `python run.py stream <stream> --more`, and follow what it prints:
    - ONE fresh `editkaro-more-videos` helper; run the command again. It found nothing: done, no question to him.
    - It found something: ONE fresh `editkaro-video-judge` helper **with the `Input:` line it printed and not a word more** (it must not know that one of the ideas is the first video, or what you hope for); run the
