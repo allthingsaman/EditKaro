@@ -10,9 +10,9 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import fun, funplace, gameviews  # noqa: E402
+from editkaro import fun, funplace, gameviews, teaser, teaserwords  # noqa: E402
 from editkaro.common import for_new, load_json, save_json  # noqa: E402
-from tests import test_fun  # noqa: E402
+from tests import test_fun, test_teaser  # noqa: E402
 
 H, W, ff = test_fun.H, test_fun.W, test_fun.ff
 
@@ -125,6 +125,72 @@ class FaceOnItsWay(Rules):
             self.assertEqual(funplace.notes(self.dir, {}, {**tl, 'gaming': {'webcam': None}}, jobs, None), [])       # (no webcam, no face)
             with mock.patch.object(funplace, 'notes', lambda *a: ['halfway']):
                 self.assertIn('halfway', self.check({'id': 'U1', 'kind': 'freeze', 'anchor': {'line': 'L1', 'say': 'today'}, 'after': 0.3})[2])
+
+
+def heard(text, start=0.0, each=0.3, gap=0.05):
+    return [(w['s'], w['e'], w['w']) for w in said(text, start, each, gap)]
+
+
+class PagesOfTheOpening(unittest.TestCase):
+    """The words over a stream's opening: whole sentences, each when it is said."""
+
+    def pages(self, text, h, most=34):
+        return teaserwords.pages(teaserwords.timed(text, h, 0.0, 6.0), most)
+
+    def test_a_page_ends_with_the_sentence_and_waits_for_its_first_word(self):
+        h = heard('Tin sau teer nahin hai bhai mere paas.', 0.0) + heard('Are baap', 3.6) + heard('gareeb.', 5.2)
+        got = self.pages('300 teer nahi hai mere paas. Arre baap... gareeb!', h)
+        self.assertEqual([t for *_, t in got], ['300 teer nahi hai mere paas.', 'Arre baap...', 'gareeb!'])      # (a second of silence before it: nobody reads it early)
+        self.assertEqual([a for a, *_ in got], [0.0, 3.6, 5.2])
+        near = self.pages('300 teer nahi hai mere paas. Arre baap... gareeb!', heard('Tin sau teer nahin hai bhai mere paas.', 0.0) + heard('Are baap gareeb.', 3.6))
+        self.assertEqual([t for *_, t in near][1:], ['Arre baap... gareeb!'])
+
+    def test_each_word_finds_its_own_second(self):
+        h = heard('Kuchh mehnat karke naam bana kar aana tha.', 1.0)
+        got = teaserwords.timed('Mehnat karke naam banake aana tha', h)
+        self.assertEqual([round(a, 2) for a, *_ in got], [1.35, 1.7, 2.05, 2.4, 3.1, 3.45])                          # ("kuchh" and "kar" are only heard)
+        mid = teaserwords.timed('Ravan ka dus-sar mukut', heard('raavan ka sir vaala mukut', 0.0))
+        self.assertTrue(0.7 <= mid[2][0] < 1.05, mid)                                                                 # (heard otherwise: between its neighbours)
+        self.assertEqual([round(a, 1) for a, *_ in teaserwords.timed('aaa bbb', [], 2.0, 4.0)], [2.0, 3.0])           # (nothing heard: over the whole part)
+
+    def test_a_long_sentence_breaks_evenly_and_leaves_no_short_word_alone(self):
+        for text in ('Hanuman ji ne poora ka poora pahad hi utha liya hai', 'Isne bola hai: raja ki tarah yeh samundar paar karega', 'Woh sabse bada wala dhanush kisne toda hai bhai'):
+            got = [t for *_, t in self.pages(text, heard(text))]
+            self.assertEqual(' '.join(got), text)
+            self.assertEqual(len(got), 2, got)
+            self.assertTrue(all(len(t) <= 34 and len(t.split()) > 1 for t in got), got)
+        self.assertEqual(self.pages('Isne bola hai: raja ki tarah yeh samundar paar karega', heard('Isne bola hai raja ki tarah yeh samundar paar karega'))[0][2], 'Isne bola hai: raja ki tarah')
+        self.assertEqual([t for *_, t in self.pages('dhanushbaanpratyanchatarkashkavachmukut', [])], ['dhanushbaanpratyanchatarkashkavachmukut'])      # (one word longer than a page)
+
+    def test_a_page_too_short_to_read_goes_with_the_next(self):
+        self.assertEqual([t for *_, t in self.pages('Arre! Kaun hai?', heard('Arre! Kaun hai?'))], ['Arre! Kaun hai?'])
+        self.assertEqual([t for *_, t in self.pages('Arre! Kaun hai?', heard('Arre!', 0.0) + heard('Kaun hai?', 1.5))], ['Arre!', 'Kaun hai?'])
+
+
+class TheOpeningsWords(test_teaser.HisWordsOverIt):
+    """The same, through `word_lines`: only in a video begun from 1 January on."""
+    for name in [n for n in dir(test_teaser.HisWordsOverIt) if n.startswith('test_')]:
+        locals()[name] = None
+    del name
+
+    def rows(self, t, made=None, **own):
+        self.save(**({'created': made} if made else {}), **own)
+        with mock.patch('editkaro.gamescan.fresh', lambda d, name: self.scan if name == 'scan.json' else None):
+            return [(r['part'], round(r['a'], 2), r['text']) for r in teaser.word_lines(self.d, t)]
+
+    def test_old_and_new(self):
+        t = self.timeline('Mera pul? Gir gaya, yaar!', False, False)
+        self.assertEqual(self.rows(t, '2026-12-30'), [(0, 1.0, 'Mera pul? Gir gaya, yaar!')])
+        self.assertEqual(self.rows(t, '2027-01-02'), [(0, 1.0, 'Mera pul?'), (0, 1.8, 'Gir gaya, yaar!')])
+        self.assertEqual(self.rows(t, '2027-01-02', teaser_pages=False), [(0, 1.0, 'Mera pul? Gir gaya, yaar!')])
+
+    def test_the_last_small_words_of_a_long_line_stay_with_it(self):
+        self.words[-4:] = [{**w, 's': 20.5 + 0.3 * k, 'e': 20.7 + 0.3 * k, 'part': 0, 'p': 0.1 if k == 1 else 0.95} for k, w in enumerate({'w': x} for x in 'arre dekho hanuman pahad le aaya hai bhai'.split())]
+        t = self.timeline(False, False, None)
+        old = [x for _, _, x in self.rows(t, '2026-12-30')]
+        new = [x for _, _, x in self.rows(t, '2027-01-02')]
+        self.assertFalse(' '.join(old).endswith('bhai'), old)
+        self.assertEqual(' '.join(new), 'arre dekho hanuman pahad le aaya hai bhai')
 
 
 if __name__ == '__main__':

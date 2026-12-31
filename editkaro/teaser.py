@@ -192,11 +192,11 @@ def is_his(text, rec, story):
 
 def word_lines(pdir, timeline):
     """The lines of a stream's opening that stand on screen: [{'part', 'a', 'b' (clean seconds), 'text', 'why'}] in the order they play."""
-    from . import captions, gamescan, opening
-    from .common import load_json, settings
+    from . import captions, gamescan, opening, teaserwords
+    from .common import for_new, load_json, settings
     from .gamecut import screen_lines
     from .timeline import cold_open_parts
-    from .unclear import doubtful
+    from .unclear import doubtful, small
     pdir, parts = Path(pdir), cold_open_parts(timeline.get('cold_open'))
     project = load_json(pdir / 'project.json', {}) or {}
     if not parts or not project.get('stream') or settings().get('teaser_words', True) is False:
@@ -205,11 +205,19 @@ def word_lines(pdir, timeline):
     kept, g = captions.kept_words(timeline, words, no_length=True), opening.of_video(pdir)
     at = {id(w): k for k, w in enumerate(words)}
     story = screen_lines((gamescan.fresh(pdir, 'scan.json') or {}).get('shows') or [])[0]
-    rows = []
+    rows, by_page = [], for_new(pdir, 'teaser_pages')
     for k, p in enumerate(parts):
-        mine = [w for a, b, w in kept if a >= p['t0'] - 0.12 and b <= p['t1'] + 0.12 and w.get('caption') is not False]
-        lines = [(a, b, text) for a, b, text, rec in captions.cues(timeline, mine, WORDS_CHARS, table=table, src=True) if p.get('words') is True or is_his(text, rec, story)]
-        rows.append({'k': k, 'p': p, 'mine': mine if lines else [], 'lines': lines, 'wish': p.get('words')})
+        here = [(a, b, w) for a, b, w in kept if a >= p['t0'] - 0.12 and b <= p['t1'] + 0.12]
+        mine = [w for _, _, w in here if w.get('caption') is not False]
+        said = [(p.get('words') is True or is_his(text, rec, story), a, b, text, rec) for a, b, text, rec in captions.cues(timeline, mine, WORDS_CHARS, table=table, src=True)]
+        lines = [(a, b, text) for his, a, b, text, _ in said if his]
+        rows.append({'k': k, 'p': p, 'mine': mine if lines else [], 'lines': lines, 'wish': p.get('words'), 'heard': [(a, b, w['w']) for a, b, w in here]})
+        if by_page and lines and not isinstance(p.get('words'), str):
+            for n in range(1, len(said)):                   # (a line that was too long: its last words, "hai bhai", are still his)
+                (his, _, end, before, _), (mine_too, start, *_) = said[n - 1], said[n]
+                if his and not mine_too and start - end < captions.GAP_S and not before.rstrip('"\'”’)').endswith(tuple(captions.END_PUNCT)) and (len(rest := said[n][3].split()) <= 2 or all(small(w) for w in rest)):
+                    said[n] = (True, *said[n][1:])
+            rows[-1]['lines'] = [x for run in runs_of(said, here, table) for x in teaserwords.pages(run, WORDS_CHARS)]
 
     def loud(r):
         a, b = r['mine'][0]['s'], r['mine'][-1]['e']
@@ -226,13 +234,33 @@ def word_lines(pdir, timeline):
                else 'your strongest line' if r['k'] == best else '')
         if not why:
             continue
-        lines = own_words(wish, r) if isinstance(wish, str) and wish.strip() else r['lines']
+        own = isinstance(wish, str) and wish.strip()
+        lines = r['lines'] if not own else own_words(wish, r) if not by_page else teaserwords.pages(teaserwords.timed(wish, r['heard'], float(r['p']['t0']) + 0.1, float(r['p']['t1'])), WORDS_CHARS)
         out += [{'part': r['k'], 'a': a, 'b': b, 'text': text, 'why': why, **({'unsure': unsure} if unsure and not wish else {})} for a, b, text in lines]
     return out
 
 
+def runs_of(said, here, table):
+    """The words of the lines that are his, [[(from, to, word)]], one list per stretch without somebody else's line in it. said: [(his, from, to, text, recording second)] of
+    `captions.cues`; here: [(from, to, word)] of the part."""
+    from . import captions
+    from .common import settings
+    script, out, k, before = settings().get('captions_script', 'as_heard'), [], -1, False
+    for a, b, w in here:
+        if w.get('caption') is False:
+            continue
+        while k + 1 < len(said) and said[k + 1][4] is not None and said[k + 1][4] <= w['s'] + 1e-6 and a >= said[k + 1][1] - 0.01:
+            k += 1
+        if his := k >= 0 and said[k][0]:
+            if not before:
+                out.append([])
+            out[-1].append((a, b, captions._word(w, script, table)))
+        before = his
+    return out
+
+
 def own_words(text, r):
-    """His words as Claude wrote them down, over the time the line is said (or the whole part): [(from, to, text)]"""
+    """His words as Claude wrote them down, over the time the line is said (or the whole part): [(from, to, text)]. As before 2027; now: teaserwords.py."""
     a, b = (r['lines'][0][0], r['lines'][-1][1]) if r['lines'] else (float(r['p']['t0']) + 0.1, float(r['p']['t1']))
     rows, whole = [], max(1, len(text.split()))
     for w in text.split():

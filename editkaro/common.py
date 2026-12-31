@@ -251,6 +251,7 @@ DEFAULT_SETTINGS = {
     # 1 Jan 2027 (what had to be mended by hand in two stream videos). "new" = in videos begun from that day on: a finished one that is built again stays as
     # you saw it; true = in every video; false = as before (one video: the same word in its project.json)
     'stop_at_joins': 'new',       # a joke that stops the video right after your sentence may stop it at the cut itself, however little was cut out there
+    'teaser_pages': 'new',        # the words over a stream's opening: a new page at each sentence, and each begins when its first word is said (teaserwords.py)
     'autopilot': 'streams',       # EK-042: which videos go through without questions: "streams" = one made from a whole stream; true = every video;
     #                               false = only when you say "autopilot" (per video: project.json "autopilot")
     'stream_videos': 'auto',      # EK-046: after a stream's first video: is there another one in it that somebody would click by itself? "one" = never look
