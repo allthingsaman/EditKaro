@@ -325,6 +325,7 @@ def quiet_from(speech, t, most=MAY_MOVE_S):
 
 
 PAUSE_S = 0.8            # a pause this long in the recording ends a sentence (transcribe.sentences)
+COVERED_S = 0.3            # so long the colour of a chapter card needs until it covers the picture (measured on a drawn one: 0.27; its name comes at jokes.HITS)
 NEXT_SCENE_S, INTO_IT_S = 2.0, 0.5      # a join is a new scene when the recording jumps so far; a stop that falls so little into it belongs to the scene before
 
 
@@ -511,6 +512,8 @@ def resolve(pdir, plan, timeline, anchor, words=None):
             continue
         job['t'] = round(t, 3)
         jobs.append(job)
+    if any(j['kind'] == 'title' for j in jobs) and for_new(pdir, 'title_at_join', settings()):
+        notes += under_the_join(jobs, ends)
     jobs.sort(key=lambda j: j['t'])
     for j in [j for j in jobs if j['kind'] == 'music']:
         end = _until(j, jobs, timeline, speech, anchor, ev, notes)
@@ -520,6 +523,25 @@ def resolve(pdir, plan, timeline, anchor, words=None):
         else:
             j['s'] = round(min(LONGEST['music'], total - j['t'], end - j['t']), 3)
     return jobs, problems, notes
+
+
+def under_the_join(jobs, ends):
+    """A chapter card (a title with "design": "title") on the first word of a new scene: that scene stood there for a moment before the colour had crossed the
+    picture (31 Dec 2026: "the game blinks"). It starts so much earlier that the jump itself lies under the colour, where a hand would put it. Not when "after"
+    is given, and never over another text or a place where the video stops. Settings "title_at_join". -> notes"""
+    out = []
+    for j in jobs:
+        if j['kind'] != 'title' or j.get('after') or jokes.design_of(j) != 'title':
+            continue
+        x = max((e for e in ends if e <= j['t'] + 0.02), default=None)
+        if x is None or j['t'] - x >= INTO_IT_S or x < COVERED_S or any(x - COVERED_S < e < x - 0.02 for e in ends):
+            continue
+        t = round(x - COVERED_S, 3)
+        if any(t - 0.02 < o['t'] <= x + 0.02 if o['stop'] else o['t'] < j['t'] + 0.02 and o['t'] + o['s'] > t for o in jobs if o is not j and o['kind'] not in ('sound', 'music')):
+            continue
+        out.append(f"{j['id']}: its scene begins {max(0.0, j['t'] - x):.1f} s before its word: the card starts at {fmt_ts(t)} already, so the jump lies under its colour (\"after\": another place)")
+        j['t'] = t
+    return out
 
 
 def _until(j, jobs, timeline, speech, anchor, ev, notes=None):

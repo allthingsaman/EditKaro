@@ -810,6 +810,40 @@ class ChangedBeforeTheSecondLook(unittest.TestCase):
         self.assertEqual([f['note'] for f in got['for_you']], ['one critic saw it, a second look did not'])
 
 
+class AChapterCardOverTheJump(Rules):
+    """The new scene no longer blinks before the colour of its card has crossed the picture."""
+    CARD = {'id': 'T1', 'kind': 'title', 'design': 'title', 'text': 'Lanka', 'anchor': {'line': 'L2'}, 's': 2.6, 'sound': False}
+    WORDS = said('Hanuman ne pahad utha liya.', 10.0) + said('Aur phir woh lanka gaya', 40.2)
+
+    def got(self, *more, t=2.2, made='2027-01-02', own=None, browser=True, **card):
+        from editkaro import jokes
+        save_json(self.dir / 'project.json', {'created': made, **({} if own is None else {'title_at_join': own})})
+        with mock.patch.object(fun, 'on', lambda *a: True), mock.patch.object(fun, 'events', lambda *a: {}), mock.patch.object(jokes, 'on', lambda: browser):
+            jobs, problems, notes = fun.resolve(self.dir, {'fun': [{**self.CARD, **card}, *more]}, cut_of((10.0, 12.0), (40.0, 48.0)),
+                                                lambda a: {'words': [5, 5], 't': a.get('at', t), 't_word_end': a.get('at', t) + 0.3, 't_end': 5.0}, self.WORDS)
+        self.assertEqual(problems, [])
+        return next(j['t'] for j in jobs if j['id'] == 'T1'), notes
+
+    def test_the_jump_lies_under_its_colour(self):
+        at, notes = self.got()                                           # (the jump is at 2.0, his word at 2.2)
+        self.assertEqual(at, 1.7)
+        self.assertIn('T1: its scene begins 0.2 s before its word', ' '.join(notes))
+        self.assertEqual(self.got(t=2.0)[0], 1.7)
+
+    def test_what_stays_on_its_word(self):
+        for kw in ({'made': '2026-12-30'}, {'own': False}, {'browser': False}, {'t': 2.6}, {'t': 1.9}, {'design': 'place'}, {'after': 0.1}):
+            at, notes = self.got(**kw)
+            self.assertAlmostEqual(at, kw.get('t', 2.2) + kw.get('after', 0.0), msg=kw)
+            self.assertNotIn('T1: its scene', ' '.join(notes))
+        self.assertEqual(self.got(own=True, made='2026-12-30')[0], 1.7)
+
+    def test_never_over_another_text_or_a_stop(self):
+        joke = {'id': 'U1', 'kind': 'joke', 'text': 'Pahad', 'anchor': {'line': 'L1', 'at': 0.6}, 's': 1.2, 'sound': False}
+        self.assertEqual(self.got(joke)[0], 2.2)                          # (on the picture until 2.1)
+        self.assertEqual(self.got({**joke, 's': 0.7})[0], 1.7)
+        self.assertEqual(self.got({**joke, 'kind': 'freeze', 'anchor': {'line': 'L1', 'at': 1.7}})[0], 2.2)           # (the video stops exactly at the jump)
+
+
 def funcalm_size(design):
     from editkaro import jokes
     return jokes.DESIGNS[design]['size']

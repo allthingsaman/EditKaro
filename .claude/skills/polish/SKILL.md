@@ -235,6 +235,7 @@ these numbers, code keeps them; "without the card in this video" = project.json 
     moments names one for each kind (`text: swing poster`). The movement says the feeling, so choose it last, when the words stand. Calm ones (`open`, `slide`, `letters`, `float`, `spring`) are the normal case, a big one
     (`swing`, `sides`, `cross`, `corners`, `wave`) is one text in three at most; never the same twice in a row; one style for the jokes of a video and one for its titles, not six.
     `title` = big in the middle (the name after the beep, a place, a jump in time; `"kicker"`, `"bars": true`); `"look": "bars"` = film bars for a hero moment.
+    A chapter card (`"design": "title"`) is anchored on the first word of the NEW scene: code lays it over the jump itself (1 Jan 2027; `--check` says so).
     "Calmer texts": `open` and `slide` only. "Only plain text": no `"motion"` and no `"style"`; always so: settings `"text_animations": "simple"`.
   - **A picture that stands is heard as long as it stands (31 Dec 2026).** `--check` names every freeze, black card and written joke that is silent for 1.2 s or more, each on a line of its own with up to three sounds
     of the same feeling that last: take one, or a shorter `"s"`. Meant so (the silence is the joke): `"silence": true`, or `"sound": false` for no sound at all. `autopilot --check` says how many are left in

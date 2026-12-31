@@ -251,6 +251,7 @@ DEFAULT_SETTINGS = {
     # 1 Jan 2027 (what had to be mended by hand in two stream videos). "new" = in videos begun from that day on: a finished one that is built again stays as
     # you saw it; true = in every video; false = as before (one video: the same word in its project.json)
     'stop_at_joins': 'new',       # a joke that stops the video right after your sentence may stop it at the cut itself, however little was cut out there
+    'title_at_join': 'new',       # a chapter card (a title that covers the picture) on the first word of a new scene lies over the jump itself: the new scene no longer blinks before it (fun.py)
     'teaser_pages': 'new',        # the words over a stream's opening: a new page at each sentence, and each begins when its first word is said (teaserwords.py)
     'meme_bright_start': 'new',   # a meme that comes up out of black begins with its first bright picture; no word of it is lost (funbright.py)
     'captions_neighbours': 'new', # more of the house spellings, also of words that are English, too ("ke lie" = ke liye, "too" = tu), in captions and an opening's words (captions.py)
