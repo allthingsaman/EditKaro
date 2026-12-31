@@ -2,6 +2,8 @@
 
     python run.py test
 """
+import json
+import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -12,7 +14,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import assets, broll, captions, cut, fun, funbright, funcalm, funplace, funquiet, funwho, gameviews, opening, saidagain, scenestart, streamclip, teaser, teaserwords  # noqa: E402
+from editkaro import assets, broll, captions, critic, cut, fun, funbright, funcalm, funplace, funquiet, funwho, gameviews, opening, saidagain, scenestart, streamclip, teaser, teaserwords  # noqa: E402
 from editkaro.common import for_new, load_json, save_json  # noqa: E402
 from tests import test_fun, test_teaser  # noqa: E402
 
@@ -751,6 +753,61 @@ class TheHouseSpellings(unittest.TestCase):
                     table = captions.spelling(tmp)
                 self.assertEqual(' '.join(captions._word(w, 'as_heard', table) for w in words), want)
         self.assertEqual(captions.respelled('lie', captions.Table({'a': 'b'})), 'lie')
+
+
+class ChangedBeforeTheSecondLook(unittest.TestCase):
+    """A serious problem one critic saw was put right at once: the next round looks at it, no whole new round."""
+    WRONG = {'kind': 'wrong_subject', 'what': 'Ravan, not Ram', 'fix': 'another clip'}
+
+    def setUp(self):
+        from tests import test_score
+        self.r = test_score.Rounds('test_a_skip_can_reach_the_bar')
+        self.r.setUp()
+        self.addCleanup(self.r.tearDown)
+        self.pdir, self.a_round, self.tiles = self.r.pdir, test_score.a_round, test_score.tiles
+        self.a_round(self.pdir, 1, self.tiles(['a1', 'a2', 'a3', 'a4', 'a5', 'a6']), {'problems': [{'tile': 2, **self.WRONG}, {'tile': 6, **self.WRONG}], 'facts': []})
+        critic.merge(self.pdir)
+        self.assertEqual(len(self.r.fixes()['pending']), 2)
+
+    def main(self, *args, now=()):
+        with mock.patch.object(critic, 'make_tiles', lambda *_: self.tiles(list(now))), mock.patch.object(critic, 'make') as made:
+            self.r.run_main(*args)
+        return made
+
+    def second(self, now):
+        with mock.patch.object(critic, 'make_tiles', lambda *_: self.tiles(now)), mock.patch.object(critic, 'write_packet'):
+            return critic.second_look(self.pdir)
+
+    def test_again_goes_on_when_every_waiting_picture_changed(self):
+        self.assertEqual(self.main('--again', now=['a1', 'b2', 'a3', 'a4', 'a5', 'b6']).call_args.kwargs, {'rnd': 2})
+        for now in (['a1', 'a2', 'a3', 'a4', 'a5', 'a6'], ['a1', 'b2', 'a3', 'a4', 'a5', 'a6']):
+            with self.assertRaises(SystemExit) as stop, mock.patch.object(critic, 'die', side_effect=lambda text: sys.exit(text)):
+                self.main('--again', now=now)
+            self.assertIn('--second', str(stop.exception))
+            self.assertIn('X2', str(stop.exception))                       # (the one that is as the critic saw it)
+        self.assertIn('X1 was changed since', str(stop.exception))
+
+    def test_the_next_round_is_the_second_look(self):
+        for problems, fixed, still in (([], 2, 0), ([{'tile': 2, **self.WRONG}], 1, 1)):
+            self.a_round(self.pdir, 2, self.tiles(['a1', 'b2', 'a3', 'a4', 'a5', 'b6']), {'problems': problems, 'facts': []})
+            critic.merge(self.pdir)
+            got = self.r.fixes()
+            self.assertEqual((len(got['done']), len(got['fix']), got['pending']), (fixed, still, []))
+            if still:                                                    # (the critic before, and this one)
+                self.assertEqual((got['fix'][0]['by'], got['fix'][0]['note']), (['critic', 'second'], 'still there after the fix'))
+            shutil.rmtree(self.pdir / 'critic')
+            self.a_round(self.pdir, 1, self.tiles(['a1', 'a2', 'a3', 'a4', 'a5', 'a6']), {'problems': [{'tile': 2, **self.WRONG}, {'tile': 6, **self.WRONG}], 'facts': []})
+            critic.merge(self.pdir)
+
+    def test_the_second_look_leaves_out_what_changed(self):
+        (self.pdir / 'critic' / 'r1' / 'tiles.json').write_text(json.dumps({'round': 1, 'tiles': self.tiles(['a1', 'a2', 'a3', 'a4', 'a5', 'a6'])}))
+        self.assertEqual(self.second(['a1', 'b2', 'a3', 'a4', 'a5', 'b6']), 0)
+        self.assertEqual(self.second(['a1', 'b2', 'a3', 'a4', 'a5', 'a6']), 2)           # #5 and #6
+        (self.pdir / 'critic' / 'r1' / 'second.json').write_text(json.dumps({'problems': []}))
+        critic.merge(self.pdir)
+        got = self.r.fixes()
+        self.assertEqual([f['at'] for f in got['pending']], ['0:20.0'])                  # (it was not shown: nobody turned it down)
+        self.assertEqual([f['note'] for f in got['for_you']], ['one critic saw it, a second look did not'])
 
 
 def funcalm_size(design):

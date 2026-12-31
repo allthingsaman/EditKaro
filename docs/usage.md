@@ -1626,7 +1626,7 @@ python run.py critic <project> --check         # checks the critic's review, mer
 python run.py critic <project> --second        # a second fresh look where only one critic saw a serious problem
 python run.py critic <project> --skip X3 --why "the owner asked for that clip"   # a fix not made: on your list
 python run.py critic <project> --again         # the next round: only the pictures that changed (under 9.5, at most 3)
-python run.py critic <project> --stop          # stop the rounds now: the score and your list
+python run.py critic <project> --stop          # stop the rounds now: the score and your list (--why "he said: enough, show me")
 python run.py critic <project> --fixed X1 --why "the line plays to its end now"   # put right after the last round: off your list
 python run.py critic <project> --status        # the score, what was fixed, and your list ("I'm not sure about these")
 ```
@@ -1653,8 +1653,9 @@ punchline, a logo or another film inside a clip, an opening that gives the endin
 against the line, the same shot twice, your face gone over 10 s, a clip much shorter than its explanation, a
 watermark, a title without its clip; 2.0.0: a retake left in, a slow start) and **could fix** (taste: a random zoom, a sound too much, a place for an effect).
 It never sees why a clip was chosen (that pulls its opinion), only the plan you approved, your rules and wishes.
-`--check` merges: a must stands when code measured it or a second fresh critic sees it too (`--second`); a fact the
-critic says is fine here goes to your list with its reason; could-fixes are yours. Claude fixes the must and should
+`--check` merges: a must stands when code measured it or a second fresh critic sees it too (`--second`). What was put
+right before that second look needs none: `--again` goes on, and the next round sees it as it is now (1 Jan 2027; before, only a
+whole new round was left). A fact the critic says is fine here goes to your list with its reason; could-fixes are yours. Claude fixes the must and should
 problems with the usual steps (another candidate, the trim, a small picture, the text, zoom or sound), `--skip`s what
 goes against your plan or words, then `--again` looks only at the pictures that changed. What is still open at the
 end appears at the top of the storyboard as **"I'm not sure about these"**, by beat. Settings `"critic": false` (or

@@ -274,7 +274,7 @@ class TheMerge(unittest.TestCase):
             self.assertIn('random_zoom', mine)                                           # taste: his to decide
             self.assertIn('the clip is the joke', mine['face_on_punchline']['note'])     # the critic: fine here
 
-            with mock.patch('builtins.print'):
+            with mock.patch('editkaro.assets.index', return_value={'assets': {}}), mock.patch('builtins.print'):
                 self.assertEqual(cr.second_look(pdir), 3)                                # the picture and its neighbours
             text = (r1 / 'second-input.txt').read_text(encoding='utf-8')
             self.assertIn('A SECOND LOOK', text)

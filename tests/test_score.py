@@ -299,7 +299,11 @@ class Rounds(unittest.TestCase):
         self.run_main('--stop')
         fx = self.fixes()
         self.assertTrue(fx['final'])
-        self.assertEqual(fx['stopped'], 'you said stop')
+        self.assertEqual(fx['stopped'], 'stopped before the last round')      # (1 Jan 2027: it never says he said something)
+        fx.update(final=False, round=2)
+        (self.pdir / 'critic' / 'fixes.json').write_text(json.dumps(fx))
+        self.run_main('--stop', '--why', 'he said: enough, show me')
+        self.assertEqual(self.fixes()['stopped'], 'he said: enough, show me')
         self.assertEqual(fx['fix'], [])
 
 

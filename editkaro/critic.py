@@ -9,7 +9,7 @@
     python run.py critic <project> --again           the next round: new pictures only where the edit changed (2.0.0:
                                                      while the score is under 9.5, at most 3 rounds of fixes)
     python run.py critic <project> --stop            stop the rounds now ("enough, show me"): what is open goes to you,
-                                                     with the score
+                                                     with the score (--why "...": the reason, in his words when he said it)
     python run.py critic <project> --status          the score, what was fixed, and what goes to you ("I'm not sure
                                                      about these")
 
@@ -25,6 +25,7 @@ film's title without its clip, text over your face or cut off at the edge, black
 new on screen.
 
 A "must fix" stands when code measured it or a second fresh critic saw it too (`--second`); otherwise it goes to you.
+Put right before anybody looked a second time? Then `--again` goes on, and the next round's critic is that second look.
 Claude fixes the must and should problems with the usual steps (plan.json, the picks, polish.json; then `broll
 --place` and `polish --build`), and `--again` looks only at what changed. "Could fix" is taste: listed for you, never
 changed by itself.
@@ -1330,14 +1331,13 @@ def merge(pdir, quiet=False):
             continue
         probs += _check_review(in_the_opening(doc, packet), packet, rel)
         reviews.append((rel, doc))
-    second = load_json(d / 'second.json', None)
+    second, looked = load_json(d / 'second.json', None), load_json(d / 'second-packet.json', {}) or {}
     if not share_rule():                                  # EK-019: how long his face is away is no fault by itself
         for doc in [doc for _, doc in reviews] + [second]:
             if isinstance(doc, dict):
                 doc['problems'] = [x for x in doc.get('problems') or [] if x.get('kind') != 'face_gone']
     if second is not None:
-        packet = load_json(d / 'second-packet.json', {}) or {}
-        probs += _check_review(in_the_opening(second, packet), packet, 'second.json')
+        probs += _check_review(in_the_opening(second, looked), looked, 'second.json')
     if probs:
         for p in probs:
             print('PROBLEM', p)
@@ -1394,7 +1394,7 @@ def merge(pdir, quiet=False):
                 if agree:
                     it['by'].append('second')
                     items.append(it)
-                elif second is not None:
+                elif second is not None and (looked.get('opening') if early else tl['n'] in (looked.get('tiles') or [])):
                     it['note'] = 'one critic saw it, a second look did not'
                     it['how_bad'] = 'should'
                     it['sure'] = False
@@ -1409,13 +1409,16 @@ def merge(pdir, quiet=False):
     if rnd > 1:                                           # what the round before asked for: fixed, still there, untouched
         now = {tl['sig'] for tl in tiles} | {drawn.get('opening')}
         carried = []
-        for f in old.get('fix') or []:
+        waited = [f for f in old.get('pending') or []]        # (put right before anybody looked a second time: this round is the second look)
+        for f in (old.get('fix') or []) + waited:
             changed = any(s not in now for s in f.get('sigs') or []) or not f.get('sigs')
             again = next((i for i in items + for_you + pending if _same(i['kind'], f['kind']) and
                           abs(i['t'] - f['t']) <= 1.5 and bool(i.get('of_opening')) == bool(f.get('of_opening'))), None)
             if changed and not again:
                 done.append({**f, 'status': 'fixed', 'round': rnd})
             elif again:                                   # one problem: what is seen now, with its story
+                if f in waited and again['how_bad'] == 'must' and not confirmed(again):      # (two critics saw it: the one before, and this one)
+                    f = {**f, 'by': [*f['by'], 'second']}
                 if confirmed(f) and again['how_bad'] == 'must' and not confirmed(again):
                     again['by'] = list(dict.fromkeys(again['by'] + f['by']))   # two critics saw it before: it
                     if str(again.get('note') or '').startswith('one critic saw it'):   # stands, no new second look
@@ -1424,6 +1427,8 @@ def merge(pdir, quiet=False):
                         pending.remove(again)
                         items.append(again)
                 again.setdefault('note', 'still there after the fix' if changed else 'not changed yet')
+            elif f in waited:                             # (still one critic's word)
+                pending.append(f)
             else:                                         # its pictures didn't change: nobody touched it
                 carried.append({**f, 'note': 'not changed yet'})
         items = carried + items
@@ -1464,7 +1469,7 @@ def merge(pdir, quiet=False):
 
 
 def finalize(pdir, quiet=False, why='nothing changed since the round before'):
-    """The rounds end now (nothing changed since the round before, or he said "enough"): every fix still asked for goes
+    """The rounds end now (nothing changed since the round before, the last one, or --stop): every fix still asked for goes
     to the owner's list, with the honest score."""
     p = Path(pdir) / 'critic' / 'fixes.json'
     doc = load_json(p, {}) or {}
@@ -1518,6 +1523,17 @@ def fixed(pdir, xid, why):
     print(f'-> {xid} is off his list; the storyboard says: {why}')
 
 
+def changed_since(pdir, points):
+    """Those of these problems whose pictures are different now (1 Jan 2027): what waited for a second look was put right in the meantime. A second look would judge
+    a picture that is gone; the next round sees the new one."""
+    points = [f for f in points if f.get('sigs')]
+    timeline = load_json(Path(pdir) / 'timeline.json') if points else None
+    if not timeline:
+        return []
+    now = {tl['sig'] for tl in make_tiles(pdir, timeline)} | {opening_sig(timeline)}
+    return [f for f in points if any(s not in now for s in f['sigs'])]
+
+
 def second_look(pdir, quiet=False):
     """A fresh critic on the pictures around each serious problem only one critic saw (it is not told what)."""
     rnd = current_round(pdir)
@@ -1526,6 +1542,13 @@ def second_look(pdir, quiet=False):
     if not pend:
         print('-> nothing waits for a second look.')
         return 0
+    moved = changed_since(pdir, pend)
+    if moved:
+        print(f"-> {', '.join(f['id'] for f in moved)}: changed since the critic saw it, so no second look: the next round (--again) sees it as it is now")
+        pend = [f for f in pend if f not in moved]
+        if not pend:
+            print(f'next: python run.py critic {Path(pdir).name} --again')
+            return 0
     d = cdir(pdir, rnd)
     timeline = load_json(Path(pdir) / 'timeline.json')
     drawn = load_json(d / 'tiles.json', {}) or {}
@@ -1566,7 +1589,8 @@ def report(pdir, doc):
                       + (f"  [{', '.join(f['ids'])}]" if f.get('ids') else ''))
     name = Path(pdir).name
     if pend:
-        print(f'next: python run.py critic {name} --second  (a fresh helper), then --check again')
+        print(f'next: python run.py critic {name} --second  (a fresh helper), then --check again'
+              '\n      (changed already since the critic saw it: no second look, --again sees it as it is now)')
     elif fix:
         print(f"next: {'under ' + format(least, 'g') + ': ' if sc else ''}fix them (plan.json, the picks, polish.json; "
               f'then broll --place and polish --build), --skip what goes against the plan or his words, then  python '
@@ -1620,11 +1644,11 @@ def main():
     g.add_argument('--second', action='store_true', help='a second look where only one critic saw a serious problem')
     g.add_argument('--again', action='store_true', help='the next round: only the pictures that changed (2.0.0: while '
                    'the score is under "min_score", at most "max_fix_rounds" rounds of fixes)')
-    g.add_argument('--stop', action='store_true', help='stop the rounds now: what is open goes to his list, with the score')
+    g.add_argument('--stop', action='store_true', help='stop the rounds now: what is open goes to his list, with the score (--why: the reason, "he said: enough, show me")')
     g.add_argument('--skip', metavar='ID', help='a fix not made: it goes to his list (with --why)')
     g.add_argument('--fixed', metavar='ID', help='put right after the last round: off his list (--why: what is different now)')
     g.add_argument('--status', action='store_true', help='what is fixed, and what goes to him')
-    ap.add_argument('--why', default='', help='with --skip: why; with --fixed: what is different now (plain words)')
+    ap.add_argument('--why', default='', help='with --skip and --stop: why; with --fixed: what is different now (plain words)')
     a = ap.parse_args()
     pdir = project_dir(a.project)
     if a.check:
@@ -1659,12 +1683,17 @@ def main():
             report(pdir, doc)
             return
         if a.stop:
-            finalize(pdir, why='you said stop')
+            finalize(pdir, why=a.why.strip() or 'stopped before the last round')
             return
         if doc.get('pending'):
-            # 28 Dec 2026: the second look shows the pictures of the round; when the edit was built again since, it would judge what is gone
-            die(f'a second look waits first: python run.py critic {pdir.name} --second\n   (the edit was built again since then? A whole new round sees it as it is now: '
-                f'python run.py critic {pdir.name}; copy its critic folder first if you want to keep the old round)')
+            # 28 Dec 2026: the second look shows the pictures of the round; when the edit was built again since, it would judge what is gone. 1 Jan 2027: what was
+            # changed since goes into the next round with the other changed pictures (before: a whole new round, or --stop)
+            moved = changed_since(pdir, doc['pending'])
+            wait = [f['id'] for f in doc['pending'] if f not in moved]
+            if wait:
+                die(f"a second look waits first ({', '.join(wait)}: its pictures are as the critic saw them): python run.py critic {pdir.name} --second"
+                    + (f"\n   ({', '.join(f['id'] for f in moved)} was changed since: --again looks at it after that)" if moved else ''))
+            print(f"-> {', '.join(f['id'] for f in moved)}: changed since the critic saw it: this round looks at the new pictures")
         _, most = rounds_cfg(pdir)
         rnd = int(doc.get('round') or 1) + 1              # (a round started but not merged is made again)
         if rnd > 1 + most:
