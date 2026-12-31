@@ -1530,7 +1530,9 @@ def changed_since(pdir, points):
     timeline = load_json(Path(pdir) / 'timeline.json') if points else None
     if not timeline:
         return []
-    now = {tl['sig'] for tl in make_tiles(pdir, timeline)} | {opening_sig(timeline)}
+    now = {opening_sig(timeline)}
+    if any(not str(s).startswith('opening-') for f in points for s in f['sigs']):
+        now |= {tl['sig'] for tl in make_tiles(pdir, timeline)}
     return [f for f in points if any(s not in now for s in f['sigs'])]
 
 

@@ -24,7 +24,7 @@ TIMES, SENTENCES = 5, 4        # so often, in so many sentences
 ITS_OWN = 0.8                  # and this share of all its times in the video lie here: else it is what the video is about
 FELT_S = 6.0                   # a shout three times in three seconds costs nobody anything
 PAUSE_S = 0.6                  # a sentence ends at its full stop or at this much silence
-LONG = 5                       # a word this long may be heard one letter off ("mohito", "mojito")
+LONG = 5                       # a word this long may be heard one letter off ("pahaad", "pahad")
 
 
 def sentences(words, times):
