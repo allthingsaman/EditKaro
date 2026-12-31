@@ -176,6 +176,8 @@ DEFAULT_SETTINGS = {
                                  # edit) so `learn` can offer rules from your changes; false: no reminders
     'learn_views': True,         # EK-035: `learn` compares who is on screen (your large face in a gaming video, which of two recordings)
                                  # and the rules you said yes to are followed; false = not compared, no such rule followed
+    'learn_viewers': True,       # SH-004: what the viewers of your own uploaded videos did (PostKaro reads it from YouTube, from about 1,000 plays on)
+                                 # is laid over your edit, and what 3 videos show is offered as a rule; false = not asked, not shown
     'graphics': True,            # 2.0.0: moving graphics (subscribe, title cards, words behind you ...) on V6; false: none
                                  # (as before 2.0.0); one video: project.json "graphics": false ("no motion graphics")
     'my_channels': [],           # 2.0.0: your channels (links, @handles): a reference clip from them is never sent to

@@ -417,6 +417,9 @@ def main():
             watchpage.awake()
             from . import funlook                            # EK-045: once a week, beside everything: what viewers of gaming videos write and hear now
             funlook.beside()
+            from . import viewers                            # SH-004: once a day: has one of your uploaded videos enough viewers now?
+            for ln in viewers.news():
+                print(ln)
         return 0
     if not a.project:
         ap.error('which project?')

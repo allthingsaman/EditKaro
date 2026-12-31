@@ -50,6 +50,7 @@
     python run.py render <project>             save the video: clean.mp4 (+ preview.mp4), only when you ask
     python run.py final <project>              your export from Resolve -> the video you upload (0.12.0; --look)
     python run.py learn <project>              what you changed in Resolve, as rules to offer (2.0.0; --test, --add)
+    python run.py viewers <project>            what your viewers did: where they went back, where they left (SH-004; needs PostKaro)
     python run.py cleanup <project>            what a clean-up would delete and keep (--keep-edit / --all --yes)
     python run.py post <project>               the texts and the hand-off to PostKaro (0.13.0; --check, --teaser)
     python run.py keep <project> 4,12          bring back removals #4 and #12 (then cut, render, export)
@@ -95,6 +96,7 @@ COMMANDS = {
     'autopilot': 'editkaro.autopilot',  # EK-042
     'mode': 'editkaro.modes',           # EK-048
     'watch': 'editkaro.watchpage',  # EK-044
+    'viewers': 'editkaro.viewers',  # SH-004
     'pair': 'editkaro.alongside',  # EK-029
     'views': 'editkaro.twoviews',
     'transcribe': 'editkaro.transcribe',
@@ -152,7 +154,7 @@ COMMANDS = {
 }
 # commands that share one module get their own name as the first argument
 SUBCOMMAND = {'keep', 'remove'}
-NOT_TIMED = {'timing', 'gpu', 'test', 'questions', 'autopilot', 'mode', 'watch', 'together'}       # they are no step of an edit (together's have their own)
+NOT_TIMED = {'timing', 'gpu', 'test', 'questions', 'autopilot', 'mode', 'watch', 'viewers', 'together'}       # they are no step of an edit (together's have their own)
 
 
 def with_nvidia_libs(env):

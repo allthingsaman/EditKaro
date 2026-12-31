@@ -1291,7 +1291,7 @@ def _lines_free(pdir, timeline, want):
     m, name = max(1.0, float(timeline['duration']) / 60), Path(pdir).name
     rows = [r for r in shelf() if r.get('checked', True) and not (want == 'light' and r['kind'] in ('clip', 'full'))]
     count = {k: sum(r['kind'] == k for r in rows) for k in ('sound', 'music')}
-    from . import funreplay
+    from . import funreplay, viewers
     cfg = settings()
     drawn, tunes = modes.value(pdir, 'joke_designs', cfg) is not False, modes.value(pdir, 'gaming_music_looks', cfg) is not False      # EK-048
     if not tunes:
@@ -1320,6 +1320,7 @@ def _lines_free(pdir, timeline, want):
             'A film song: under 5 s, once or twice, where nothing else says it.'] if tunes else [
              'NO MUSIC AND NO EFFECTS OVER THE PICTURE in this video: no "music", no "look". Where a choice below names one, take one of the other two, or nothing.']),
          *funreplay.lines(again, things),
+         *viewers.lines(pdir),                              # SH-004: what his own viewers did, after his yes ([] otherwise)
          'WHAT KIND OF MOMENT -> three choices:']
     for r in moments():
         more = ', '.join(x for x in (f"find: {r['feeling']}" if r.get('feeling') else '', f"music: {r['music']}" if r.get('music') and tunes else '', f"look: {r['look']}" if r.get('look') and tunes else '',

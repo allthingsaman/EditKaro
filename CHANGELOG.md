@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- **What your viewers did** (SH-004, second part; PostKaro has read the numbers since its 0.21). `python run.py viewers <project>` lays YouTube's "still watching" curve over your edit and names the three moments people went back to, the three where they
+  left, how many the opening kept, and every scene.
+  - **Honest first:** under about 1,000 real plays YouTube says nothing, and neither does EditKaro ("too few to tell"). A bump that could be chance is called that. Two jokes in the same 6 or 7 seconds share a number.
+  - **By itself:** once a day EditKaro looks whether one of your videos has enough viewers now. The clear moments stand on the watch page, each with a button.
+  - **A rule only with your yes,** and only when three of your videos show the same. No viewer's name is kept, and no comment.
+  - The way back: settings `"learn_viewers": false`.
 - **Small faults, found while making the last two stream videos** (31 Dec 2026).
   - **No silent place under a joke that stands.** `polish --check` names every freeze, black card and written joke that is silent for 1.2 seconds or more, each on a line of its own, with up to three sounds of the same feeling that last as
     long. `autopilot --check` says how many are left, and a saved video is listened to once at the end. The silence is the joke? `"silence": true`.

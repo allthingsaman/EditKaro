@@ -357,7 +357,8 @@ def offers(path=None, limit=MAX_OFFERS, con=None):
         allowed = released(con)
         rows = _rows(con, 'SELECT * FROM findings' + ('' if allowed else ' WHERE test = 0') + ' ORDER BY made, id')
         known = _rows(con, 'SELECT * FROM rules')
-        got = [o for o in patterns(rows) if not _covered(o, known)]
+        from . import viewers
+        got = [o for o in patterns(rows) + viewers.offers(con) if not _covered(o, known)]      # SH-004: what his own viewers did
         got.sort(key=lambda o: ({'always': 0, 'pattern': 1, 'person': 2}[o['type']], -len(o['videos']), -o['count'], o['kind']))
         got = review_offers(con, path) + got
         return got
@@ -414,7 +415,7 @@ def accept(ref, words=None, section=None, path=None):
     text = (words or o['text']).strip()
     origin = (f"{', '.join(o['videos'][:3])}; {o['count']} time{'s' if o['count'] != 1 else ''}"
               if o['type'] != 'always' else f'you said: {o["said"]}')
-    num = studio.add_rule(text, section or _stage_section(o['kind']), f'from patterns: {origin}',
+    num = studio.add_rule(text, section or o.get('section') or _stage_section(o['kind']), f'from patterns: {origin}',
                           path=path or studio.RULES)
     with library.connect(write=True) as con:
         _upsert(con, num, o['kind'], o['reach'], o['stage'], o['evidence'], said=o['said'], key=o['key'], detail=o.get('detail'),

@@ -246,14 +246,14 @@ def draft_of(pdir):
 
 def facts(pdir):
     """Everything the page says about one video."""
-    from . import autopilot
+    from . import autopilot, viewers
     from .timeline import rate
     pdir = Path(pdir)
     p, doc, t = load_json(pdir / 'project.json', {}) or {}, load_json(path_of(pdir), {}) or {}, load_json(pdir / 'timeline.json', {}) or {}
     w, h = int(t.get('width') or 1920), int(t.get('height') or 1080)
     return {'project': pdir.name, 'title': p.get('video_name') or p.get('title') or pdir.name, 'seconds': duration(pdir), 'film': film(pdir), 'look': places(pdir),
             'done': done_rows(pdir), 'decided': autopilot.rows(pdir), 'unsure': autopilot.unsure(pdir), 'beats': beats(pdir), 'tall': h > w, 'shape': f'{w}/{h}',
-            'fps': float(rate(t['fps'])) if t.get('fps') else 30.0, 'poster': (pdir / 'watch' / 'poster.jpg').exists(), 'good': doc.get('good'), 'draft': draft_of(pdir), 'kin': kin(pdir),
+            'fps': float(rate(t['fps'])) if t.get('fps') else 30.0, 'poster': (pdir / 'watch' / 'poster.jpg').exists(), 'good': doc.get('good'), 'draft': draft_of(pdir), 'kin': kin(pdir), 'viewers': viewers.page(pdir),
             'waits': [r for r in doc.get('feedback') or [] if not r.get('good') and not r.get('handled')]}
 
 
@@ -316,15 +316,20 @@ def section(f):
     q, name, title = quote(f['project']), e(f['project']), e(f['title'])
     said = short(f['seconds']) if f['seconds'] else ''
 
-    def row(r):
+    def row(r, change=True):
         t, words = short(r['t']), r.get('say') or r.get('what')
         return (f'<li><button type="button" class="t" data-t="{r["t"]:.2f}">{t}</button><span>{e(words)}</span>'
-                f'<button type="button" class="edit" data-add="{e(t + " " + words + ": ")}">Change</button></li>')
+                + (f'<button type="button" class="edit" data-add="{e(t + " " + words + ": ")}">Change</button>' if change else '') + '</li>')
 
     def mark(r, kind):
         return (f'<button type="button" tabindex="-1" aria-hidden="true" class="{kind}" data-t="{r["t"]:.2f}" data-say="{e(short(r["t"]) + "  " + (r.get("say") or r.get("what")))}" '
                 f'style="left:{100 * min(1.0, r["t"] / (f["seconds"] or 1)):.3f}%"></button>')
-    side = ('<h3>Done from your feedback</h3><ul class="his">' + ''.join(map(row, f['done'])) + '</ul>') if f['done'] else ''
+    side = ''
+    if v := f['viewers']:                                    # SH-004: what the people who watched it did
+        side = f'<h3>What your viewers did</h3><p>{e(v["head"])}</p>' + ''.join(f'<p>{said_}</p><ul>' + ''.join(row(r, change=False) for r in v[key]) + '</ul>'
+                                                                               for said_, key in (('They went back to:', 'good'), ('They left here:', 'weak')) if v[key])
+        side += '<p>No single moment stands out.</p>' if v['read'] and not v['good'] + v['weak'] else ''
+    side += ('<h3>Done from your feedback</h3><ul class="his">' + ''.join(map(row, f['done'])) + '</ul>') if f['done'] else ''
     side += ('<h3>Look at this before you upload</h3><ul>' + ''.join(map(row, f['look'])) + '</ul>') if f['look'] else '<p>Nothing special to look at before you upload.</p>'
     decided = ''.join(f'<li><b>{e(stopped(r["what"]))}</b>' + (f' {e(stopped(r["why"][:1].upper() + r["why"][1:]))}' if r.get('why') else '')
                       + f' <button type="button" class="edit" data-add="{e(r.get("change") or "About " + chr(34) + r["what"] + chr(34) + ": ")}">Change this</button></li>' for r in f['decided'])
@@ -375,7 +380,8 @@ def page(pdirs, key=''):
 
 def state(pdirs):
     """Changes when a video, what was done, or the list changes (not when he types)."""
-    parts = [(p.name, stamp(p), len(done_rows(p))) for p in map(Path, pdirs)]
+    from . import viewers
+    parts = [(p.name, stamp(p), len(done_rows(p)), *([v['taken']] if (v := viewers.page(p)) else [])) for p in map(Path, pdirs)]
     return hashlib.sha1(json.dumps(parts).encode()).hexdigest()[:12]
 
 

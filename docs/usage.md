@@ -32,6 +32,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "open it in Resolve" | Resolve starts with the edit in the button (Workspace > Scripts > EditKaro) |
 | "done" / "exported" | your export is found and the video to upload made (`final`), then Claude asks about the clean-up |
 | "learn from my edit" | 2.0.0: after Workspace > Scripts > EditKaro save my edit in Resolve: what you changed (the cut, zooms, clips, sounds, what you added) compared with EditKaro's edit; changes you made again and again are offered as rules, one by one, and only your yes adds them to `rules.md` (`learn`). EK-035: also who is on screen: your large face in a gaming video, which of two recordings is seen, your small picture's corner |
+| "what did my viewers do?" / "how is the GTA video doing?" | SH-004: where people went back in your uploaded video and where they left, laid over your edit (`viewers`; needs PostKaro and about 1,000 plays) |
 | "post it" / "write the posting texts" | the YouTube and Facebook texts with chapters, the Instagram teaser (made with ClipKaro), and PostKaro's "Post it" link (`post`) |
 | "no teaser" | only YouTube and Facebook |
 | "clean up, keep the edit" / "delete the whole project" / "what would a clean-up delete?" | the clean-up (shown with sizes first; deleted only after your yes) |
@@ -347,6 +348,31 @@ What you type is kept as you type it. After the change the page offers you the n
 **After a restart of the computer** the link sleeps until Claude is open in this folder. The page is also a file that always opens: double-click `output/watch.html`.
 It is a page on your own computer: nothing is uploaded, and no other website can read it or send to it.
 Settings: `"watch_page": false` = only the message, as before; `"claude_app"` = where the button opens Claude.
+
+### viewers: what the people who watched did (SH-004)
+```
+python run.py viewers                        your long videos on YouTube: which have enough viewers already
+python run.py viewers <project>              one video: its opening, the three best and the three weakest moments, scene by scene
+python run.py viewers <project> --comments   also the comments that name a time ("4:12"), without names
+python run.py viewers <project> --post 81    this video is number 81 of the list (when EditKaro can't tell by itself)
+```
+PostKaro asks YouTube 3, 7 and 28 days after the upload how many people are still watching at each point of the video. EditKaro knows what stands at every second of your edit. Together they say:
+- **They went back to:** a joke, a meme, a scene that more people watched than the seconds around it.
+- **They left here:** more people stopped here than usual, or they skipped it.
+- **The opening:** how many are left after it, against other videos of the same length on YouTube.
+- **Scene by scene:** how many of 100 were there at its beginning and at its end.
+
+It is written honestly:
+- **"Too few to tell."** YouTube shows this only from about 1,000 real plays on. Before that you see the plays and nothing is learned.
+- **"Could be chance."** A small bump that the usual ups and downs of this video also make.
+- **Two jokes in the same 6 or 7 seconds share a number.** YouTube's points are that wide, so the scene gets it, not one of the jokes.
+- **Another cut, no answer.** Only when the uploaded video is as long as the finished one here do its seconds fit your edit.
+
+You don't have to ask. Once a day, when you start, Claude looks whether one of your videos has enough viewers now, and tells you in one line. It then stands on the watch page, with a button for each moment that is clear.
+
+**What is learned:** when three of your videos show the same (people go back to frozen pictures, they leave where nothing is added), it is offered as one sentence in `learn --rules`. Only your yes makes it a rule. What you say for a video is always
+stronger. Who watched or wrote is never kept, and no comment's words either.
+Only videos posted with PostKaro on this computer are in the list. Off: settings `"learn_viewers": false`.
 
 ### stream: a whole live stream becomes a video (EK-030)
 ```
@@ -1929,6 +1955,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `fun_fresh_days` | `7` | EK-041: ... when the last look is this many days old |
 | `auto_views` | `true` | EK-029: two recordings at once: EditKaro chooses which of the two is seen when. `false`: both are lined up and cut together, your camera is shown, the other one waits on its track in Resolve, switched off |
 | `learn_views` | `true` | EK-035: `learn` also compares who is on screen (your large face in a gaming video; which of two recordings is seen, and where your small picture sits), and the rules about it you said yes to are followed. `false`: not compared, and no such rule is followed |
+| `learn_viewers` | `true` | SH-004: once a day EditKaro asks PostKaro whether one of your uploaded videos has enough viewers, and lays what they did over your edit (`viewers`). `false`: PostKaro is not asked, nothing is shown, no such rule is offered or followed |
 | `cold_open_break` | `"tv"` | 1.1.1: what plays between a cold open and the video's real start: `"tv"` (1 s of colour bars with a beep, made by EditKaro), the path of a video of yours with its sound (best in `settings.local.json`), or `false` (a straight cut) |
 | `level_voice` | `true` | 1.1.0: where a removed take meets the next one and the voice jumps 6 dB or more, the clip further from your usual level is evened out (3-10 dB; in Resolve each clip's volume); `false`: as recorded |
 | `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); 1.2.0: the search then looks for fan edits and scene packs of the character itself; `false`: never (as before) |

@@ -968,6 +968,12 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [ ] 👀 **Send one real note** while Claude waits: does it start by itself, and does the new video come back with your point in green?
 - [ ] 👀 **Send one with no Claude waiting:** does Claude open where you use it (VS Code), with your words in the box? If it opens in the wrong place: settings `"claude_app"`.
 
+## What your viewers did (SH-004)
+- [x] ✅ **Your nine long videos on YouTube** are in the list. The eight stream videos are matched to their projects by their length alone (within 0.02 s), and each says "too few to tell" (31 Dec 2026: 0 to 62 plays).
+- [x] ✅ **Made-up viewers, counted one by one** (1,200, 5,000 and 30,000 of them, 40 videos each): where nothing happens, less than one false alarm in five videos.
+- [ ] 👀 **The first video with 1,000 plays:** does what stands under "They went back to" and "They left here" make sense to you when you click the times?
+- [ ] 👀 **Three such videos:** is the first rule it offers one you would say yes to?
+
 ## A video made to entertain (EK-041)
 - [x] ✅ **The rules,** on made-up videos: a joke without a sound is refused, two things at once too, music ends with its moment, a comment nobody wrote is refused, a walkthrough is edited as before.
 - [x] ✅ **The looks and the music** on a copy of one of your stream videos: your colours stay, the music lies 11 to 15 dB under your voice on average and comes up in your pauses.

@@ -429,6 +429,8 @@ The owner finishes and exports in Resolve, maybe days later. EditKaro can't see 
   (CLAUDE.md): `python3 run.py final --look` (a second or two; prints nothing when no export waits;
   `final <project> --look` for one project). It says per project: an export is ready, is still being written, or
   was found outside the final folder (then ask him if it is his export, and use `--file "<path>"`).
+  Once a day it may also say "new numbers from its viewers" (SH-004): tell him in one line, with the clearest moment, and offer to show it (`viewers <project>`). "What did my viewers do?": the same command; with
+  `--comments` read the comments that name a time and tell him in one or two sentences what they mean, without names. A rule comes only from `learn --rules`, with his yes.
   It also says when he wrote feedback on the watch page and nobody has worked on it yet (EK-044; section 0b, 7: ask him in one line whether to start), and makes the page's link work again after a restart.
 - **An export is ready:** ask in one line: "I see your export (4:44, 13 GB). Shall I make the video to upload and then
   clean up?" On yes: `python3 run.py final <project>` (a heavy job on a big export: background, alone). It makes
