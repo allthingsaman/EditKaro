@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import fmt_ts, load_json, norm_token, rebuild_all, save_json, settings, sound_key
+from .common import fmt_ts, has_devanagari, load_json, norm_token, rebuild_all, save_json, settings, sound_key
 
 SR = 16000
 AROUND_S = 2.0           # the sound heard again around each join (whisper often misses the first second of a clip)
@@ -34,6 +34,7 @@ GAP_S = 1.0              # silence between two joins' pieces in the one file the
 ADJACENT_S = 0.35        # the words judged: the last one before the cut and the first after it (this close) ...
 COVER_SHARE = 0.3        # ... "heard" when words heard cover at least 30 % of it (in time) ...
 STRAY_S = 0.2            # ... and a sound heard this close to the cut that covers no kept word is a leftover
+NOISE_LETTERS = 4        # a syllable of a game's noise ("जाज") has at most this many letters
 EDGE_S = 0.6             # words at the edges of a piece are not judged (cut by the window, or missed by whisper)
 LEVEL_WIN = (0.05, 1.5)  # the level check: the voice 0.05-1.5 s before and after each join ...
 LEVEL_JUMP_DB = 6.0      # ... a jump this big (median of the voiced 50 ms frames) is listed ...
@@ -192,6 +193,15 @@ def judge_join(t, exp, got):
     return missing, stray
 
 
+def noise(got, words):
+    """{number} of the words the speech model wrote for the game's noise, in a gaming video (31 Dec 2026): the same short syllable again and again
+    ("जाज, जाज, जाज"), written as nothing in the whole transcript is. words: the transcript's. A real "haan, haan" stays: he says it elsewhere too. In
+    Hindi letters where the transcript has our own twice is enough (what is no word is not turned into them), else three times."""
+    keys, said = [norm_token(h['w']) for _, _, h in got], {norm_token(w['w']) for w in words}
+    hindi = 20 * sum(has_devanagari(w['w']) for w in words) > len(words)
+    return {k for k, x in enumerate(keys) if x and len(x) <= NOISE_LETTERS and x not in said and keys.count(x) >= (2 if has_devanagari(x) and not hindi else 3)}
+
+
 def join_key(pdir, timeline, t):
     """EK-016: what a join sounds like, as a code: the stretches of the recordings around it, their place and their volume,
     and the speech model. The same code = the same sound, wherever the join is in the edit now."""
@@ -218,29 +228,51 @@ def heard_before(pdir):
 def hear_joins(pdir, timeline, audio, words, transcribe_fn=None):
     """[{'t', 'expected', 'heard', 'missing', 'stray'}] for the joins where the timing of the words heard doesn't
     match the cut, and the number of joins. EK-016: a join that sounds as it did last time isn't heard again."""
-    from .captions import kept_words
     joins = joins_to_hear(timeline)
     if not joins:
         return [], 0, []
-    kept = kept_words(timeline, words)
     keys, known = [join_key(pdir, timeline, t) for t in joins], heard_before(pdir)
     new = [(t, k) for t, k in zip(joins, keys) if k not in known]
     if len(new) < len(joins):
         print(f'   {len(joins) - len(new)} of them sound as they did last time' +
               (f': only the other {len(new)}' if new else ': nothing to hear again'), flush=True)
     known.update(_hear(pdir, new, audio, transcribe_fn) if new else {})
+    found, raw = judged(timeline, words, joins, keys, known)
+    return found, len(joins), raw
+
+
+def judged(timeline, words, joins, keys, known):
+    """(the joins where the words heard don't match the edit's, what was heard at each): the joins of this edit whose sound is known."""
+    from .captions import kept_words
+    kept, game = kept_words(timeline, words), bool(timeline.get('gaming'))
     found, raw = [], []
     for t, key in zip(joins, keys):
+        if key not in known:
+            continue
         a, b = max(0.0, t - AROUND_S), t + AROUND_S
         exp = [(x0, x1, w) for x0, x1, w in kept if x0 >= a + EDGE_S and x1 <= b - EDGE_S]
         got = [(t + x0, t + x1, {'w': w}) for x0, x1, w in known[key]]
         raw.append({'t': round(t, 2), 'key': key, 'rel': known[key],
                     'heard': [[round(x0, 2), round(x1, 2), h['w']] for x0, x1, h in got]})
         missing, stray = judge_join(t, exp, got)
+        if stray and game and (bad := noise(got, words)):
+            stray = judge_join(t, exp, [h for k, h in enumerate(got) if k not in bad])[1]
         if missing or stray:
             found.append({'t': round(t, 2), 'expected': ' '.join(w['w'] for _, _, w in exp),
                           'heard': ' '.join(h['w'] for _, _, h in got), 'missing': missing, 'stray': stray})
-    return found, len(joins), raw
+    return found, raw
+
+
+def flagged_now(pdir, timeline, res, words=None):
+    """(the joins to listen to in the edit as it is now, how many of its joins were never heard). What was heard belongs to a join's sound, not to a second:
+    after another cut a join is somewhere else, or gone, and the list of the older edit named places where nothing is (31 Dec 2026)."""
+    known = {r['key']: r['rel'] for r in (res or {}).get('heard') or [] if r.get('key') and 'rel' in r}
+    if not known:                                           # (heard before EK-016)
+        return (res or {}).get('flagged') or [], 0
+    words = words if words is not None else load_json(Path(pdir) / 'transcript' / 'words.json') or []
+    joins = joins_to_hear(timeline)
+    keys = [join_key(pdir, timeline, t) for t in joins]
+    return judged(timeline, words, joins, keys, known)[0], sum(k not in known for k in keys)
 
 
 def _hear(pdir, joins, audio, transcribe_fn=None):
@@ -397,14 +429,18 @@ def lines(pdir):
     if abs(res.get('clean_mtime', 0) - f.stat().st_mtime) > 1e-3:
         return [], [f'the edit changed since the joins were heard: python run.py qa {Path(pdir).name} --listen'], []
     fail, look, ok = [], [], []
-    for f in res['flagged'][:MAX_LISTED]:
+    timeline = load_json(Path(pdir) / 'timeline.json')
+    flagged, new = flagged_now(pdir, timeline, res) if timeline else (res['flagged'], 0)
+    if new:
+        look.append(f'{new} join(s) are new since the joins were heard: python run.py qa {Path(pdir).name} --listen (only those are heard)')
+    for f in flagged[:MAX_LISTED]:
         what = ([f"\"{' '.join(f['missing'])}\" not heard (cut off?)"] if f['missing'] else []) + \
                ([f"\"{' '.join(f['stray'])}\" heard, not in the transcript (a word it missed, cut short?)"]
                 if f['stray'] else [])
         look.append(f"listen to the join at {fmt_ts(f['t'])}: {'; '.join(what)}; heard again: \"{f['heard'][:70]}\"")
-    if len(res['flagged']) > MAX_LISTED:
-        look.append(f"... and {len(res['flagged']) - MAX_LISTED} more joins (qa-listen.json)")
-    if not res['flagged']:
+    if len(flagged) > MAX_LISTED:
+        look.append(f"... and {len(flagged) - MAX_LISTED} more joins (qa-listen.json)")
+    if not flagged and not new:
         ok.append(f"all {res['joins']} joins heard again: every word there, nothing stray")
     off = [s for s in res['sync'] if (s['sound_ms'] is not None and abs(s['sound_ms']) > 45) or (s['frames'] not in (None, 0))]
     for s in off:

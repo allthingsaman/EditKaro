@@ -9,9 +9,10 @@ Three sources, one list:
   the editor                 polish.json "look_first": [{"anchor": {"line": "L12", "say": "..."}, "why": "..."}]
 It is shown at the top of the storyboard, in storyboard.txt, and after `final`. It never stops anything.
 """
+import re
 from pathlib import Path
 
-from .common import fmt_ts, load_json
+from .common import fmt_ts, load_json, norm_token
 
 MARKS = {'child': 'a child is in this clip',
          'sign': "another site's or channel's name lies over this clip",
@@ -19,6 +20,8 @@ MARKS = {'child': 'a child is in this clip',
          'religion': 'a religious person, sign or word is in this clip',
          'double': 'a double meaning in this clip'}
 NEAR_S = 3.0                   # a marked second that was cut out: the kept one this near is told instead
+HEARING = re.compile(r'\b(mis-?heard|heard|hear|written|spelled|spelt|caption|transcript)\b', re.I)      # a mark about how a word was written down, not about what it says
+HEARD_NEAR_S = 20.0            # ... and the corrected word is this near
 SAME_S = 2.0                   # the same reason twice within ...: one line
 
 
@@ -61,15 +64,24 @@ def kept_near(timeline, t, a, b):
     return None
 
 
-def of_scenes(project, timeline):
-    """The stream reader's marks, where they are still in the video."""
+def answered(t, why, words):
+    """Was a mark about a word that was heard wrong, and the word is corrected by now? why must speak of the hearing and name the word as it was; a
+    joke about a religion stays a joke about a religion, whatever word in it was corrected."""
+    if not HEARING.search(why):
+        return False
+    said = {norm_token(x).strip("'") for x in why.split()}
+    return any(w.get('was') and abs(w['s'] - t) <= HEARD_NEAR_S and {norm_token(x) for x in str(w['was']).split()} - {''} <= said and norm_token(w['was']) != norm_token(w['w']) for w in words)
+
+
+def of_scenes(project, timeline, words=()):
+    """The stream reader's marks, where they are still in the video (words: the transcript, a mark about a misheard word goes with its correction)."""
     out = []
     for r in ((project or {}).get('stream') or {}).get('scenes') or []:
         a, b = r.get('range') or (None, None)
         if a is None or b is None:
             continue
         for t, why in r.get('check') or []:
-            if t is not None and (c := kept_near(timeline, float(t), a, b)) is not None:
+            if t is not None and not answered(float(t), str(why), words) and (c := kept_near(timeline, float(t), a, b)) is not None:
                 out.append({'t': round(c, 3), 'what': r.get('what') or '', 'why': str(why)})
     return out
 
@@ -86,7 +98,7 @@ def begins(timeline, r):
 
 def rows(pdir, timeline):
     """[{'t' (clean second), 'at' (the second in the finished video), 'what', 'why'}] in time order."""
-    got = sorted(of_scenes(load_json(Path(pdir) / 'project.json', {}), timeline) + list(timeline.get('look_first') or []), key=lambda r: r['t'])
+    got = sorted(of_scenes(load_json(Path(pdir) / 'project.json', {}), timeline, load_json(Path(pdir) / 'transcript' / 'words.json') or []) + list(timeline.get('look_first') or []), key=lambda r: r['t'])
     out = []
     for r in got:
         if not any(x['why'].lower() == r['why'].lower() and r['t'] - x['t'] <= SAME_S for x in out):

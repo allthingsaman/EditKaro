@@ -267,8 +267,11 @@ def shown(j, now=None, sound=''):
         opts, pick = data['options'], int(data.get('pick') or 0)
         more = ' / '.join(map(str, opts)) + (f' -> he takes: {opts[pick]}' if 0 <= pick < len(opts) else '')
     elif isinstance(data.get('messages'), list):
-        more = ' / '.join(': '.join(t for t in (str(m.get('name') or ''), str(m.get('text') or '')) if t and norm(t) not in norm(j['text'])) for m in data['messages'] if isinstance(m, dict))
-        more = f'from {more}' if more and ':' not in more else more
+        rows = [(str(m.get('name') or ''), str(m.get('text') or '')) for m in data['messages'] if isinstance(m, dict)]
+        if len(rows) == 1 and norm(rows[0][1]) == norm(j['text']):      # (one message, and it is the joke: who wrote it)
+            more = f'from {rows[0][0]}' if rows[0][0] else ''
+        else:                                               # (all of them whole: one that only stood in the joke's own words came out as a name without a message)
+            more = ' / '.join(': '.join(x for x in r if x) for r in rows)
     else:
         said = f" {norm(j['text'])} "                       # (whole words: "0" is not said by "10")
         more = ' · '.join(f'{k}: {t}' for k, v in data.items() if k not in QUIET and k not in ('pick', 'hot') and (t := flat(v)) and (k == 'name' or f' {norm(t)} ' not in said))

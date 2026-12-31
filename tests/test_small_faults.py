@@ -13,7 +13,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import autopilot, fixword, fun, funjokes, funlib, funquiet, gameviews, jokes, transcribe  # noqa: E402
+from editkaro import autopilot, finalcheck, fixword, fun, funjokes, funlib, funquiet, gameviews, jokes, lookfirst, polish, stream, transcribe  # noqa: E402
 from editkaro.common import load_json, save_json  # noqa: E402
 from tests import test_fun  # noqa: E402
 
@@ -298,6 +298,79 @@ class Speed(unittest.TestCase):
             with self.assertRaises(SystemExit) as end:
                 funjokes.ask(self.dir)
         self.assertIn('is not on the shelf', ' '.join(map(str, [end.exception.code, *(c.args[0] for c in said.call_args_list if c.args)])))
+
+
+class TheWords(unittest.TestCase):
+    """A scene's last word, a line that is only shorter, a mark that is answered."""
+    WORDS = [{'w': w, 's': s, 'e': e} for w, s, e in (('phir', 10.0, 10.4), ('usne', 10.5, 10.9), ('setu', 11.0, 11.4), ('banaya.', 11.5, 12.0), ('Aur', 12.3, 12.5), ('phir', 12.6, 15.0), ('chala.', 15.1, 18.0))]
+    LINES = [{'n': 1, 'i0': 0, 'i1': 3, 's': 10.0, 'e': 12.0}, {'n': 2, 'i0': 4, 'i1': 6, 's': 12.3, 'e': 18.0}]
+
+    def end(self, b, lines=None, **k):
+        return round(stream.said_whole(b, self.WORDS, self.LINES if lines is None else lines, **k), 2)
+
+    def test_a_scene_ends_when_his_sentence_is_over(self):
+        self.assertEqual(self.end(11.9), 12.2)               # (0.1 s inside the last word: to its end, and up to the next word)
+        self.assertEqual(self.end(11.0, self.LINES[:1]), 12.2)
+        self.assertEqual(stream.said_whole(17.9, self.WORDS, self.LINES), 18.5)       # (nobody speaks after it: half a second)
+        self.assertEqual(self.end(9.0), 9.0)                 # (nothing is said there)
+        self.assertEqual(self.end(12.7), 12.6)               # (5 s to the end of the sentence: it stays cut there, off the word)
+        self.assertEqual(self.end(17.9, most=18.1), 18.1)    # (never into the next scene)
+
+    def test_only_an_end_the_choice_wrote_itself(self):
+        src = [{'offset': 0.0, 'duration': 100.0}]
+        row = {'a': 5.0, 'b': 11.9, 'hard': [False, True]}
+        self.assertEqual(round(stream.stretches([row], self.WORDS, src, self.LINES)[0][2], 2), 12.2)
+        self.assertEqual(stream.stretches([row], self.WORDS, src)[0][2], 12.0)        # (without the lines: at least the word)
+
+    def test_a_line_that_is_only_shorter_is_in_the_cut(self):
+        with tempfile.TemporaryDirectory() as d:
+            save_json(Path(d) / 'transcript' / 'words.json', [{'w': 'Suno.', 's': 5.0, 'e': 5.6}, {'w': 'Gaya.', 's': 20.0, 'e': 20.5}])
+            save_json(Path(d) / 'transcript' / 'sentences.json', [{'n': 1, 'i0': 0, 'i1': 0, 's': 5.0, 'e': 5.6}, {'n': 2, 'i0': 1, 'i1': 1, 's': 20.0, 'e': 20.5}])
+            tl = {'fps': '25/1', 'duration': 5.0, 'tracks': {'V1': [{'rec_in': 0.0, 'rec_out': 5.0, 'rec_range': [5.1, 10.1]}]}}
+            with mock.patch('editkaro.broll.clean_at', lambda t, x: x - 5.1 if 5.1 <= x <= 10.1 else None):
+                self.assertEqual(polish.shortened_lines(Path(d), tl), {1})
+
+    def test_a_mark_about_a_misheard_word_goes_with_its_correction(self):
+        why = "the word written as 'chatayo' is most likely Jatayu, misheard"
+        fixed = [{'w': 'Jatayu', 'was': 'Chatayo', 's': 101.0, 'e': 101.5, 'fixed': True}]
+        self.assertTrue(lookfirst.answered(100.0, why, fixed))
+        self.assertFalse(lookfirst.answered(100.0, why, [{'w': 'Chatayo', 's': 101.0, 'e': 101.5}]))      # (nobody corrected it yet)
+        self.assertFalse(lookfirst.answered(300.0, why, fixed))                                            # (another place)
+        self.assertFalse(lookfirst.answered(100.0, 'a joke about a religion: chatayo', fixed))             # (not about the hearing: it stays)
+
+
+class Heard(unittest.TestCase):
+    """The joins heard again: only those of this edit, and no game noise."""
+    def got(self, text):
+        return [(k * 0.3, k * 0.3 + 0.2, {'w': w}) for k, w in enumerate(text.split())]
+
+    def test_a_games_noise_is_no_word(self):
+        said = [{'w': w} for w in 'haan bhai Lanka chalo ja'.split()]
+        self.assertEqual(finalcheck.noise(self.got('chalo जाज, जाज, जाज, bhai'), said), {1, 2, 3})
+        self.assertEqual(finalcheck.noise(self.got('haan haan haan haan'), said), set())         # (a real leftover: he says it elsewhere)
+        self.assertEqual(finalcheck.noise(self.got('arre arre bhai'), said), set())              # (our letters, twice: it may be a word)
+        self.assertEqual(finalcheck.noise(self.got('जाज, जाज,'), [{'w': 'हाँ'}, {'w': 'भाई'}]), set())      # (a transcript in Hindi letters)
+        self.assertEqual(finalcheck.noise(self.got('raavanraj raavanraj raavanraj'), said), set())
+
+    def test_the_joins_of_an_older_cut_are_left_out(self):
+        words = [{'w': 'Lanka', 's': 1.0, 'e': 1.8}, {'w': 'chalo', 's': 2.2, 'e': 2.9}]
+        res = {'joins': 2, 'flagged': [{'t': 2.0, 'missing': [], 'stray': ['kya']}, {'t': 9.0, 'missing': ['x'], 'stray': []}],
+               'heard': [{'t': 2.0, 'key': 'k2', 'rel': [[-0.1, 0.1, 'kya']]}, {'t': 9.0, 'key': 'gone', 'rel': []}]}
+        tl = {'tracks': {'V1': [{'rec_in': 0.0}, {'rec_in': 5.0}, {'rec_in': 30.0}]}}
+        with mock.patch.object(finalcheck, 'join_key', lambda p, t, at: {5.0: 'k2', 30.0: 'new'}[at]), mock.patch('editkaro.captions.kept_words', lambda t, w: [(4.0, 4.8, w[0]), (5.2, 5.9, w[1])]):
+            flagged, new = finalcheck.flagged_now(Path('x'), tl, res, words)
+            self.assertEqual(([(f['t'], f['stray']) for f in flagged], new), ([(5.0, ['kya'])], 1))       # (it is at 5 s now; the other one is gone, one was never heard)
+            res['heard'][0]['rel'] = [[-1.0, -0.2, 'Lanka'], [-0.18, -0.08, 'जाज,'], [-0.05, 0.1, 'जाज,'], [0.2, 0.9, 'chalo']]
+            self.assertEqual(len(finalcheck.flagged_now(Path('x'), tl, res, words)[0]), 1)
+            self.assertEqual(finalcheck.flagged_now(Path('x'), {**tl, 'gaming': {'webcam': None}}, res, words)[0], [])
+        self.assertEqual(finalcheck.flagged_now(Path('x'), tl, {'flagged': res['flagged']}), (res['flagged'], 0))      # (heard before joins had a code)
+
+    def test_every_message_of_a_phone_has_its_words(self):
+        joke = {'kind': 'freeze', 'design': 'phone', 'text': 'Main sun raha hoon'}
+        both = {**joke, 'data': {'messages': [{'name': 'Vibhishan', 'text': 'Bolte raho'}, {'name': 'Vibhishan', 'text': 'Main sun raha hoon'}]}}
+        self.assertIn('(Vibhishan: Bolte raho / Vibhishan: Main sun raha hoon)', funjokes.shown(both))
+        self.assertIn('(from Vibhishan)', funjokes.shown({**joke, 'data': {'messages': [{'name': 'Vibhishan', 'text': 'Main sun raha hoon.'}]}}))
+        self.assertIn('(Vibhishan: sun)', funjokes.shown({**joke, 'data': {'messages': [{'name': 'Vibhishan', 'text': 'sun'}]}}))
 
 
 if __name__ == '__main__':

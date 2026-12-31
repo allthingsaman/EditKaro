@@ -510,7 +510,7 @@ def merge_parts(pdir):
 
 def check(pdir, quiet=False):
     """-> (reader.json, problems); prints the problems, or a short summary for the main Claude."""
-    from .polish import _lines
+    from .polish import _lines, shortened_lines
     from .storyboard import check_opening
     doc = merge_parts(pdir)
     if not doc:
@@ -518,12 +518,13 @@ def check(pdir, quiet=False):
     timeline = load_json(pdir / 'timeline.json')
     words, rows = _lines(pdir, timeline)
     info = {ln['n']: (ws[0], ws[-1], a, b) for ln, ws, a, b in rows}
-    problems = []
+    problems, short = [], shortened_lines(pdir, timeline)
 
     def line_ok(x, what):
         n = _num(x)
         if n not in info:
-            problems.append(f'{what}: line {x} is not in the clean cut')
+            if n not in short:                              # (it is there, only shorter: nothing to mend)
+                problems.append(f'{what}: line {x} is not in the clean cut')
             return False
         return True
     video = doc.get('video')
@@ -557,7 +558,7 @@ def check(pdir, quiet=False):
             problems.append(f"unsure {u.get('line')}: the question is missing")
     if doc.get('topics'):
         from .arrange import check_topics, with_story
-        problems += check_topics(with_story(doc['topics'], doc.get('story')), set(info))
+        problems += check_topics(with_story(doc['topics'], doc.get('story')), set(info) | short)
     if not quiet:
         for p in problems:
             print(f'PROBLEM {p}')

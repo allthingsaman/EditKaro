@@ -50,6 +50,7 @@ COLS, ROWS, CW, CH, BAR = 5, 6, 320, 180, 18
 KINDS = {'funny': 'funny', 'fail': 'it goes wrong', 'win': 'a win', 'tense': 'tension', 'story': 'a step of the story',
          'talk': 'talk with the viewers', 'nothing': 'nothing'}
 AIR_S = 3.0                   # this much stays around a scene (never into a word of the next one)
+END_WAIT_S, AFTER_END_S = 1.5, 0.5      # an end the choice wrote itself waits this long for his sentence, and this much stays after it
 SNAP_S = 10.0                 # a scene's edge inside a sentence is moved to the sentence's own edge, at most this far
 LEAST_S = 6.0                 # a scene shorter than this is no scene
 JOIN_S = 2.0                  # two scenes this near are one stretch of the file: no cut for a breath
@@ -966,7 +967,22 @@ def around(a, b, words, hard=(False, False)):
     return a if hard[0] else max(0.0, a - AIR_S, min(a, before + 0.1)), b if hard[1] else min(b + AIR_S, max(b, after - 0.1))
 
 
-def stretches(rows, words, sources):
+def said_whole(b, words, lines, most=1e12):
+    """A hard end is written as a second of a clock, and it fell 0.1 s inside his last word (31 Dec 2026): a sentence that is over within END_WAIT_S is heard to its
+    end; one that goes on longer ends there, but never inside a word. Where he has just finished, half a second stays, never into the next word."""
+    ln = next((x for x in lines if x['s'] < b < x['e']), None)
+    if ln and ln['e'] - b <= END_WAIT_S:
+        b = ln['e']
+    elif w := next((w for w in words if w['s'] < b < w['e']), None):
+        b = w['e'] if w['e'] - b <= b - w['s'] else w['s']
+    over = next((x['e'] for x in lines if b - AFTER_END_S < x['e'] <= b + 0.01), None)
+    if over is not None:
+        after = min((w['s'] for w in words if w['s'] >= over - 0.01), default=1e12)
+        b = max(b, min(over + AFTER_END_S, after - 0.1))
+    return min(b, most)
+
+
+def stretches(rows, words, sources, lines=()):
     """[(source, file from, file to, [rows])]: the parts of the video's project, neighbours joined, never over the end of a file."""
     out = []
     for k, r in enumerate(rows):
@@ -974,6 +990,8 @@ def stretches(rows, words, sources):
         hard, then = r.get('hard') or (False, False), rows[k + 1] if k + 1 < len(rows) else {}
         ends = k > 0 and (rows[k - 1].get('hard') or (False, False))[1]
         a, b = around(r['a'], r['b'], words, (hard[0] or ends, hard[1] or (then.get('hard') or (False, False))[0]))
+        if hard[1]:
+            b = max(a + 0.1, said_whole(b, words, lines, max(b, then.get('a', 1e12))))
         src = next((s for s in reversed(sources) if (r['a'] + r['b']) / 2 >= s['offset'] - 1e-6), sources[0])
         a, b = max(a, src['offset']), min(b, src['offset'] + src['duration'])
         near = 0.0 if hard[0] or ends else JOIN_S
@@ -1009,7 +1027,7 @@ def build(pdir, doc, name=None):
     dst = pdir.with_name(name)
     if dst.exists():
         die(f'{name} is there already (made from this list before): go on with it, or first python run.py stream {pdir.name}{of_video(doc.get("number", 1))} --undo')
-    parts, sources, out, t = stretches(rows, words, p['sources']), [], [], 0.0
+    parts, sources, out, t = stretches(rows, words, p['sources'], load_json(pdir / 'transcript' / 'sentences.json') or []), [], [], 0.0
     shift = []                                          # (stream from, stream to, + this = the project's seconds)
     for k, (src, a, b, _) in enumerate(parts):
         file_a = float(src.get('in') or 0.0) + a - float(src['offset'])

@@ -75,7 +75,8 @@ def check(pdir, brief=None, quiet=False):
     words, info = _info(pdir)
     problems = []
     from .shorten import lines_out                       # EK-027: he let these lines go for the length: the plan may name them
-    out = lines_out(pdir)
+    from .polish import shortened_lines
+    out = lines_out(pdir) | shortened_lines(pdir, load_json(Path(pdir) / 'timeline.json') or {})
 
     def line_ok(x, what):
         if _num(x) in out and _num(x) not in info:

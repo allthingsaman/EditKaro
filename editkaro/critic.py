@@ -830,7 +830,8 @@ def hears_cut(pdir, timeline, quiet=False):
     res = load_json(Path(pdir) / 'qa-listen.json', None) or {}
     f = Path(pdir) / ('clean.mp4' if res.get('heard_file', 'clean.mp4') == 'clean.mp4' else Path('check') / res['heard_file'])
     if res.get('flagged') and f.exists() and abs(res.get('clean_mtime', 0) - f.stat().st_mtime) <= 1e-3:
-        for j in res['flagged'][:JOINS_MAX]:
+        from .finalcheck import flagged_now
+        for j in flagged_now(pdir, timeline, res, words)[0][:JOINS_MAX]:      # (the joins of this very edit, not of the one that was heard)
             bits = ([f"\"{' '.join(j['missing'])}\" not heard"] if j.get('missing') else []) + \
                    ([f"\"{' '.join(j['stray'])}\" heard but not in the words"] if j.get('stray') else [])
             out.append(('join_heard', float(j['t']), float(j['t']), f"the join at {fmt_ts(j['t'])}: {'; '.join(bits)}",

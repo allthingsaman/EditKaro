@@ -305,6 +305,14 @@ def _lines(pdir, timeline):
     return words, rows
 
 
+def shortened_lines(pdir, timeline):
+    """{number} of the lines that are heard in the clean cut although no word of them is there whole: a small cut in front of it took the beginning of its
+    only word (31 Dec 2026: the checks called such a line "not in the clean cut")."""
+    from .broll import clean_at
+    words, sents = (load_json(Path(pdir) / 'transcript' / f) or [] for f in ('words.json', 'sentences.json'))
+    return {ln['n'] for ln in sents if any(clean_at(timeline, (w['s'] + w['e']) / 2) is not None for w in words[ln['i0']:ln['i1'] + 1])}
+
+
 POLISH_TYPES = ('zoom', 'text', 'sound', 'music', 'note')   # spoken instructions polish acts on
 
 
