@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+- **Small faults, found while making the last two stream videos** (31 Dec 2026).
+  - **No silent place under a joke that stands.** `polish --check` names every freeze, black card and written joke that is silent for 1.2 seconds or more, each on a line of its own, with up to three sounds of the same feeling that last as
+    long. `autopilot --check` says how many are left, and a saved video is listened to once at the end. The silence is the joke? `"silence": true`.
+  - **Every second of a stream's opening earns its place,** by a good movement or by a good line. No number says how long it is any more. The fresh helper now gets a picture every half second and names the seconds in which nothing new is
+    seen; they are taken off, never in the middle of a word and never from a part you asked for. A part that is there for your line keeps the line, whatever the picture shows. Film reviews and all other videos open exactly as before. The
+    way back: settings `"teaser_trim": false`.
+  - **A corrected word moves nothing any more:** the lines keep their numbers, also when the new words bring a "?" or a "." with them, so every plan still points at the right line.
+  - **A stop that waits for the end of your sentence says where it is now.** A sound that stops the video holds the picture that is there (it was black). A freeze at the end of a scene shows that scene, never the first picture of the next one.
+  - **The last word of a scene is said to its end.**
+  - **The critic and the stranger see the opening as it plays,** with its look and the words on it.
+  - **Less to read that is nothing:** a game's noise written down as "ja, ja, ja" is no finding, joins of an older cut don't count, a line that is only a little shorter is not "gone", and a mark about a misheard word goes when the word is corrected.
+  - **Said now, silent before:** a single short word that goes with what was cut beside it, and a piece of music whose last word is gone.
+  - **Faster:** `polish --check` 3 to 7 seconds instead of 61 to 75 in a 13-minute video, `fun --judge` names what must be mended in 1 to 2 seconds instead of 28.
 - **A stream's opening shows the event itself, and jokes a stranger understands** (EK-052), after your review of the video of 30 December.
   - **The opening is chosen by what is seen:** the seconds in which something falls, breaks or blows up, with your reaction, never you talking about it or waiting for it. Code moves a part that only held your line onto its event, a part of a scene in which
     nothing happens goes back, and a fresh helper looks at the pictures of each part before the video is built. For a video that is made already: `python run.py stream <video> --opening`.
