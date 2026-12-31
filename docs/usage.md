@@ -141,6 +141,7 @@ python run.py fun                                the shelf: every meme, sticker 
 python run.py fun --find "police"                the ones that fit these words
 python run.py fun --add "<link or file>" --name "duck, quack" --feeling funny --from 0:02 --to 0:04     one more
 python run.py fun --out duck-quack               off the shelf for good
+python run.py fun --bright                       which clips come up out of black (once, for the ones from before 2027; new ones are measured when they come in)
 python run.py fun <project>                      what is in this video, and where
 python run.py fun <project> --out U3             that one out of the video
 ```
@@ -419,6 +420,7 @@ python run.py stream <video> --opening --move 2,4  these parts onto the nearest 
   settings `"teaser_trim": false`.
 - **Words in the opening (EK-052).** A line of yours that is hard to hear (the game is loud, or the words were hard to catch) stands on the picture, and so does your strongest line of the opening. One line at a time, and never what
   somebody in the game says. Not wanted: settings `"teaser_words": false`; one part: `"words": false` on it in `cut.json`, or `"words": "your text"`.
+  Another place for them: `"words_at": "top"` on that part (they lay over the very thing the line was about).
 - **The list** says for each scene what happens, where in your stream, why it is good and how long it plays. What was left out is below it, the best
   first. "There are 14 good minutes; you asked for 10" is said, and "only 7 are good enough" too: it doesn't fill up with weak scenes.
 - **Nothing is cut before your yes.** Then the scenes become a project of its own next to the stream's, from the same file (nothing is copied), and the normal
@@ -438,6 +440,11 @@ python run.py stream <video> --opening --move 2,4  these parts onto the nearest 
 - **Afterwards they are compared,** by what a stranger who watched each finished video gave it. Clearly less than the first one: the message and the watch page say "I would not upload it", and why. You decide.
 - **Words:** "make the second one too" · "only one video from this stream" · "is there more in this stream?". Leave a few days between two videos of one stream; you pick the days.
 - **The way back:** settings `"stream_videos": "one"`.
+
+**A scene that begins after the thing it is about.** You ask "what happened?", and the hit lies some seconds earlier, in a part of the stream that is not in the video: a viewer never learns why. The list, `takes` and `cut`
+name such a scene ("S7 begins 8 s after something hard in the game ..."), with a sheet of the seconds before it in `starts/`. It is said only when both are there: you ask what happened with your first words (or what went
+wrong is on the screen at once), and the game did something hard just before. Nothing is added by itself. Claude shows it with one entry in plan.json, "Another moment of your recording" below, or says that it is fine:
+cut.json `"starts_ok": [7]`.
 
 **The three views (`polish`):**
 - **The game with your webcam** is the normal picture. Calm moments get nothing.
@@ -582,6 +589,9 @@ come twice. The last one stays. Nothing goes by itself, and the same words about
 #12" brings one back, as always. Settings `"retakes_by_meaning": false` turns it off.
 With several files it also points at a file recorded after the goodbye, or one that says earlier lines again: a part
 you recorded again, which `move` puts in its place (1.1.0).
+
+**One thing said again and again** (a video made from a stream): at the top of `takes.txt` stand the places where live talk turns one thing over and over ("... 3 times in 14 s"), and `cut` names those that still play. A stranger has it after
+the first time. It is an offer: nothing goes by itself, and often it is the joke. cut.json `"again_ok": ["L204"]` ends the question.
 
 ### cut: check the decisions and build the clean timeline
 ```
@@ -1374,6 +1384,16 @@ item; `"mine_from": 12.5` starts a long clip 12.5 s in). `todo.md` says which na
 (never a real film or person) gives a prompt for an AI video tool, if you'd like to make the shot yourself.
 `credits.md` lists them as your own files.
 
+**Another moment of your recording, while you talk.** In a gaming video a moment that is not in the video can be shown over your words: one entry in plan.json names the words and the seconds of the stream, and `broll <project> --place`
+makes the clip (`broll/moments/`):
+
+```json
+{"id": "P1", "anchor": {"line": "L7", "say": "kya ho raha hai"}, "stream": ["0:42:35.6", "0:42:38.3"], "what": "how you got there: the cart hits a rock"}
+```
+The game is the one of those seconds, your webcam is the one of now, so your lips fit your voice, and the clip has no sound of its own. The seconds are the whole stream's, also of a part that is not in the video (in a gaming video that
+is no stream: the recording's own). It begins with the cut your words begin with (`"lag": 0.5` = half a second later) and is 0.8 to 20 seconds long. Only ever from your own recording. Without such an entry nothing happens;
+delete the entry and place again, and it is gone. After a new `cut`, `--place` makes it anew for the new cut.
+
 ### proof: a fact you state gets the page that proves it (EK-025)
 ```
 python run.py proof <project>                                  # the facts of this video, each with its source and where it stands
@@ -1632,7 +1652,7 @@ python run.py critic <project> --check         # checks the critic's review, mer
 python run.py critic <project> --second        # a second fresh look where only one critic saw a serious problem
 python run.py critic <project> --skip X3 --why "the owner asked for that clip"   # a fix not made: on your list
 python run.py critic <project> --again         # the next round: only the pictures that changed (under 9.5, at most 3)
-python run.py critic <project> --stop          # stop the rounds now: the score and your list
+python run.py critic <project> --stop          # stop the rounds now: the score and your list (--why "he said: enough, show me")
 python run.py critic <project> --fixed X1 --why "the line plays to its end now"   # put right after the last round: off your list
 python run.py critic <project> --status        # the score, what was fixed, and your list ("I'm not sure about these")
 ```
@@ -1659,8 +1679,9 @@ punchline, a logo or another film inside a clip, an opening that gives the endin
 against the line, the same shot twice, your face gone over 10 s, a clip much shorter than its explanation, a
 watermark, a title without its clip; 2.0.0: a retake left in, a slow start) and **could fix** (taste: a random zoom, a sound too much, a place for an effect).
 It never sees why a clip was chosen (that pulls its opinion), only the plan you approved, your rules and wishes.
-`--check` merges: a must stands when code measured it or a second fresh critic sees it too (`--second`); a fact the
-critic says is fine here goes to your list with its reason; could-fixes are yours. Claude fixes the must and should
+`--check` merges: a must stands when code measured it or a second fresh critic sees it too (`--second`). What was put
+right before that second look needs none: `--again` goes on, and the next round sees it as it is now (1 Jan 2027; before, only a
+whole new round was left). A fact the critic says is fine here goes to your list with its reason; could-fixes are yours. Claude fixes the must and should
 problems with the usual steps (another candidate, the trim, a small picture, the text, zoom or sound), `--skip`s what
 goes against your plan or words, then `--again` looks only at the pictures that changed. What is still open at the
 end appears at the top of the storyboard as **"I'm not sure about these"**, by beat. Settings `"critic": false` (or
@@ -1938,6 +1959,11 @@ never put on GitHub, and stays when you update EditKaro.
 | `stream_teaser` | `"seen"` | EK-052: the opening of a video from a stream shows the moments in which something is seen, with your reaction. `"words"`: chosen by your lines, as before. Other videos: always as before |
 | `teaser_trim` | `true` | Every second of that opening earns its place: the seconds in which a fresh helper sees nothing new are taken off, never your words. `false`: the parts stay as long as they were chosen |
 | `teaser_words` | `true` | EK-052: in that opening a line of yours that is hard to hear stands on the picture, and so does your strongest one. `false`: no words |
+| `teaser_pages` | `"new"` | Those words come sentence by sentence, and each one when it is said; before, they came by the number of letters, and a punch line could be read too early. `"new"`: in videos begun from 1 January 2027 on; `true`: in every video; `false`: as before |
+| `stop_at_joins` | `"new"` | A joke that stops the video right after your sentence may stop it exactly at the cut, however little was cut out there. `"new"`: in videos begun from 1 January 2027 on (a finished one stays as you saw it); `true`: in every video; `false`: as before. One video: the same word in its project.json |
+| `title_at_join` | `"new"` | A chapter card that covers the whole picture, set on the first word of a new scene, begins a moment earlier, so that the jump to that scene lies under its colour. Before, the new scene showed for a moment first and then went away again. `"new"`: in videos begun from 1 January 2027 on; `true`: in every video; `false`: exactly on the word |
+| `meme_bright_start` | `"new"` | A meme that comes up out of black begins with its first bright picture. Where nothing is heard in the dark, that piece goes; where somebody speaks already, the first bright picture stands until the clip reaches it, so no word is lost. `"new"`: in videos begun from 1 January 2027 on; `true`: in every video; `false`: as before |
+| `joke_calm_place` | `"new"` | Most written jokes have two or three usual places. When the picture behind the first one is busy (lights, writing, a crowd) and another one is much calmer, the joke goes there; white film letters leave a light ground for a dark one. Your webcam and the game's own writing stay free as always, and `"where"` on the joke always wins. `"new"`: in videos begun from 1 January 2027 on; `true`: in every video; `false`: always the first free place |
 | `gaming_gameplay` | `true` | EK-051: in a video from a stream, good gameplay counts too, also where you say nothing; the story decides what of it comes in. `false`: scenes are rated by what you say, as before |
 | `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |
 | `voice_model` | nothing | EK-047: where the voice model lies when you have it already: a folder with `env`, `code` and `weights` in it, or `{"python": "...", "code": "...", "weights": "..."}`. EditKaro only reads it. Nothing: EditKaro's own cache (`myvoice --get-model`) |
@@ -2025,6 +2051,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `max_fix_rounds` | `3` | (mode) 2.0.0: rounds of fixes after the critic's first look; then it stops with the honest score. After each round the critic looks again, but only at the pictures that changed. `0`: the first look only (everything goes to your list). 1.4.0's way: `"min_score": 10, "max_fix_rounds": 1` |
 | `screen_text` | `""` | 2.0.0: the language of the words on screen: `"english"`, `"hinglish"` (Roman letters) or `"hindi"` (Devanagari). `""`: not asked yet (a full edit asks once and keeps your answer in `settings.local.json`); until then a guess from the recording |
 | `captions_respell` | `true` | 1.0.0: captions of a video the Hinglish model wrote down use the common spelling ("nahi", "accha", "kyunki"); `false`: the model's own ("nahin", "achchha", "kyonki") |
+| `captions_neighbours` | `"new"` | More of the common spellings, and three words that are English, too, by the words beside them: "ke lie" becomes "ke liye" (never "that is a lie"), "Are bhai too" "tu" (never "me too"), "Tin star" "Teen star" (never "a tin can"). They are also in the words over a stream video's opening. `"new"`: in videos begun from 1 January 2027 on; `true`: in every video; `false`: as before |
 
 ## Your cue list
 `data/retake_cues.txt` holds the phrases you say to yourself before a retake ("ek baar phir se",

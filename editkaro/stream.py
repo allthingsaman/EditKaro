@@ -39,7 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from .common import (OUTPUT, die, fmt_size, fmt_ts, imread, imwrite, load_json, own_clock, preferences_block, project_dir, save_json, settings)
-from . import autopilot, gameplay, modes, opening
+from . import autopilot, gameplay, modes, opening, scenestart
 from .shorten import numbers, parse_minutes
 
 PART_S = 1500.0               # a helper reads about this much of the stream (the breaks don't count)
@@ -1177,6 +1177,8 @@ def approve(pdir, note='', k=1):
     op = opening_lines(dst)
     if said := modes.line(dst):
         print(f'   {said}')
+    for x in scenestart.keep(pdir, dst, scenestart.of_list(pdir, doc)):
+        print(f'   ! {x}')
     if op:
         print('   the opening for cut.json: "opening": ' + json.dumps({'kind': 'cold_open', 'parts': op}, ensure_ascii=False))
     print(f'next: python run.py takes {dst.name}   (then the edit goes on as with every gaming video, on {dst.name})')
@@ -1342,6 +1344,8 @@ def report(pdir, w, doc):
             print(f"NOTE {r['n']} needs {', '.join(map(str, lost))} before it, and that is left out: does it still make sense?")
     if doc.get('approved'):
         return
+    for x in scenestart.of_list(pdir, doc):                 # 1 January 2027: what a scene is about lies before it
+        print(f'NOTE {scenestart.line(x)}')
     if doc.get('opening_moved'):                            # EK-052
         print('\n'.join(f'NOTE {x}' for x in doc['opening_moved']))
     if autopilot.on(pdir):

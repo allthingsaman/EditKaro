@@ -2476,6 +2476,21 @@ A run beside another busy program was thrown away and made again.
   The fast capture is `--experimental-fast-capture`. Another make of card was not tried.
 - Maps are not part of this: they are drawn by EditKaro's own code, without the browser. The drawn jokes of gaming videos open a browser of their own; that one was not measured.
 
+## Can code say that a joke stands in the wrong place? (2027-01-01)
+**The question.** In two stream videos a critic and a viewer named three kinds of wrong places: the video stopped while his face was still coming closer, a clip stopped the video just before (or in the middle of) a crash, and his face was made
+large where he felt nothing. Which of them can `polish --check` name by itself, without crying wolf?
+
+**Measured** on both videos (also as they were before they were mended) and on eight older finished gaming videos: 386 stops and 38 large faces that an editor had chosen by hand.
+
+| | the known places | what a rule would have said |
+|---|---|---|
+| a stop while his face is on its way to large | 1 | **1 of 1, and nothing else** in ten videos. It is in: `polish --check` |
+| a stop just before something loud or strong in the game | 2 | none of the two (the crash went under the talking), and 63 of the 386 stops that nobody minded: 16 % false alarms. Left out |
+| a large face on which nothing is felt (no laugh, no smile, no shock, no loud voice) | 3 | 1 of 3, and about ten good ones: a dry line, a sigh, "I'm not playing any more" measure like nothing at all. One of the three known ones has a big measured laugh (the friend was funny, not the moment). Left out |
+
+- **Why the crash can't be measured.** A car game is loud and moves all the time, and at a crash everybody talks: the microphone's sound and the game's are one track. And half a second before is sometimes exactly right: a joke that says "now watch this" was the first laugh of
+  one of the videos. So it stays a question for whoever looks at the pictures: the editor, the critic and the viewer.
+
 ## The first set of memes, sounds and music (2026-12-29, EK-049)
 **What a gaming video really uses.** The owner's eight finished stream videos used 294 different things of his library, 628 times: 132 clips that fill the picture, 93 sounds, 59 pieces of music, a few cut-out clips and stickers. The
 famous ones came again and again. So a small set of the right ones beats a big one: 150 names, every kind of moment covered at least twice.

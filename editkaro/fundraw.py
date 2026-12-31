@@ -70,7 +70,9 @@ def clip_frames(item, fps, h, most_s=None):
     n = len(r.stdout) // (w * h * 4)
     if not n:
         raise RuntimeError(f"{Path(item['path']).name} can't be read: {r.stderr.decode('utf-8', 'replace')[-160:]}")
-    return list(np.frombuffer(r.stdout, np.uint8, count=n * w * h * 4).reshape(n, h, w, 4))
+    pics = list(np.frombuffer(r.stdout, np.uint8, count=n * w * h * 4).reshape(n, h, w, 4))
+    k = min(n - 1, int(round(float(item.get('hold') or 0.0) * float(fps))))
+    return [pics[k]] * k + pics[k:] if k > 0 else pics       # (its first bright picture stands while it is still dark: funbright.py)
 
 
 def moving_picture(path, fps, h, dur):

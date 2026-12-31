@@ -30,7 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import OUTPUT, ROOT, die, fmt_ts, imwrite, load_json, own_clock, save_json, settings
+from .common import OUTPUT, ROOT, die, fmt_ts, imwrite, load_json, own_clock, rate, save_json, settings
 
 R = 4                          # looks a second (as streamscan.FPS and gamescan.FPS)
 SOUND = {'explosion': 1.0, 'crash': 1.0, 'scream': 0.8, 'shots': 0.4}      # shots are everywhere in some games
@@ -483,12 +483,33 @@ def waits(pdir, project=None):
     return gamescan.fresh(pdir, 'scan.json') is not None
 
 
+def laid_over(pdir, timeline, t, w=PIC_W):
+    """The picture at second t of the recording when a clip of the edit lies over it (V2: a slow replay, his face large): that is what the opening shows there. None:
+    nothing does, or its file is gone."""
+    from .broll import clean_at
+    c = clean_at(timeline, t) if (timeline.get('tracks') or {}).get('V2') and all('rec_range' in it for it in timeline['tracks'].get('V1') or []) else None
+    if c is None:
+        return None
+    f = int(c * float(rate(timeline['fps'])) + 1e-6)
+    over = [it for it in timeline['tracks']['V2'] if it['rec_f'] <= f < it['rec_f'] + it['len_f'] and it.get('enabled') is not False and it.get('hook') is not False
+            and Path((timeline['media'].get(it.get('media')) or {}).get('path') or '?').exists()]
+    if not over:
+        return None
+    import cv2
+    from .storyboard import still
+    pic = np.asarray(still(pdir, {**timeline, 'tracks': {'V1': timeline['tracks']['V1'], 'V2': over}, 'markers': [], 'stops': []}, c).convert('RGB'))[:, :, ::-1]
+    return cv2.resize(pic, (w, int(round(pic.shape[0] * w / pic.shape[1]))), interpolation=cv2.INTER_AREA)
+
+
 def frames_of(pdir, project, times, w=PIC_W):
-    """The pictures of the recording at these seconds."""
+    """The pictures the opening shows at these seconds of the recording."""
     import subprocess
     from .common import own_time, part_zero
-    out = []
+    out, timeline = [], load_json(Path(pdir) / 'timeline.json', {}) or {}
     for t in times:
+        if (pic := laid_over(pdir, timeline, t, w)) is not None:
+            out.append(pic)
+            continue
         src = own_time(project['sources'], t)[0]
         out.append(_decoded(subprocess.run(['ffmpeg', '-v', 'error', '-nostdin', '-ss', f'{max(0.0, t - part_zero(src)):.3f}', '-i', str(src['path']), '-frames:v', '1',
                                             '-vf', f'scale={w}:-2', '-f', 'image2pipe', '-c:v', 'mjpeg', '-'], capture_output=True).stdout))
@@ -562,6 +583,15 @@ def told_at(f):
     """A file as a helper is told it (morevideos.told: a trial with its own output folder never points into the real one)."""
     f = Path(f)
     return f'output/{f.relative_to(OUTPUT).as_posix()}' if OUTPUT == ROOT / 'output' and OUTPUT in f.parents else f.resolve().as_posix()
+
+
+def one_picture(answer):
+    """look.json with [1.5, 1.5], one single picture that shows nothing, written as what it means: the half second until the next picture."""
+    for x in (answer.get('parts') if isinstance(answer, dict) and isinstance(answer.get('parts'), list) else []):
+        for q in x.get('out') or [] if isinstance(x, dict) and isinstance(x.get('out'), list) else []:
+            if isinstance(q, list) and len(q) >= 2 and all(isinstance(v, (int, float)) for v in q[:2]) and q[0] == q[1]:
+                q[1] = q[0] + EVERY_S
+    return answer
 
 
 def check_look(answer, n):
@@ -769,7 +799,7 @@ def report(pdir, move=None):
         print('-> looked at already: ' + '; '.join(f"{x['part']}. {x['see']}" for x in state['parts']) + ''.join(f'\n   {t}' for t in state.get('trimmed') or []))
         return
     asked = (load_json(d / 'asked.json', {}) or {}).get('about')
-    answer = load_json(d / 'look.json') if asked == about else None
+    answer = one_picture(load_json(d / 'look.json')) if asked == about else None
     if answer is None:
         f = look_input(pdir, project, parts)
         save_json(d / 'asked.json', {'about': about, 'back': (load_json(d / 'asked.json', {}) or {}).get('back', 0)})

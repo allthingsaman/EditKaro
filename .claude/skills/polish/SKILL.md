@@ -235,11 +235,16 @@ these numbers, code keeps them; "without the card in this video" = project.json 
     moments names one for each kind (`text: swing poster`). The movement says the feeling, so choose it last, when the words stand. Calm ones (`open`, `slide`, `letters`, `float`, `spring`) are the normal case, a big one
     (`swing`, `sides`, `cross`, `corners`, `wave`) is one text in three at most; never the same twice in a row; one style for the jokes of a video and one for its titles, not six.
     `title` = big in the middle (the name after the beep, a place, a jump in time; `"kicker"`, `"bars": true`); `"look": "bars"` = film bars for a hero moment.
+    A chapter card (`"design": "title"`) is anchored on the first word of the NEW scene: code lays it over the jump itself (1 Jan 2027; `--check` says so).
     "Calmer texts": `open` and `slide` only. "Only plain text": no `"motion"` and no `"style"`; always so: settings `"text_animations": "simple"`.
   - **A picture that stands is heard as long as it stands (31 Dec 2026).** `--check` names every freeze, black card and written joke that is silent for 1.2 s or more, each on a line of its own with up to three sounds
     of the same feeling that last: take one, or a shorter `"s"`. Meant so (the silence is the joke): `"silence": true`, or `"sound": false` for no sound at all. `autopilot --check` says how many are left in
     the edit as it is built, and `render` listens to the saved file once.
+  - **A joke never covers what it talks about (1 Jan 2027).** Code keeps his webcam and the game's writing free, and takes the calmer one of a design's usual places (settings `"joke_calm_place"`), but it doesn't know what the joke is about:
+    a list on a phone, the feet of a man who hangs upside down. After `--build`, look at each one on `sheet.jpg` with that question; when it lies there, `"where": [x, y]` (shares; the middle of the joke) puts it beside the thing.
   - An `endcard`: the last picture, words and a sound. The opening: the funniest exchange whole, with its meme, inside the first 10 seconds.
+  - "3 clips of the same person" from `--check` (1 Jan 2027, by the name in the clip's description or by his face): fine as a running joke, else another clip for one of them. It is only a hint: look at them, never swap a clip that says exactly
+    what he said.
   - "was in <video> too" from `--check`: take one of those it names, unless this one says exactly what he said.
   - `--build`, then look at `polish/fun/sheet.jpg`, then the viewer, as below. `polish/fun-credits.md` also has the credit lines of the music: they go into the description (`post` does it).
 - **`(THE SHELF is being filled right now ...)` in the input (EK-049, the first gaming video on a computer):** use what is there, never wait. `(... wait for one look)`: `fun --fill --status`, look at the sheet once,

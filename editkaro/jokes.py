@@ -59,7 +59,7 @@ DESIGNS = {
     'search': {'s': 3.4, 'size': (0.56, 0.36), 'at': ('top', 'center'), 'data': 'list ["...", "..."], pick', 'what': 'he types it into a search box: what he would never admit'},
     'trophy': {'s': 3.0, 'size': (0.46, 0.17), 'at': ('top', 'bottom'), 'data': 'emoji, small', 'what': "a trophy pops up: an achievement nobody wants"},
     'mission': {'s': 3.0, 'size': (0.80, 0.24), 'at': ('center',), 'data': 'sub, failed true', 'what': 'big golden letters as at the end of a mission: it worked, or it did not', 'full': True},
-    'choice': {'s': 3.8, 'size': (0.51, 0.42), 'at': ('left', 'bottom-west', 'center'), 'data': 'options* ["Maafi maango", "Bhaag jao"], pick (0 = the first)', 'what': 'a game asks, he takes the wrong one'},
+    'choice': {'s': 3.8, 'size': (0.51, 0.42), 'at': ('left', 'bottom-west', 'center'), 'data': 'options* ["Maafi maango", "Bhaag jao"], pick (0 = the first); on the entry "then": "<the id of a short sound>" = heard as the option is taken', 'what': 'a game asks, he takes the wrong one'},
     'meter': {'s': 2.8, 'size': (0.54, 0.24), 'data': 'value, from, of, unit, stuck true', 'what': 'a bar fills or drains: "Akal: 3%", "Shirt: loading 99%"'},
     'clock': {'s': 2.8, 'size': (0.4, 0.3), 'data': 'seconds, label, fast (seconds it loses)', 'what': 'red digits run down: no time left'},
     'score': {'s': 2.6, 'size': (0.5, 0.18), 'data': 'left, right', 'what': 'a scoreboard: "Bachcha 1 : 0 Main"'},

@@ -111,6 +111,8 @@ takes.txt says `GAMING VIDEO` at the top. He plays and talks live; nothing is a 
 - **Never add a removal over a fail screen, the seconds before it, a line of the game's characters or one of his reactions** (the header
   lists them). Long stretches where he talks about nothing and nothing happens in the game: `extra_removals`, `"sure": false`.
 - `keep_pauses` is not needed: no pause is shortened.
+- **`SAID AGAIN AND AGAIN` at the top (a stream's video):** live talk that turns one thing over and over. An offer: keep the best saying and take the other whole sentences out (`extra_removals`), or keep all of it because it is the
+  joke (`"again_ok": ["L204"]`). Decide each one.
 - **A video made from a stream (EK-030):** takes.txt says `TIGHT`. Every gap from 1.5 s on where nothing is said and nothing happens goes by
   itself (`keep_pauses` brings one back), and the Q list also has the **middles** the reader of the stream marked ("middle: swims to the boat"):
   each goes unless you keep it. Then make it as long as he asked: `cut` says "it plays 11:40; he asked for 10:00". Too long: more middles out

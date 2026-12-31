@@ -71,18 +71,69 @@ RESPELL = {
 }
 
 
+# Seen in the captions of ten videos (31 Dec 2026), for videos begun from 1 January 2027 on (settings "captions_neighbours"): the opening of a finished one shows
+# its words on screen, and stays as it was.
+RESPELL_MORE = {
+    'toone': 'tune', 'tin': 'teen', 'vaah': 'waah', 'savaal': 'sawaal', 'savaalon': 'sawaalon', 'pahie': 'pahiye', 'samajhie': 'samajhiye', 'bolie': 'boliye',
+    'bataie': 'bataiye', 'bataiega': 'bataiyega', 'dikhaie': 'dikhaiye', 'dikhiega': 'dikhiyega', 'rahie': 'rahiye', 'laie': 'laiye', 'aaie': 'aaiye', 'bhejie': 'bhejiye',
+    'nikaalie': 'nikaliye', 'sunie': 'suniye', 'khelie': 'kheliye', 'gaari': 'gaadi', 'gaariyaan': 'gaadiyan', 'dekhane': 'dekhne', 'rakhana': 'rakhna', 'pahunchana': 'pahunchna',
+    'niklane': 'nikalne', 'chalaane': 'chalane', 'chalaana': 'chalana', 'alaava': 'alawa', 'vahin': 'wahin', 'varna': 'warna', 'vakt': 'waqt', 'bivi': 'biwi',
+}
+# "lie" is लिए after these, and never the English word
+FOR_HIM = set('ke mere tere apne hamare hamaare humare tumhare tumhaare aapke iske uske kiske jiske inke unke jinke kinke isi usi kis kar le dekh khaane'.split())
+# "too" is तू between Hindi words, and English beside English ones ("me too", "too much")
+TOO_AFTER = {'me', 'us', 'is', 'to', 'do', 'be', 'so', 'he', 'the', 'one', 'main'}      # (Hindi words that are English, too: "me too")
+TIN_CAN = {'can', 'cans', 'foil', 'man', 'roof', 'box'}
+
+
+class Table(dict):
+    """The house spellings, and the words whose spelling hangs on the words beside them: near[(second, word)]."""
+    near = {}
+
+
+def _hindi(word):
+    from .unclear import ordinary
+    t = _core(word).lower()
+    return t in ordinary()['hi'] | ordinary()['small-hi'] or t in RESPELL or t in RESPELL_MORE
+
+
+def by_neighbours(words):
+    """{(second, word): how it is written} for "lie" (ke liye), "too" (tu) and "Tin" (Teen): words that are English, too."""
+    out, core = {}, [_core(w['w']).lower() for w in words]
+    for k, t in enumerate(core):
+        if t not in ('lie', 'too', 'tin'):
+            continue
+        before, after = core[k - 1] if k else '', core[k + 1] if k + 1 < len(core) else ''
+        if t == 'lie':
+            new = 'liye' if before in FOR_HIM else ''
+        elif t == 'tin':
+            new = '' if after in TIN_CAN or before in ('a', 'the') else 'teen'
+        else:
+            new = 'tu' if _hindi(after) and before not in TOO_AFTER and (_hindi(before) or not before or str(words[k - 1]['w']).rstrip('"\'').endswith(tuple(END_PUNCT))) else ''
+        if new:
+            out[round(float(words[k]['s']), 3), str(words[k]['w'])] = new
+    return out
+
+
 def spelling(pdir):
     """{textbook spelling: house spelling} for this video's captions, or {} (not the Hinglish model's transcript, or
     settings "captions_respell": false)."""
+    from .common import for_new
     from .transcribe import writes_roman
     if not settings().get('captions_respell', True):
         return {}
     model = (load_json(Path(pdir) / 'project.json', {}) or {}).get('asr_model')
-    return {k: v for k, v in RESPELL.items() if v != k} if writes_roman(model) else {}
+    if not writes_roman(model):
+        return {}
+    if not for_new(pdir, 'captions_neighbours', settings()):
+        return {k: v for k, v in RESPELL.items() if v != k}
+    table = Table((k, v) for k, v in {**RESPELL, **RESPELL_MORE}.items() if v != k and k != 'tin')
+    table.near = by_neighbours(load_json(Path(pdir) / 'transcript' / 'words.json') or [])
+    return table
 
 
-def respelled(t, table):
-    """One caption word in the house spelling: punctuation around it kept, a capital first letter kept."""
+def respelled(t, table, at=None):
+    """One caption word in the house spelling: punctuation around it kept, a capital first letter kept. at: the second it is said (for the words that hang on their neighbours)."""
     if not table:
         return t
     s = unicodedata.normalize('NFC', t)
@@ -92,7 +143,7 @@ def respelled(t, table):
     while j > i and unicodedata.category(s[j - 1])[0] not in 'LMN':
         j -= 1
     core = s[i:j]
-    v = table.get(core.lower())
+    v = table.get(core.lower()) or (getattr(table, 'near', {}).get((round(float(at), 3), t)) if at is not None else None)
     if not v or v == core or has_devanagari(core):
         return t
     v = v[:1].upper() + v[1:] if core[:1].isupper() and v[:1].islower() else v
@@ -103,7 +154,7 @@ def _word(w, script, table=None):
     t = str(w['w']).strip()
     if w.get('fixed') and not has_devanagari(t):        # EK-033: a corrected word is shown the way it was written
         return t
-    return roman(t) if script == 'roman' and has_devanagari(t) else respelled(t, table)
+    return roman(t) if script == 'roman' and has_devanagari(t) else respelled(t, table, w.get('s'))
 
 
 def kept_words(timeline, words, no_length=False):
@@ -188,6 +239,16 @@ def tail_cues(timeline, tail, words, table=None):
                  'duration': f / float(rate(timeline['fps']))}, words, table=table)
 
 
+EDGE_S = 0.12             # a word is heard in the opening when no more than this of it lies outside
+
+
+def heard_there(timeline, words, a, b, t0, t1, table=None):
+    """Of a caption (a to b, clean seconds) that reaches out of an opening's part (t0 to t1), what is heard in it: [(from, to, text)]. The whole line stood there before (31 Dec
+    2026: the words before it were read, and nobody said them)."""
+    mine = [w for x, y, w in kept_words(timeline, words, no_length=True) if x >= max(a - 0.01, t0 - EDGE_S) and y <= min(b + 0.01, t1 + EDGE_S)]
+    return cues(timeline, mine, table=table) if mine else []
+
+
 def with_cold_open(cs, timeline, words=None, table=None):
     """The cues as the preview and the Resolve timeline play them: the cold open's cues first, then all of them later
     by its length. words: the recording's words, for a hook line's own tail."""
@@ -200,7 +261,11 @@ def with_cold_open(cs, timeline, words=None, table=None):
     for p in parts:                                     # one after another; in a row of hook lines, no flash of a
         t0, t1 = float(p['t0']), float(p['t1'])         # neighbour's words (under a quarter second)
         least = 0.25 if len(parts) > 1 else 0.0
-        front += [(at + max(a, t0) - t0, at + min(b, t1) - t0, t) for a, b, t in cs if min(b, t1) - max(a, t0) > least]
+        for a, b, t in cs:
+            if min(b, t1) - max(a, t0) <= least:
+                continue
+            heard = heard_there(timeline, words, a, b, t0, t1, table) if words and (a < t0 - EDGE_S or b > t1 + EDGE_S) else [(a, b, t)]
+            front += [(at + max(x, t0) - t0, at + min(y, t1) - t0, z) for x, y, z in heard]
         at += t1 - t0
         for a, b, t in tail_cues(timeline, p['tail'], words, table) if p.get('tail') and words else ():
             front.append((at + a, at + b, t))

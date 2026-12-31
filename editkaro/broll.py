@@ -606,7 +606,7 @@ def need_notes(pdir, plan, problems):
             on_line[k] = on_line.get(k, 0) + 1
     made = 0
     for it in plan.get('items', []):
-        if it.get('type') not in ('broll', 'insert', 'face_cover') or it.get('dropped') or it.get('mine'):
+        if it.get('type') not in ('broll', 'insert', 'face_cover') or it.get('dropped') or it.get('mine') or it.get('stream') is not None:
             continue
         if not (wants_footage(it) or (it.get('subject') or {}).get('type') in ('reviewed_film', 'referenced_film')):
             continue
@@ -644,7 +644,7 @@ def check_plan(pdir, quiet=False):
     from .common import genre_of
     _, card = style_lines(card_for(genre_of(pdir), settings(), pdir), genre_of(pdir))
     problems, seen = [], set()
-    from . import maps, proof
+    from . import maps, proof, streamclip
     maps.into_plan(pdir, plan)                          # EK-032: the maps of maps.json, as places of their own
     proof.into_plan(pdir, plan, timeline)               # EK-025: ... and the facts' proof cards
     turned = pictures.full_screen(plan.get('items', []), small)     # EK-019: B-roll is full screen
@@ -655,6 +655,9 @@ def check_plan(pdir, quiet=False):
         if iid in seen:
             problems.append(f'{iid}: the same id twice')
         seen.add(iid)
+        own_moment = it.get('stream') is not None        # 1 January 2027: another moment of his own recording (streamclip.py)
+        if own_moment:
+            problems += [f'{iid}: {p}' for p in streamclip.fill(pdir, it)]
         if it.get('type') not in TYPES:
             problems.append(f"{iid}: type must be one of {', '.join(TYPES)}")
             continue
@@ -678,6 +681,8 @@ def check_plan(pdir, quiet=False):
         an['src'] = words[span[0]]['s']
         lag = it.get('lag') if it.get('lag') is not None else (card.get('lag') if card.get('lag') is not None else DEFAULT_LAG)
         it['at'] = round(word_span(timeline, words[span[0]])[0] + float(lag), 3)
+        if own_moment and it.get('lag') is None:
+            it['at'] = round(streamclip.begin(timeline, word_span(timeline, words[span[0]])[0]), 3)
         if it.get('until'):                             # 1.1.2: the clip lasts until these words are said
             end, why = until_end(timeline, words, lines, {'line': an.get('line'), **it['until']}, it['at'])
             if why:
@@ -691,7 +696,7 @@ def check_plan(pdir, quiet=False):
             for f in ('what', 'dur'):
                 if not it.get(f):
                     problems.append(f'{iid}: "{f}" is missing')
-        elif it['type'] in ('broll', 'insert', 'face_cover'):
+        elif it['type'] in ('broll', 'insert', 'face_cover') and not own_moment:
             for f in ('what', 'look_for', 'subject', 'dur'):
                 if not it.get(f):
                     problems.append(f'{iid}: "{f}" is missing')
@@ -720,6 +725,7 @@ def check_plan(pdir, quiet=False):
     from . import oldsources, voiceonly          # EK-032: only his voice: every second needs a picture
     notes += oldsources.plan_notes(plan['items']) if oldsources.on(pdir) else []     # ... a prophet or a Guru: no picture of him
     notes += maps.plan_notes(plan['items'])
+    notes += streamclip.note(pdir, plan)
     notes += voiceonly.check_notes(pdir, plan, timeline) if voiceonly.on(timeline) else \
         pictures.full_screen_notes(plan['items'], turned, marks)
     for a, b in zip(ones, ones[1:]):
@@ -751,7 +757,7 @@ def check_plan(pdir, quiet=False):
         project = load_json(pdir / 'project.json', {}) or {}
         finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
         live = [{**it, 'sources': effective_sources(it, project)} for it in plan['items']
-                if it.get('type') not in ('keep_face', 'proof', 'map') and not it.get('dropped')]
+                if it.get('type') not in ('keep_face', 'proof', 'map') and not it.get('dropped') and it.get('stream') is None]
         note = links_news(live, finds)
         if note:
             notes.append(note + ' (python run.py broll ' + pdir.name + ')')
@@ -778,7 +784,9 @@ def check_plan(pdir, quiet=False):
         for ln in [] if only_named else pictures.quarter_lines(pictures.picture_times(plan['items']), float(timeline.get('duration') or 0)):
             print('   ' + ln)
         if not problems:
-            print(f'   the plan is good. next: python run.py broll {pdir.name}   (the search; long, in the background)')
+            own = [it for it in plan['items'] if not it.get('dropped') and it.get('type') != 'keep_face']
+            print(f'   the plan is good. next: python run.py broll {pdir.name} --place   (nothing to search: only his own recording)' if own and all(it.get('stream') is not None for it in own) else
+                  f'   the plan is good. next: python run.py broll {pdir.name}   (the search; long, in the background)')
     return plan, problems
 
 
@@ -1706,7 +1714,7 @@ def search_all(pdir, quiet=False, again=None, thorough=True):
     library_size_note()
     film = film_of(plan, load_json(pdir / 'project.json', {}))
     finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
-    todo = [it for it in plan['items'] if it.get('type') not in ('keep_face', 'proof', 'map') and not it.get('dropped')]
+    todo = [it for it in plan['items'] if it.get('type') not in ('keep_face', 'proof', 'map') and not it.get('dropped') and it.get('stream') is None]
     from . import oldsources
     history = oldsources.told_years(pdir) if oldsources.on(pdir) else None      # EK-032: a documentary: old pictures first
     project = load_json(pdir / 'project.json', {}) or {}
@@ -1945,7 +1953,7 @@ def search_time(pdir, plan):
     project = load_json(pdir / 'project.json', {}) or {}
     todo = []
     for it in plan['items']:
-        if it.get('type') not in ('keep_face', 'proof', 'map') and not it.get('dropped'):
+        if it.get('type') not in ('keep_face', 'proof', 'map') and not it.get('dropped') and it.get('stream') is None:
             links = effective_sources(it, project) or it.get('sources')
             todo.append({**it, 'sources': links} if links else {k: v for k, v in it.items() if k != 'sources'})
     covered = deep and libraryfirst.on() and (research.rdir(pdir) / libraryfirst.COVER_FILE).exists()
@@ -2905,7 +2913,7 @@ def _clip(aid, a, b, height, draft=False):
 def place(pdir, quiet=False, draft=False):
     import shutil
     from fractions import Fraction
-    from . import assets, maps, proofpages
+    from . import assets, maps, proofpages, streamclip
     from .common import probe, rate
     plan, problems = check_plan(pdir, quiet=True)
     if problems:
@@ -2938,6 +2946,9 @@ def place(pdir, quiet=False, draft=False):
         if own:                                         # file, saved under the same name, plays in its own length
             c = your_candidate(own, float(it.get('dur', 3.0)), float(it.get('mine_from') or 0))
             v = {'state': 'pick', 'cand': c, 'in': c.get('in', 0.0), 'out': c.get('out', it.get('dur', 3.0)), 'why': 'your file'}
+        elif it.get('stream') is not None:              # another moment of his own recording: made when its place is known
+            c = streamclip.candidate(pdir, it)
+            v = {'state': 'pick', 'cand': c, 'in': 0.0, 'out': c['out'], 'why': 'your own recording'}
         elif it['type'] == 'proof':                     # EK-025: the page that proves a fact; without one his face stays
             c = proofpages.candidate(pdir, it)
             if not c:
@@ -3008,7 +3019,13 @@ def place(pdir, quiet=False, draft=False):
         mid = f'a{n_media}'
         aid = c['asset']
         rec_f, len_f = frame_span(t0, t1, tl_fps)
-        if c.get('still'):
+        if c.get('moment'):
+            pth = streamclip.make(pdir, timeline, iid, c['moment'], rec_f, len_f)
+            info = probe(str(pth))
+            media = {'path': str(pth), 'kind': 'asset', 'asset': aid, 'fps': info.get('avg_frame_rate'), 'duration': info['duration']}
+            src_in, src_out = 0.0, round(float(Fraction(len_f) / tl_fps), 3)
+            used = [c['moment'][0], round(c['moment'][0] + src_out, 3)]
+        elif c.get('still'):
             path = Path(wide.get(aid) or c.get('path') or c['file'])
             if path.suffix.lower() in ('.gif', '.mp4', '.webm', '.mov'):
                 media = {'path': str(path), 'kind': 'asset', 'asset': aid, 'fps': None, 'duration': None}
@@ -3044,6 +3061,8 @@ def place(pdir, quiet=False, draft=False):
         timeline['tracks']['V2'].append({'media': mid, 'src_in': src_in, 'src_out': src_out, 'rec_in': round(float(Fraction(rec_f) / tl_fps), 6),
                                          'rec_f': rec_f, 'len_f': len_f, 'plan': iid, 'layout': it.get('layout', 'full'),
                                          'still': media['kind'] == 'still', 'label': label, **oldsources.placed(picks, c, iid)})
+        if c.get('moment'):                             # (its webcam fits the voice: clipedges.py never moves it)
+            timeline['tracks']['V2'][-1]['moment'] = used
         if aid.startswith('page:'):                     # EK-025: which page, and the second its line is marked
             timeline['tracks']['V2'][-1]['page'] = {'id': aid.split('/', 1)[-1], 'marked_at': c.get('marked_at')}
         if it.get('layout') == 'corner':                # 1.1.0: a small picture in a corner, your face stays on screen

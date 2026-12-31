@@ -454,7 +454,8 @@ class TheOpeningAsItPlays(unittest.TestCase):
             self.assertEqual(critic.merge(self.pdir), 0)
             pend = load_json(self.pdir / 'critic' / 'fixes.json')['pending']
             self.assertEqual(sorted(x['what'] for x in pend), ['In the opening: the label lies on his eyes', 'a pop-up on his mouth'])
-            critic.second_look(self.pdir)
+            with mock.patch('editkaro.assets.index', return_value={'assets': {}}):
+                critic.second_look(self.pdir)
         self.assertIn('opening-01.jpg', (d / 'second-input.txt').read_text(encoding='utf-8'))
         save_json(d / 'second.json', {'problems': [{'tile': 'O2', 'kind': 'text_over_face', 'what': 'letters over his face', 'fix': 'leave them out'}]})
         with mock.patch('builtins.print'):

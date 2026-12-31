@@ -149,8 +149,14 @@ Then it says what comes next, one step at a time:
    - **It hears nothing.** A part that is there for its line, over a plain picture: `"line": true`: his words stay whole, only the seconds around them go. Set it when a stranger would laugh at the line or must know what comes next, not to
      save a part. A part he asked for himself: `"asked": true`, not a second of it is touched.
    - **His words over it:** `cut` and `polish` say which lines stand on screen (hard to hear, or his strongest one) and which words the machine was unsure of. Read them: the right words, or none, go into that part, `"words":
-     "Arre yaar, pul gir gaya!"`, `true` or `false`. A line that somebody in the game says never stands there as his. "No words in the opening": settings `"teaser_words": false`.
+     "Arre yaar, pul gir gaya!"`, `true` or `false`. They come sentence by sentence, each when it is said: write whole sentences with their full stops. When they lie over the very thing the line is about,
+     `"words_at": "top"` on that part (or `"left"`, `"right"`, `"bottom"` ...). A line that somebody in the game says never stands there as his. "No words in the opening": settings `"teaser_words": false`.
    - "Open it with my lines, like before": settings `"stream_teaser": "words"`. "Keep the parts as long as they were": `"teaser_trim": false`.
+   **`SAID AGAIN AND AGAIN`** (top of `takes.txt`, and `cut`: what still plays): one thing said three times or more in half a minute. Keep the best saying, the others go in `"extra_removals"` (whole sentences); is it the joke, or does it grow with
+   every time, all of it stays: `"again_ok": ["L204"]`. Decide each one, don't pass over it: a fresh viewer nearly left at two of them.
+   **`S7 begins 8 s after something hard in the game ... does a viewer see why?`** (the list, `takes`, `cut`; rare): open the sheet it names (`starts/S7.jpg`, the seconds before the scene). The cause is in it: show it over his first line,
+   2 to 4 seconds, up to the moment it hits: plan.json `{"items": [{"id": "P1", "anchor": {"line": "L7", "say": "<his words>"}, "stream": [from, to], "what": "how he got there: ..."}]}` (seconds of the stream; the broll skill, "Another
+   moment of his recording"), then `broll <video> --check` and `--place`, nothing is searched. It is not the cause: cut.json `"starts_ok": [7]`.
 6. **Another video in the same stream (EK-046)?** Only when it is really there, and the normal answer is no. After `--approve`, beside the edit: `python run.py stream <stream> --more`, and follow what it prints:
    - ONE fresh `editkaro-more-videos` helper; run the command again. It found nothing: done, no question to him.
    - It found something: ONE fresh `editkaro-video-judge` helper **with the `Input:` line it printed and not a word more** (it must not know that one of the ideas is the first video, or what you hope for); run the

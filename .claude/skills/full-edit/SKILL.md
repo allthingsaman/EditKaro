@@ -463,7 +463,8 @@ After his yes to that storyboard. It needs no graphics card and little of anythi
    ```
    - **A second look** when `--check` says a serious problem waits for one: `critic <project> --second`, one more
      fresh helper on `critic/r1/second-input.txt`, then `--check` again. Two critics agree (or code measured it), or
-     it goes to his list.
+     it goes to his list. Put right already, because it was plainly wrong? No second look then: `critic <project> --again` goes on, and that round's
+     fresh helper sees it as it is now (gone = fixed; still there = two critics saw it). It refuses only while one that waits is unchanged.
    - **Fix** each TO FIX line at its ids only, as the storyboard skill's change table does: another candidate, or
      the trim in `picks.json` ("in"/"out": "start P12 1 s later"), `"removed_by_you": true`, the clip after the
      line (its anchor), `"until"` for a clip as long as its words, the text, zoom or sound in `polish.json`.
@@ -477,7 +478,7 @@ After his yes to that storyboard. It needs no graphics card and little of anythi
      helper, `--check`; repeat while it says so (three rounds of fixes in advanced mode, one in standard: `"max_fix_rounds"`). It stops by
      itself at 9.5 (with no must left), when nothing changed, or after the last round, with the honest score; what is
      still open goes to his list. Never tell a critic the score or what you fixed (blind, always fresh). He says
-     "enough, show me": `critic <project> --stop`.
+     "enough, show me": `critic <project> --stop --why "he said: enough, show me"`. Stopped for another reason: say that one, never that he said it.
    - Nothing to tell him yet: the storyboard page shows the score and his list at the top ("I'm not sure about
      these", by beat).
 4. **Export and qa, before he sees it (2.1.0, vision 009):** `broll <project> --sharp` first (every clip its sharp one); after the critic's last round (or after polish, with no
