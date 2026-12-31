@@ -15,7 +15,7 @@
 > - **The strong / weak thresholds** start at z 3 / 2 and are to be calibrated on real items (your video).
 > - Search copies stay in the library until `broll --library --clean` (the contact sheets need their frames).
 
-- **Commands:** `python run.py plan <project>` and `python run.py find <project>`
+- **Commands (as planned then):** `plan <project>` and `find <project>`. What was built is one command, `python run.py broll <project>` with switches: [usage.md](usage.md)
 - **Build time:** about 1-2 weeks
 - **Helper agents:** `.claude/agents/editkaro-broll-planner.md` (reads one part of the transcript and
   plans it) and `.claude/agents/editkaro-asset-judge.md` (looks at contact sheets and picks clips)
@@ -459,19 +459,21 @@ Have one yourself? Put it into `mine/` named after its marker (`P18.mp4`, `.jpg`
 
 ### 3.1 Commands
 
+The names of the plan. Today they are all one command, `broll` ([usage.md](usage.md)): `plan` is `broll <project> --plan`, `plan --check` is `broll <project> --check`, `find` is `broll <project>`, `find --library` is `library`.
+
 ```
-python run.py plan <project>              # face check + plan-input.txt (+ parts for long videos)
+plan <project>                            # face check + plan-input.txt (+ parts for long videos)
    (Claude, broll-planner helpers: read the parts -> plan.json)
-python run.py plan <project> --check      # check plan.json: anchors exist, fields valid, no clashes
-python run.py find <project>              # search, download small, score, contact sheets -> finds.json
+plan <project> --check                    # check plan.json: anchors exist, fields valid, no clashes
+find <project>                            # search, download small, score, contact sheets -> finds.json
    (Claude, asset-judge helpers: look at the sheets -> picks.json)
-python run.py find <project> --place      # check picks, fetch full-quality pieces, lay V2 + markers,
+find <project> --place                    # check picks, fetch full-quality pieces, lay V2 + markers,
                                           #   write todo.md and credits.md
 python run.py render <project>            # the preview, with B-roll and placeholder cards
 python run.py export <project>            # Resolve files with V2, markers, candidates.otio
 python run.py qa <project>
-python run.py find --library              # the asset library: size, counts, expired items
-python run.py find --library --clean      # remove expired and over-the-limit items
+find --library                            # the asset library: size, counts, expired items
+find --library --clean                    # remove expired and over-the-limit items
 ```
 
 `find` is the long step (downloads and image scoring). It runs in the background, one heavy job at a

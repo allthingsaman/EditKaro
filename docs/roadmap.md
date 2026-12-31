@@ -28,7 +28,7 @@ seven looks in Resolve, and what they taught as rules and logic (CHANGELOG).
   `resolve/edit.json` and the one-click script (Workspace > Scripts > EditKaro). Not built yet: split screens, the
   pop animation on text, voice cleanup (optional).
 - **Phase 5:** `studio` ([usage.md](usage.md)); the `studio` skill; the page in `web/studio/`; `rules.md` and the
-  learning round; blind A/B tests; the hand-off to ClipKaro. Not built yet: YouTube retention (waits for PostKaro).
+  learning round; blind A/B tests; the hand-off to ClipKaro. YouTube retention came later, on the watch page (SH-004, 31 Dec 2026).
 
 - **0.5.1:** the editing playbook and the kind of video ([knowledge/](knowledge/README.md)).
 - **0.6.0:** sound effects that never swallow a word (and the final loudness in one step), your own files placed by
@@ -84,6 +84,10 @@ app (EK-039).
 **2.5.0 (28 Dec 2026), the eighth stable version: the watch page** (EK-044). A video made on autopilot ends on a page: the video with an editor's keys, a button for every place to look at, the storyboard with a box under
 every picture, and one button that sends all of it to Claude. The same day as 2.4.0, from your first look at eight finished videos.
 
+**After 2.5.0 (29 Dec 2026 to 1 Jan 2027), ready on `develop` and not released yet.** One release will hold all of it: a gaming library that comes with the first gaming video (EK-049); jokes that stay current (EK-045); more than one video from a
+stream, when it is really there (EK-046); good gameplay found by itself (EK-051); three modes for how much work goes into a video (EK-048); lines spoken in your own voice (EK-047, first part); a stream's opening and jokes that a stranger understands (EK-052);
+what your viewers did, laid over your edit (SH-004); and the small faults found while editing your streams.
+
 ## Next versions
 From the AI-editing guide's good ideas, built EditKaro's way ([ideas-from-ai-editor-guide.md](ideas-from-ai-editor-guide.md)),
 most valuable first, each as its own version with tests and docs:
@@ -98,10 +102,9 @@ Ideas for after that (avatar videos and voice cloning, made B-roll and music, vo
 [future-enhancements.md](future-enhancements.md).
 
 ## What waits on you
-1. **A raw video of yours** (recorded on the S25; see [test.md](test.md)): then everything is tested on it.
-2. **DaVinci Resolve 21.2** is installed directly on Fedora (24 Nov), started on the NVIDIA card from the app menu:
-   open it once to check it starts ([resolve.md](resolve.md), 3.1).
-3. **The checks only you can do**, listed in [test.md](test.md).
+1. **The checks only you can do:** the open boxes in [test.md](test.md).
+2. **Your voice:** the 11 lines of [your-voice.md](your-voice.md), once.
+3. **The next raw video of you talking:** the first one on autopilot, measured from start to end.
 
 ## Claude usage per phase (rough, per hour of footage)
 These are early guesses of the content alone. What whole edits really used, measured in December 2026, is much more:

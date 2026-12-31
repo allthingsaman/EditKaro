@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **The guides are held against the program.** Every command, switch, setting and link that a page names is looked up by the tests now. Of 63 pages, one (an old plan) named commands that do not exist; it says so now.
 - **A silent place is found before the video is saved, not after it.** A frozen picture whose sound ends early and a pause in the recording right behind it are one silence to a viewer. `autopilot --check` hears both together now, with the music and
   the effects: on four finished videos it names the same places as the saved files do, to a tenth of a second, in about 2 seconds.
 - **A corrected word leaves the other "dollars" alone.** One misheard "dollars" was put right, and "375 dollars" in the posting texts changed with it. A plural of an everyday word counts as an everyday word now: it changes only in the line you corrected.

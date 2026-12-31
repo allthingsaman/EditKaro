@@ -41,6 +41,46 @@ class TheDocs(unittest.TestCase):
         self.assertEqual([c for c in cmds if f'python run.py {c}' not in helptext], [], "missing from run.py's help")
         self.assertEqual([c for c in cmds if f'run.py {c}' not in usage], [], 'missing from docs/usage.md')
 
+    def pages(self):
+        """Every page somebody reads: the guides, the skills, the helpers (what was once is told in the changelog and the research)."""
+        some = [*ROOT.glob('docs/*.md'), *ROOT.glob('docs/knowledge/*.md'), *ROOT.glob('*.md'), *ROOT.glob('.claude/skills/*/*.md'), *ROOT.glob('.claude/skills/*/references/*.md'), *ROOT.glob('.claude/agents/*.md')]
+        return [(p.relative_to(ROOT).as_posix(), p.parent, p.read_text(encoding='utf-8').splitlines()) for p in some if p.name not in ('CHANGELOG.md', 'CLAUDE.local.md', 'research.md')]
+
+    def test_no_page_names_a_command_or_a_switch_that_is_not_there(self):
+        """1 Jan 2027: a guide that says something the program doesn't know sends him into an error."""
+        cmds = {*commands()[0], *ALIASES}
+        code = '\n'.join(p.read_text(encoding='utf-8') for p in [*ROOT.glob('editkaro/*.py'), ROOT / 'run.py', ROOT / 'install.py'])
+        there = set(re.findall(r"'(--[a-z][a-z0-9-]*)'", code)) | {'--' + r for r in ('background', 'accent', 'accent2', 'text')}      # (colours.py makes these from its roles)
+        bad = []
+        for name, _, lines in self.pages():
+            for n, line in enumerate(lines, 1):
+                for m in re.finditer(r'python3? run\.py ([a-z][a-z-]*)([^`|]*)', line):
+                    if 'ClipKaro' in line or 'PostKaro' in line or m[1] == 'fetch':       # (their own commands)
+                        continue
+                    bad += [f'{name}:{n}: the command {m[1]}'] if m[1] not in cmds else []
+                    bad += [f'{name}:{n}: {m[1]} {f}' for f in re.findall(r'(?<![\w-])(--[a-z][a-z0-9-]*)', m[2].split('  ')[0]) if f not in there]
+        self.assertEqual(bad, [])
+
+    def test_every_link_between_the_pages_leads_somewhere(self):
+        bad = []
+        for name, folder, lines in self.pages():
+            for n, line in enumerate(lines, 1):
+                for u in re.findall(r'\]\(([^)#\s]+)(?:#[^)]*)?\)', line):
+                    if not re.match(r'[a-z]+:', u) and not (folder / u).exists():
+                        bad.append(f'{name}:{n}: {u}')
+        self.assertEqual(bad, [])
+
+    def test_the_guide_gives_the_defaults_the_program_has(self):
+        import json
+        usage = (ROOT / 'docs' / 'usage.md').read_text(encoding='utf-8')
+        bad = []
+        for key, said in re.findall(r'^\| `([a-z0-9_]+)` \| `([^`]*)` \|', usage, re.M):
+            if key in DEFAULT_SETTINGS:
+                have = json.dumps(DEFAULT_SETTINGS[key], ensure_ascii=False)
+                if said.strip() not in (have, have.strip('"')):
+                    bad.append(f'{key}: the guide says {said}, the program has {have}')
+        self.assertEqual(bad, [])
+
     def test_every_test_file_runs(self):
         selftest = (ROOT / 'editkaro' / 'selftest.py').read_text(encoding='utf-8')
         files = sorted(p.name for p in (ROOT / 'tests').glob('test_*.py'))

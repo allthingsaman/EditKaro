@@ -137,7 +137,7 @@ blind A/B test in the studio to check it sounds right.
 
 | Idea | How we could do it |
 |---|---|
-| **YouTube retention in the studio** (where viewers left) | PostKaro reads YouTube's numbers; the studio shows them over the strip, so the next edit learns from the drop-offs |
+| ✅ **YouTube retention** (where viewers left) | built 31 Dec 2026 (SH-004): PostKaro reads YouTube's numbers, `python run.py viewers` and the watch page show them over your edit ([usage.md](usage.md)) |
 | **Inserts** (a film clip with its own sound between two lines) | a B-roll kind that also places the clip's sound on A1 and pushes the voice later; rules from the playbook (never over a punchline) |
 | **"Eyes closed" in the face check** | a blink detector on the face crops; long closed eyes become a stretch to cover with B-roll |
 | **Split screens** (you and the film side by side) | a polish layout like the side box, with both pictures cropped to half the frame |
