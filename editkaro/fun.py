@@ -44,7 +44,7 @@ from . import fundraw as fd
 from . import funscene as fs
 from . import fit, jokes, lookfirst, modes
 from . import textmotion as tm
-from .common import CACHE, ROOT, die, fmt_ts, load_json, project_dir, rate, save_json, settings
+from .common import CACHE, ROOT, die, fmt_ts, for_new, load_json, project_dir, rate, save_json, settings
 
 FEELINGS = ('fail', 'shock', 'fear', 'win', 'funny', 'confused', 'angry', 'sad', 'awkward', 'sarcasm', 'hype', 'wait')
 MOOD_IS = {'money': 'win', 'reveal': 'win', 'love': 'funny', 'meme-ending': 'fail', 'meme-shock': 'shock', 'attention': 'hype', 'whoosh': 'hype'}   # the sound folders
@@ -322,6 +322,7 @@ def quiet_from(speech, t, most=MAY_MOVE_S):
     return t
 
 
+PAUSE_S = 0.8            # a pause this long in the recording ends a sentence (transcribe.sentences)
 NEXT_SCENE_S, INTO_IT_S = 2.0, 0.5      # a join is a new scene when the recording jumps so far; a stop that falls so little into it belongs to the scene before
 
 
@@ -335,11 +336,35 @@ def scene_ends(timeline):
     return out
 
 
-def stop_at(t, word, speech, ends):
+def cut_ends(timeline, words):
+    """The clean seconds where the cut joined two pieces, however little lies between them, and the sentence before it is over: its last word ends one, or
+    he paused there in the recording. (Right after it somebody may talk on at once: the ear hears one stream of words, the join is still a place to stop.)"""
+    from .common import is_sentence_end
+    from .polish import word_span
+    fps = float(rate(timeline['fps']))
+    v1 = sorted((x for x in (timeline.get('tracks') or {}).get('V1') or [] if 'rec_f' in x), key=lambda x: x['rec_f'])
+    joins = [b['rec_f'] / fps for a, b in zip(v1, v1[1:]) if a.get('media') != b.get('media') or abs(float(b.get('src_in') or 0.0) - float(a.get('src_out') or 0.0)) > 0.02]
+    said = sorted((b, k) for k, w in enumerate(words) for a, b in [word_span(timeline, w)] if a is not None)
+    out, i = [], -1
+    for x in joins:
+        while i + 1 < len(said) and said[i + 1][0] <= x + 0.03:
+            i += 1
+        if i < 0:
+            continue
+        k = said[i][1]
+        if words[k].get('ends') or is_sentence_end(words[k]['w']) or k + 1 >= len(words) or words[k + 1]['s'] - words[k]['e'] >= PAUSE_S:
+            out.append(x)
+    return out
+
+
+def stop_at(t, word, speech, ends, joins=()):
     """Where the video may stop for something at t (word: where the moment itself is): the next place at which nobody is in the middle of a sentence. When
-    the scene of that moment ends before that, its end: else the first picture of the next scene stood there (31 Dec 2026). None = no such place near."""
+    the scene of that moment ends before that, its end: else the first picture of the next scene stood there (31 Dec 2026). Else a join of the cut (joins:
+    `cut_ends`), when somebody talks on right after it: the stop lies exactly on it, so no picture of the next piece is seen before it. None = no such place near."""
     q = quiet_from(speech, t)
     end = next((x for x in ends if word - 0.05 <= x and t - INTO_IT_S < x < (t + MAY_MOVE_S if q is None else q)), None)
+    if end is None and (q is None or q > t + 0.02):
+        end = min((x for x in joins if word - 0.05 <= x and t - INTO_IT_S < x < (t + MAY_MOVE_S if q is None else q)), key=lambda x: abs(x - t), default=None)
     return q if end is None else end
 
 
@@ -359,6 +384,7 @@ def resolve(pdir, plan, timeline, anchor, words=None):
     words = words if words is not None else load_json(Path(pdir) / 'transcript' / 'words.json') or []
     speech = speech_spans(words, timeline, join=0.12)
     total, seen, look, ends = float(timeline['duration']), set(), look_of(pdir), scene_ends(timeline)
+    joins = cut_ends(timeline, words) if for_new(pdir, 'stop_at_joins', settings()) else ()
     chosen = {x.get('item') for x in items if isinstance(x, dict)}
     for k, it in enumerate(items, 1):
         name = str(it.get('id') or f'U{k}')
@@ -452,7 +478,7 @@ def resolve(pdir, plan, timeline, anchor, words=None):
                             clean_word(x)] for j, (a, b, x) in enumerate(at)]
             t, job['s'] = at[0][0], job['list'][-1][1]
         if stop and kind != 'endcard':
-            q = stop_at(t, min(moment, t), speech, ends)
+            q = stop_at(t, min(moment, t), speech, ends, joins)
             if q is None:
                 problems.append(f'{name}: the video would stop in the middle of what is said at {fmt_ts(t)}: anchor it on the last word of the sentence')
                 continue

@@ -130,6 +130,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_funjokes.py', top_level_dir=str(ROOT)))   # EK-045
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_funseen.py', top_level_dir=str(ROOT)))   # EK-052
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_small_faults.py', top_level_dir=str(ROOT)))   # the faults of 31 Dec 2026
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_faults_jan.py', top_level_dir=str(ROOT)))   # the faults of 1 Jan 2027
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_way_back.py', top_level_dir=str(ROOT)))   # EK-052
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_funmusic.py', top_level_dir=str(ROOT)))   # EK-045
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_funreplay.py', top_level_dir=str(ROOT)))   # EK-045

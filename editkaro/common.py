@@ -248,6 +248,9 @@ DEFAULT_SETTINGS = {
     'teaser_trim': True,          # ... and every second of it earns its place: the seconds in which a fresh helper sees nothing new are taken off; false = the
     #                               parts stay as long as they were chosen
     'teaser_words': True,         # EK-052: in that opening a line that is hard to hear gets its words on screen, and so does your strongest one; false = none
+    # 1 Jan 2027 (what had to be mended by hand in two stream videos). "new" = in videos begun from that day on: a finished one that is built again stays as
+    # you saw it; true = in every video; false = as before (one video: the same word in its project.json)
+    'stop_at_joins': 'new',       # a joke that stops the video right after your sentence may stop it at the cut itself, however little was cut out there
     'autopilot': 'streams',       # EK-042: which videos go through without questions: "streams" = one made from a whole stream; true = every video;
     #                               false = only when you say "autopilot" (per video: project.json "autopilot")
     'stream_videos': 'auto',      # EK-046: after a stream's first video: is there another one in it that somebody would click by itself? "one" = never look
@@ -455,6 +458,17 @@ def direction_line(pdir):
     amounts = '; '.join(f'{k}: {d[k]}' for k in ('pace', 'zooms', 'text', 'sfx', 'music', 'broll') if d.get(k))
     return (f"DIRECTION (the owner chose it; it comes before the style card's amounts): {d.get('name')}: {d.get('what')}"
             + (f' ({amounts})' if amounts else ''))
+
+
+NEW_FROM = '2027-01-01'
+
+
+def for_new(pdir, key, cfg=None):
+    """Does this video get a change of 1 Jan 2027 (settings[key]: "new", true or false; its project.json is stronger)? "new": only a video begun
+    from NEW_FROM on, so that a finished one that is built again, for one small wish of his, stays as he saw it."""
+    project = (load_json(Path(pdir) / 'project.json', {}) or {}) if pdir else {}
+    want = project.get(key, (settings() if cfg is None else cfg).get(key, 'new'))
+    return want if isinstance(want, bool) else str(project.get('created') or '') >= NEW_FROM
 
 
 def is_sentence_end(word):
