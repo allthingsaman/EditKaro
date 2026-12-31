@@ -39,7 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from .common import (OUTPUT, die, fmt_size, fmt_ts, imread, imwrite, load_json, own_clock, preferences_block, project_dir, save_json, settings)
-from . import autopilot, gameplay, modes
+from . import autopilot, gameplay, modes, opening
 from .shorten import numbers, parse_minutes
 
 PART_S = 1500.0               # a helper reads about this much of the stream (the breaks don't count)
@@ -576,7 +576,7 @@ def choose_input(w, rows):
          f'LENGTH: {own_clock(lo)} to {own_clock(target)}, the scenes decide: a stream in which much happens gets the longer one, one with '
          f'little the shorter. A scene that only fills minutes stays out. ') +
         f'"plays" is how long a scene is in the video when its empty moments are cut (code measured it). Your '
-        f'"scenes" together: {together}; then "spare": what you would add next, the best first, about {own_clock(target / 2)}.', *([gameplay.CHOOSE] if any(r.get('gameplay') for r in rows) else []), *scene_lines(w, rows)]
+        f'"scenes" together: {together}; then "spare": what you would add next, the best first, about {own_clock(target / 2)}.', *([gameplay.CHOOSE] if any(r.get('gameplay') for r in rows) else []), *([opening.CHOOSE] if opening.by_sight(w) else []), *scene_lines(w, rows)]
     from .morevideos import told
     L += ['', f"WRITE: {told(w.pdir, 'choice.json')}"]
     f = folder(w.pdir) / 'choose-input.txt'
@@ -587,6 +587,7 @@ def choose_input(w, rows):
 def scene_lines(w, rows):
     """Every scene of the stream as a helper that chooses reads it, and the story of each part."""
     good = sum(r['secs'] for r in rows if r['strength'] >= 3)
+    sig = opening.whole(w) if opening.by_sight(w) else None     # EK-052: where something happens in it, for the opening
     L = [f'ALL SCENES: {len(rows)}; those of strength 3 and more play {own_clock(good)} together.', '',
          'number, from-to in the stream, plays, kind, strength, what happens; needs: scenes that must be seen before it'
          + ('; GAMEPLAY: how good it is to watch without a word, 1 to 5, and its best seconds (the strength is the better of the two)' if any(r.get('gameplay') for r in rows) else '')]
@@ -598,7 +599,8 @@ def scene_lines(w, rows):
                  + (f" Why: {r['why']}." if r['why'] else '') + gameplay.seen_line(r)
                  + (f" Needs: {', '.join('S' + str(n) for n in r['needs'])}." if r['needs'] else '')
                  + (f" To know: {'; '.join(r['know'])}." if r['know'] else '')
-                 + (f" Line ({own_clock(r['at'])}): \"{r['say'][:140]}\"" if r['say'] else ''))
+                 + (f" Line ({own_clock(r['at'])}): \"{r['say'][:140]}\"" if r['say'] else '')
+                 + (opening.scene_line(sig, r) if sig else ''))
     for p in load_json(folder(w.pdir) / 'parts.json', []) or []:
         doc = load_json(folder(w.pdir) / f"{p['name']}.json", {}) or {}
         for k in ('so_far', 'open'):
@@ -650,9 +652,9 @@ def shorter(w, choice, rows):
     return out, problems
 
 
-def check_choice(doc, rows, words=(), first=True, most=None):
+def check_choice(doc, rows, words=(), first=True, most=None, seen=False):
     """What is wrong with a choice. first: the stream's first video, which takes the strongest scenes or says why not (a further one, EK-046, only tells its own story).
-    most: the longest it may be, to say how much room there is."""
+    most: the longest it may be, to say how much room there is. seen (EK-052): a part of the opening says what is seen in it; words are welcome, never needed."""
     from .common import norm_token
     problems, by = [], {r['n']: r for r in rows}
     if not isinstance(doc, dict) or not isinstance(doc.get('scenes'), list) or not doc['scenes']:
@@ -698,7 +700,11 @@ def check_choice(doc, rows, words=(), first=True, most=None):
             problems.append(f"\"opening\": {x.get('at')} is not inside a scene of the video")
         heard = {norm_token(v['w']) for v in words if v['e'] > s - 2 and v['s'] < e + 2}
         want = [t for t in (norm_token(v) for v in str(x.get('say') or '').split()) if t]
-        if words and (not want or sum(t in heard for t in want) < 0.6 * len(want)):
+        if seen and not str(x.get('seen') or '').strip():
+            problems.append(f"\"opening\": {x.get('at')} needs \"seen\": what a viewer sees happen there, in the picture")
+        if seen and not want:
+            pass                                            # (nobody has to talk while a bridge falls)
+        elif words and (not want or sum(t in heard for t in want) < 0.6 * len(want)):
             problems.append(f"\"opening\": \"{str(x.get('say'))[:50]}\" is not said at {x.get('at')} (copy the words of the line)")
         total += e - s
     if parts and not OPENING_S[0] * 0.6 <= total <= OPENING_S[1] * 1.15:
@@ -839,7 +845,7 @@ def owner_lines(doc, total):
     if marked := [f"{r['n']}: {why} ({own_clock(t)})" for r in rows for t, why in r.get('check') or []]:
         out.append('**Look at these before you upload** (they stay in unless you say so): ' + '; '.join(marked) + '.')
     if doc['opening']:
-        out.append('It opens with: ' + ', then '.join(f"\"{x['say']}\" ({x['at']})" for x in doc['opening']) + '.')
+        out.append('It opens with: ' + ', then '.join((x['seen'] if x.get('seen') else f"\"{x['say']}\"") + f" ({x['at']})" for x in doc['opening']) + '.')
     if further:
         if now < (doc.get('span') or [target])[0] * UNDER:
             out.append(f'It is shorter than your {asked(doc)}: its story is complete, and more scenes would only fill it up.')
@@ -1043,7 +1049,7 @@ def build(pdir, doc, name=None):
                    mode=p['mode'] if p.get('mode') is not None else modes.first(),      # EK-048: the stream's; a stream from before the modes: today's
                    **({'gaming_kind': kind} if (kind := (p.get('stream_whole') or {}).get('kind')) else {}),
                    stream={'from': pdir.name, **({'number': doc['number'], 'short_ok': not doc.get('to')} if doc.get('number', 1) > 1 else {}), 'to': doc['target'], **({'span': doc['span']} if doc.get('span') else {}), 'title': doc['title'], 'story': doc['story'], 'middles': middles, **({'show': show} if show else {}),
-                           'opening': [{'say': x['say'], 'at': x['at'], 'range': [there(seconds_of(x['at'])), there(seconds_of(x['to']))]}
+                           'opening': [{'say': x.get('say') or '', 'at': x['at'], **{k: x[k] for k in ('seen', 'reaction') if x.get(k)}, 'range': [there(seconds_of(x['at'])), there(seconds_of(x['to']))]}
                                        for x in doc['opening'] if there(seconds_of(x['at'])) is not None and there(seconds_of(x['to'])) is not None],
                            'scenes': [{'n': r['n'], 'what': r['what'], 'why': r['why'], 'kind': r['kind'], 'strength': r['strength'],
                                        'needs': r['needs'], 'range': [there(r['a']), there(r['b'])], 'plays': r['secs'],
@@ -1071,12 +1077,27 @@ def opening_lines(dst):
     out = []
     for x in (p.get('stream') or {}).get('opening') or []:
         a, b = x['range']
+        if x.get('seen') and opening.on(p):                 # EK-052: it is there for what is seen: with or without words
+            out.append({**with_lines(dst, a, b, words, lines), **{k: x[k] for k in ('seen', 'reaction') if x.get(k)}})
+            continue
         mine = [ln for ln in lines if ln['e'] > a + 0.1 and ln['s'] < b - 0.1]
         inside = [w for w in words if a - 0.3 <= w['s'] and w['e'] <= b + 0.3]
         if mine and inside:
             out.append({'from': f"L{mine[0]['n']}", 'to': f"L{mine[-1]['n']}", 'range': [inside[0]['s'], inside[-1]['e']],
                         'say': ' '.join(w['w'] for w in inside)})
     return out
+
+
+def with_lines(pdir, a, b, words=None, lines=None):
+    """A stretch of the recording as a part of cut.json's opening, also when nobody talks in it (EK-052): {"from", "to": the lines it touches, or
+    the last one before it, "range", "say": the words heard whole in it}. Its edges never cut a word."""
+    pdir = Path(pdir)
+    words = words if words is not None else load_json(pdir / 'transcript' / 'words.json') or []
+    lines = lines if lines is not None else load_json(pdir / 'transcript' / 'sentences.json') or []
+    a, b = opening.whole_words(a, b, words, (a + b) / 2)
+    mine = [ln for ln in lines if ln['e'] > a + 0.1 and ln['s'] < b - 0.1] or [ln for ln in lines if ln['s'] <= a][-1:] or lines[:1]
+    return {'from': f"L{mine[0]['n'] if mine else 1}", 'to': f"L{mine[-1]['n'] if mine else 1}", 'range': [round(max(0.0, a), 2), round(b, 2)],
+            'say': ' '.join(w['w'] for w in words if w['s'] >= a - 0.05 and w['e'] <= b + 0.05)}
 
 
 def listen(pdir, doc, quiet=False):
@@ -1256,8 +1277,12 @@ def step(pdir, quiet=False, k=1):
     doc = old if old.get('rows') and (old.get('key') == key or 'key' not in old and old.get('approved') and same_length) else None
     if not doc:
         rows, problems = shorter(w, choice, rows)
-        checked = old.get('opening') and old['opening'] == choice.get('opening')      # (its words were found once: the careful listen may write them another way)
-        problems += check_choice(choice, rows, () if checked else w.words, k == 1, within(span, span[1]))
+        checked = old.get('opening') and old.get('opening_asked', old['opening']) == choice.get('opening')      # (its words were found once: the careful listen may write them another way)
+        sight, told = opening.by_sight(w), []
+        problems += check_choice(choice, rows, () if checked else w.words, k == 1, within(span, span[1]), opening.asked(w, 'choose-input.txt' if k == 1 else 'more-input.txt'))
+        if sight and choice.get('opening') and not problems:                    # EK-052: every part of the opening onto what happens in the picture
+            placed, wrong, told = opening.placed(opening.whole(w), choice['opening'], [r for r in rows if r['n'] in {number_of(x) for x in choice['scenes']}], w.words)
+            problems += wrong
         if problems:
             for x in problems:
                 print(f'PROBLEM {x}')
@@ -1265,14 +1290,15 @@ def step(pdir, quiet=False, k=1):
         if 'key' not in old and old.get('sig') == sig(rows, choice, span if between else target):
             doc = old
         else:
-            doc = {**make(w, rows, choice, target, span, k > 1 and not old.get('to')), 'key': key,
+            more = {'opening_asked': choice['opening'], **({'opening_moved': told} if told else {})} if sight and choice.get('opening') else {}
+            doc = {**make(w, rows, {**choice, 'opening': placed} if more else choice, target, span, k > 1 and not old.get('to')), 'key': key, **more,
                    **({'number': k, 'from': morevideos.source(pdir, k), **({'to': old['to']} if old.get('to') else {})} if k > 1 else {})}
             if not old.get('rows'):
                 doc = made_before(pdir, doc)
             save_json(path_of(pdir, k), doc)
     if gameplay.waits(pdir, w.project, doc):                # EK-051: he isn't there: somebody fresh reads whether the story still flows
         rows, _ = shorter(w, choice, scenes(w)[0])
-        new, lines, waiting = gameplay.flow(w, doc, rows, lambda gone: {**doc, **make(w, rows, {**choice, 'scenes': [x for x in choice['scenes'] if number_of(x['id']) not in gone]}, target, span)})
+        new, lines, waiting = gameplay.flow(w, doc, rows, lambda gone: {**doc, **make(w, rows, {**choice, **({'opening': doc['opening']} if doc.get('opening_asked') else {}), 'scenes': [x for x in choice['scenes'] if number_of(x['id']) not in gone]}, target, span)})
         print('\n'.join(lines))
         if waiting:
             return None
@@ -1296,6 +1322,8 @@ def report(pdir, w, doc):
             print(f"NOTE {r['n']} needs {', '.join(map(str, lost))} before it, and that is left out: does it still make sense?")
     if doc.get('approved'):
         return
+    if doc.get('opening_moved'):                            # EK-052
+        print('\n'.join(f'NOTE {x}' for x in doc['opening_moved']))
     if autopilot.on(pdir):
         print(f'AUTOPILOT: don\'t show it, don\'t ask. Read it as a viewer: one story, a strong opening, as long as he wanted? Change it (--keep, --take) or go on: '
               f'python run.py stream {name} --approve   ("show me the list first": python run.py stream {name} --ask)')
@@ -1319,6 +1347,8 @@ def main():
     ap.add_argument('--no-browser', action='store_true', help='--open: print the link only')
     ap.add_argument('--approve', action='store_true', help='his yes: the video\'s own project is made')
     ap.add_argument('--note', default='', help='his words with the yes (kept)')
+    ap.add_argument('--opening', action='store_true', help='EK-052: of a video made from a stream: is something seen to happen in every part of its opening?')
+    ap.add_argument('--move', metavar='2,4', help='... these parts onto the event near them (all: every one that needs it; 1=163.0: onto this second of the recording; 3=out)')
     ap.add_argument('--more', action='store_true', help='EK-046: is there another video in this stream? What comes next to find out, then the answer')
     ap.add_argument('--video', type=int, default=1, metavar='K', help='the list of its 2nd, 3rd ... video (with --keep, --take, --to, --approve, --undo, --open)')
     ap.add_argument('--other', action='store_true', help='the same as --video 2')
@@ -1384,6 +1414,8 @@ def main():
             return
     if a.undo:
         return undo(pdir, k)
+    if a.opening or a.move:
+        return opening.report(pdir, a.move)
     if a.more:
         from . import morevideos
         return morevideos.look(pdir)

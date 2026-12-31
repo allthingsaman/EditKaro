@@ -72,7 +72,7 @@ def sign(pdir, note):
 
 def missing(pdir, timeline=None):
     """What has to happen before the finished video may be saved ([] = ready)."""
-    from . import critic, fun, modes, storyboard
+    from . import critic, fun, modes, opening, storyboard
     pdir = Path(pdir)
     timeline = timeline or load_json(pdir / 'timeline.json')
     if not timeline:
@@ -85,6 +85,8 @@ def missing(pdir, timeline=None):
     if full and critic.looks(pdir) and (looked or modes.decided(pdir, 'viewer_looks')[1] == 'video'):
         if fun.entertaining(pdir) and timeline.get('gaming') and not any(list((pdir / 'critic').glob(g)) for g in ('r*/viewer.json', 'viewer-*.json')):
             out.append('nobody watched it as a stranger: one editkaro-viewer helper (the polish skill, 2b)')
+    if full and opening.waits(pdir):                        # EK-052
+        out.append(f'nobody looked whether something is seen in every part of its opening: python run.py stream {name} --opening')
     qa = load_json(pdir / 'qa.json', {}) or {}
     if qa.get('sig') != storyboard.sig(timeline):
         out.append(f'the automatic checks are missing or older than this edit: python run.py together {name} (or qa {name})')

@@ -28,6 +28,7 @@ import random
 import string
 from pathlib import Path
 
+from . import opening
 from .common import OUTPUT, ROOT, die, load_json, own_clock, save_json, settings
 
 ANSWERS = ('yes', 'no', 'unsure')
@@ -127,7 +128,7 @@ def more_input(w, rows):
     L = _head(w, 'MORE') + [
         f'LENGTH: as long as its story needs, at most {own_clock(hi)}. It may be shorter than {own_clock(lo)}: a complete story is never filled up. '
         '"plays" is how long a scene is in the video when its empty moments are cut (code measured it).',
-        *scene_lines(w, rows), '',
+        *([opening.CHOOSE] if opening.by_sight(w) else []), *scene_lines(w, rows), '',
         f"THE FIRST VIDEO (it is made and stays as it is): \"{doc['title']}\". {doc['story']}",
         'Its scenes: ' + ', '.join(f"S{r['n']}" for r in doc['rows'] if r['take']), '', f"WRITE: {told(w.pdir, 'more.json')}"]
     f = d / 'more-input.txt'
@@ -136,7 +137,7 @@ def more_input(w, rows):
     return f, len('\n'.join(L)) // 4
 
 
-def check_more(doc, rows, words):
+def check_more(doc, rows, words, seen=False):
     """What is wrong with more.json."""
     from .stream import check_choice
     if not isinstance(doc, dict) or not isinstance(doc.get('videos'), list):
@@ -149,7 +150,7 @@ def check_more(doc, rows, words):
         if not isinstance(v, dict):
             out.append(f'{name} is not {{"title": ..., "scenes": [...]}}')
             continue
-        out += [f'{name}: {x}' for x in check_choice(v, rows, words, False)]
+        out += [f'{name}: {x}' for x in check_choice(v, rows, words, False, seen=seen)]
         out += [f'{name}: "{k}" is missing: {what}' for k, what in (('question', 'what a viewer wants to know after its first seconds'), ('click', 'why somebody clicks'),
                                                                     ('stay', 'why they stay to the end')) if not str(v.get(k) or '').strip()]
     return out
@@ -183,7 +184,7 @@ def idea_lines(w, doc, letter, rows, places):
         return text if len(text) <= SAY_MOST else text[:SAY_MOST].rsplit(' ', 1)[0] + ' ...'
     L, t = [], front(doc.get('opening'))
     if doc.get('opening'):
-        L.append(f'0:00-{own_clock(t)} it opens with moments from later: ' + ', then '.join(f"\"{x['say']}\"" for x in sorted(doc['opening'], key=lambda x: seconds_of(x['at']))))
+        L.append(f'0:00-{own_clock(t)} it opens with moments from later: ' + ', then '.join(x.get('seen') or f"\"{x['say']}\"" for x in sorted(doc['opening'], key=lambda x: seconds_of(x['at']))))
     for i, r in enumerate((r for r in doc['rows'] if r['take']), 1):
         own = reader.get(r['n'], r)
         places.setdefault(r['n'], []).append(f'{letter}{i}')
@@ -364,7 +365,7 @@ def look(pdir):
         print(f'-> is there another video in it? {f} (about {tokens} tokens)')
         print(f'next: one fresh editkaro-more-videos helper ("Input: {told(pdir, "more-input.txt")}"), then  python run.py stream {name} --more')
         return None
-    problems = check_more(more, rows, () if made_lists(pdir) else w.words)
+    problems = check_more(more, rows, () if made_lists(pdir) else w.words, opening.asked(w, 'more-input.txt'))
     if problems:
         for x in problems:
             print(f'PROBLEM {x}')

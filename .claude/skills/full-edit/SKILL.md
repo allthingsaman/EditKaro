@@ -144,7 +144,8 @@ stays the same path, with these differences:
 - **A whole stream (EK-030),** "edit this stream, 10 minutes": first the edit-video skill's "A whole stream": the list of scenes and his yes
   (that list **is** the first half of the plan: don't ask for the story again). Then everything here on the project it makes
   (`<stream>-10min`); project.json `"stream"` has the title, the story, each scene with why it was chosen, and the opening. The opening for
-  cut.json is printed by `stream --approve`; look at its moments before you take it over.
+  cut.json is printed by `stream --approve`; look at its moments before you take it over, and after the cut run `stream <video> --opening` (EK-052: the event itself is seen in every
+  part, the edit-video skill, "The opening").
 
 ## 0c. A documentary, or only his voice (EK-032)
 `ingest "<voice.wav>" --name <name>` takes a recording that is only a voice (wav, mp3, m4a, flac; `--vertical` for a vertical video): it says

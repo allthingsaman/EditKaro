@@ -249,6 +249,8 @@ class GoodGameplayStream(unittest.TestCase):
 
     def choose(self, p, take=True, **more):
         doc = json.loads(json.dumps(DATA['choice']))
+        for x in doc['opening']:                            # (EK-052: a part of the opening says what is seen in it)
+            x['seen'] = 'the bridge breaks in the middle'
         doc.update(more)
         if take:
             at = next(i for i, x in enumerate(doc['scenes']) if x['id'] == 'S47')

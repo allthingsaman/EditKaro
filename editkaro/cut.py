@@ -508,10 +508,21 @@ def build(pdir, project, words, takes, cut, cfg, removals):
                             'len_f': n, 'range': [round(p['a'], 3), round(p['b'], 3)]})
         return out
 
+    def event(part, ra, rb):
+        fa, fb = (int(round(Fraction(tl.clean_time(pieces, t, tl_fps)).limit_denominator(100000) * tl_fps)) for t in (ra, rb))
+        fa, fb = tl.cold_open_edges(fa, min(n_frames, fb), fa + int(tl_fps * 2 / 5), fb - int(tl_fps * 2 / 5), [it['rec_f'] for it in v1[1:]])
+        if fb - fa < int(tl_fps):
+            return None
+        said = ' '.join(w['w'] for i, w in enumerate(words) if not gone[i] and w['s'] >= ra - 0.05 and w['e'] <= rb + 0.05)
+        return {'f0': fa, 'f1': fb, 'len_f': fb - fa, 't0': round(float(Fraction(fa) / tl_fps), 4), 't1': round(float(Fraction(fb) / tl_fps), 4),
+                'lines': [part.get('from') or 'L1', part.get('to') or part.get('from') or 'L1'], 'say': said[:200], 'seen': str(part['seen'])[:200]}
+
     def hook(part):
         # a strong later line played first (a teaser); it stays in its place too. Kept out of the tracks: only the
         # preview and the Resolve files put it in front (timeline.with_cold_open), so every clean time stays as it is
         ra, rb = float(part['range'][0]), float(part['range'][1])
+        if part.get('seen') and project.get('stream'):      # EK-052: it is there for what is seen: with or without words, to the frame
+            return event(part, ra, rb)
         idx = [i for i, w in enumerate(words) if w['s'] >= ra - 0.01 and w['e'] <= rb + 0.01]
         inside = [words[i] for i in idx if not gone[i]]    # a retake cut out inside it stays out
         if idx and not gone[idx[0]] and not gone[idx[-1]]:
@@ -545,7 +556,8 @@ def build(pdir, project, words, takes, cut, cfg, removals):
             if h:
                 hooks.append(h)
             elif op.get('parts'):
-                print(f"   ! the opening's line {part.get('from')}-{part.get('to')} has words that were cut out (or is "
+                print(f"   ! the opening's \"{part['seen']}\" is cut out of the video (or is under a second): left out of the opening" if part.get('seen') and project.get('stream') else
+                      f"   ! the opening's line {part.get('from')}-{part.get('to')} has words that were cut out (or is "
                       'under a second): left out of the opening', flush=True)
         if hooks:
             cold_open = tl.cold_open_of(hooks)
@@ -674,6 +686,9 @@ def run(pdir, only_check=False):
         for ln in after_cut(pdir, project, timeline):
             print(ln)
     if project.get('stream'):
+        from .opening import after_cut as opens           # EK-052: is something seen in every part of a stream's opening?
+        for ln in opens(pdir, project):
+            print(ln, flush=True)
         from .stream import after_cut as as_long         # EK-030: a video made from a whole stream
         for ln in as_long(project, timeline):
             print(ln)

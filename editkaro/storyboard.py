@@ -344,6 +344,11 @@ def sig(timeline):
     return hashlib.md5((polish_sig(timeline) + extra).encode()).hexdigest()[:16]
 
 
+def seen_or_said(p):
+    """A part of the opening in words: what is seen in it (EK-052), else what is said."""
+    return p['seen'][:120] + (f", \"{p['say'][:90]}\"" if p.get('say') else '') if p.get('seen') else f"\"{p['say'][:90]}\""
+
+
 def events(pdir, timeline):
     """[(clean seconds, text, ids)] of everything that changes on screen or in the sound."""
     fps = rate(timeline['fps'])
@@ -360,10 +365,10 @@ def events(pdir, timeline):
                 ', black and white' if (co.get('look') or {}).get('style') == 'bw' else '') + (
                 f", \"{co['look']['label']}\" at the top" if (co.get('look') or {}).get('label') else '')
             if len(hooks) == 1:
-                out.append((0.0, f"Cold open: {what} plays first, \"{p['say'][:90]}\"; then the video from the start",
+                out.append((0.0, f"Cold open: {what} plays first, {seen_or_said(p)}; then the video from the start",
                             ['cold_open']))
             else:
-                out.append((0.0, f"Cold open, line {k + 1} of {len(hooks)}: {what}, \"{p['say'][:90]}\"",
+                out.append((0.0, f"Cold open, line {k + 1} of {len(hooks)}: {what}, {seen_or_said(p)}",
                             ['cold_open', f'hook_{k + 1}']))
         if co.get('break'):                             # 2.1.0: the TV break between them, a beat of its own
             out.append((0.0, 'The TV break: ' + ('your own clip' if co['break'].get('yours') else 'colour bars with a beep')
@@ -523,7 +528,7 @@ def beats(pdir, timeline):
             b['script'] = [(f"L{x[0]['n']}", ' '.join(words[i]['w'] for i in x[1])) for x in rows
                            if min(x[3], a1) - max(x[2], a0) > min(0.25, (x[3] - x[2]) / 2)]
             if co.get('parts'):                         # a piece of a line: only the words the hook plays
-                b['script'] = [(str(hook["lines"][0]), hook['say'])]
+                b['script'] = [(str(hook["lines"][0]), hook['say'])] if hook['say'] or not hook.get('seen') else []
         else:
             nxt = b['end'] if k + 1 < len(out) else total + 1
             b['script'] = [(f"L{x[0]['n']}", ' '.join(words[i]['w'] for i in x[1])) for x in rows

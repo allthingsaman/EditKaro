@@ -242,6 +242,8 @@ DEFAULT_SETTINGS = {
     #                               before (per video: project.json "gaming_kind": "entertainment" or "walkthrough")
     'gaming_gameplay': True,      # EK-051: a stream's scenes are rated for good gameplay too, not only for what you say; the story decides what of it comes in.
     #                               false = rated by the words alone, as before
+    'stream_teaser': 'seen',      # EK-052: a stream's video opens with moments in which something is seen to happen, with your reaction; "words" = with
+    #                               your strongest lines, whatever the picture shows, as before
     'autopilot': 'streams',       # EK-042: which videos go through without questions: "streams" = one made from a whole stream; true = every video;
     #                               false = only when you say "autopilot" (per video: project.json "autopilot")
     'stream_videos': 'auto',      # EK-046: after a stream's first video: is there another one in it that somebody would click by itself? "one" = never look
