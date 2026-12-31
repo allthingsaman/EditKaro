@@ -696,7 +696,8 @@ def _check(pdir, plan, timeline, anchor, words):
     for j in jobs:
         if j['stop'] and any(-0.2 < j['t'] - t < 1.2 for t, _ in lines):
             notes.append(f"{j['id']}: a character of the game is speaking around {fmt_ts(j['t'])}: is the sentence over when the video stops?")
-    from . import funplace
+    from . import funplace, funwho
+    notes += funwho.notes(pdir, jobs)
     notes += funplace.notes(pdir, plan, timeline, jobs, place_of(pdir, timeline, words))      # (a stop while his face is still coming closer)
     stops = [j for j in jobs if j['stop']]
     if stops:

@@ -242,6 +242,8 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   - **A joke never covers what it talks about (1 Jan 2027).** Code keeps his webcam and the game's writing free, and takes the calmer one of a design's usual places (settings `"joke_calm_place"`), but it doesn't know what the joke is about:
     a list on a phone, the feet of a man who hangs upside down. After `--build`, look at each one on `sheet.jpg` with that question; when it lies there, `"where": [x, y]` (shares; the middle of the joke) puts it beside the thing.
   - An `endcard`: the last picture, words and a sound. The opening: the funniest exchange whole, with its meme, inside the first 10 seconds.
+  - "3 clips of the same person" from `--check` (1 Jan 2027, by the name in the clip's description or by his face): fine as a running joke, else another clip for one of them. It is only a hint: look at them, never swap a clip that says exactly
+    what he said.
   - "was in <video> too" from `--check`: take one of those it names, unless this one says exactly what he said.
   - `--build`, then look at `polish/fun/sheet.jpg`, then the viewer, as below. `polish/fun-credits.md` also has the credit lines of the music: they go into the description (`post` does it).
 - **`(THE SHELF is being filled right now ...)` in the input (EK-049, the first gaming video on a computer):** use what is there, never wait. `(... wait for one look)`: `fun --fill --status`, look at the sheet once,

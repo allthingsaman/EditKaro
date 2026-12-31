@@ -12,7 +12,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import assets, broll, captions, cut, fun, funbright, funcalm, funplace, gameviews, opening, saidagain, scenestart, streamclip, teaser, teaserwords  # noqa: E402
+from editkaro import assets, broll, captions, cut, fun, funbright, funcalm, funplace, funwho, gameviews, opening, saidagain, scenestart, streamclip, teaser, teaserwords  # noqa: E402
 from editkaro.common import for_new, load_json, save_json  # noqa: E402
 from tests import test_fun, test_teaser  # noqa: E402
 
@@ -599,6 +599,65 @@ class TheCalmerPlace(unittest.TestCase):
             for made, want in (('2026-12-30', False), ('2027-01-02', True)):
                 save_json(Path(tmp) / 'project.json', {'created': made})
                 self.assertIs(funcalm.on(tmp), want)
+
+
+class TheSamePersonThreeTimes(Rules):
+    """Three clips of one man in a video: named once, by the name in the description or by his face."""
+
+    @staticmethod
+    def face(k, like=1.0):
+        """A made-up fingerprint of person k; like: how much it is like his others."""
+        v = np.zeros(128)
+        v[k], v[20 + round(like * 100)] = like, (1 - like * like) ** 0.5
+        return v
+
+    def told(self, rows, faces):
+        items = []
+        for n, (i, what) in enumerate(rows):
+            self.row(id=i, kind='full', s=1.0, talks=False, sound=False, what=what)
+            items.append({'id': f'U{n}', 'kind': 'meme', 'item': i, 'anchor': {'event': f'F0{n + 1}'}})
+        with mock.patch.object(funwho, 'known_faces', lambda *_: faces):
+            jobs = [{'id': x['id'], 'kind': 'meme', 't': 10.0 * n, 'row': fun.by_id(x['item'])} for n, x in enumerate(items)]
+            return funwho.notes(self.dir, jobs)
+
+    def test_whose_name_a_description_begins_with(self):
+        for what, want in (('Comedian Ravi Das stands on a stage.', 'Ravi Das'), ('Politician Hari Lal shouts.', 'Hari Lal'), ('A man in a cap shouts at Ravi Das.', ''), ('An old man smiles.', ''), ('', ''),
+                           ('Shatrughan laughs', ''), ('Meera Bai Joshi points and yells.', 'Meera Bai Joshi')):
+            self.assertEqual(funwho.name_of({'what': what}), want, what)
+
+    def test_by_name_by_face_and_not_for_two(self):
+        ravi = [('a', 'Comedian Ravi Das stands on a stage.'), ('b', 'Ravi Das laughs.')]
+        self.assertEqual(self.told(ravi, {}), [])                                                   # (two are fine)
+        got = self.told([*ravi, ('c', 'A man in white speaks.')], {'a': [self.face(1)], 'b': [self.face(1, 0.5)], 'c': [self.face(1, 0.9)]})
+        self.assertEqual(len(got), 1)
+        self.assertIn('(Ravi Das): U0 0:00.0, U1 0:10.0, U2 0:20.0', got[0])
+        self.assertEqual(self.told([*ravi, ('c', 'A man in white speaks.')], {'a': [self.face(1)], 'b': [self.face(1)], 'c': [self.face(2)]}), [])
+        three = [('d', 'A man shouts.'), ('e', 'A man in a red shirt.'), ('f', 'Two men on a roof.')]
+        self.assertIn('3 clips that seem to show the same person', self.told(three, {'d': [self.face(1)], 'e': [self.face(1, 0.9)], 'f': [self.face(3), self.face(1, 0.8)]})[0])
+        self.assertEqual(self.told(three, {'d': [self.face(1)], 'e': [self.face(1, 0.55)], 'f': [self.face(1, 0.5)]}), [])      # (only a little alike)
+
+    def test_two_people_of_one_clip_and_two_names_are_two_people(self):
+        rows = [{'id': i, 'what': w} for i, w in (('a', 'Ravi Das laughs.'), ('b', 'Two men talk.'), ('c', 'Hari Lal points.'))]
+        got = funwho.people(rows, {'a': [self.face(1)], 'b': [self.face(1), self.face(2)], 'c': [self.face(2)]})
+        self.assertEqual(sorted(got), [('Hari Lal', ['b', 'c']), ('Ravi Das', ['a', 'b'])])         # (never all three as one)
+        self.assertEqual(funwho.people(rows[::2], {'a': [self.face(1)], 'c': [self.face(1)]}), [])
+
+    def test_a_running_joke_and_a_computer_without_the_models(self):
+        rows = [('a', 'Ravi Das laughs.'), ('b', 'Ravi Das sings.'), ('c', 'Ravi Das runs.')]
+        self.assertEqual(len(self.told(rows, {})), 1)
+        jobs = [{'id': f'U{k}', 'kind': 'meme', 't': 1.0 * k, 'running': True, 'row': fun.by_id(i)} for k, (i, _) in enumerate(rows)]
+        self.assertEqual(funwho.notes(self.dir, jobs), [])
+        from editkaro import vision
+        with mock.patch.object(vision, 'here', lambda name: False):
+            self.assertEqual(funwho.known_faces(self.dir, [fun.by_id('a')]), {})
+
+    def test_each_clip_is_looked_at_once(self):
+        from editkaro import vision
+        self.row(id='a', kind='full', s=1.0, path='a.mp4', what='A man.')
+        with mock.patch.object(vision, 'here', lambda name: True), mock.patch.object(funwho, 'faces_of', return_value=[self.face(1)]) as look:
+            for _ in range(2):
+                self.assertAlmostEqual(funwho.known_faces(self.dir, [fun.by_id('a')])['a'][0][1], 1.0)
+        self.assertEqual(look.call_count, 1)
 
 
 def funcalm_size(design):
