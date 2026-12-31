@@ -157,7 +157,8 @@ gaming community, not a copy of one channel.
 5. **A look says a feeling:** red = rage, green = absurd, pink = proud or in love, grey = beaten, old film = long ago or fear, a bent picture = shock or
    disbelief. 1 to 4 s, with a sound.
 6. **A joke has a sound** (EditKaro's own rule; in the watched videos a sound was noted at one in five written jokes and cards): a written joke, a black
-   card or a frozen picture without one felt like a mistake in the first stream videos, unless the silence is the joke.
+   card or a frozen picture without one felt like a mistake in the first stream videos, unless the silence is the joke. The same is true of a picture that goes on standing after its short
+   sound is over (a 0.3 s "pop" under 3 s of picture): one video had 13 such places, 25 s together, where nothing at all was heard. `polish --check` names each and offers sounds that last.
 7. **Viewers' comments are part of the show** in a third of the videos: 3 to 11 of them, shown just before he answers.
 8. **Nothing covers the first reaction.** It happens, he reacts, then the joke. A clip in which somebody speaks stops the video.
 9. **The rough words stay.** They are how people talk; the title and the thumbnail stay clean. A joke about a religion or a caste, or with a double meaning, stays too: he

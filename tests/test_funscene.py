@@ -78,7 +78,7 @@ class Free(TheRules):
     def test_a_still_picture_longer_than_its_sound_is_told(self):
         self.sound()                                            # (1 s)
         frozen = {'id': 'U1', 'kind': 'freeze', 'item': 'dhol', 'text': 'bas ek phal', 'anchor': X}
-        self.assertIn('silent at its end: U1', ' '.join(self.check({**frozen, 's': 3.0})[2]))
+        self.assertRegex(' '.join(self.check({**frozen, 's': 3.0})[2]), r'U1 \(.*\): silent at its end')
         self.assertNotIn('silent at its end', ' '.join(self.check({**frozen, 's': 2.0})[2]))
 
     def test_stops_may_come_close_together(self):               # (his words, 27 Dec 2026: "don't hold back": the situation decides, no number)

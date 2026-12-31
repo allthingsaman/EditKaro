@@ -4,6 +4,7 @@ Copied from ClipKaro's clipper/common.py (same owner, MIT licence) and adapted f
 EditKaro's settings, a fuller `probe` (exact frame rate, codecs, audio tracks), and `sound_key` from
 ClipKaro's clipper/asrbench.py (compare Hindi and Roman spellings by sound).
 """
+import functools
 import hashlib
 import json
 import os
@@ -463,9 +464,11 @@ def has_devanagari(text):
     return any('ऀ' <= c <= 'ॿ' for c in text or '')
 
 
+@functools.lru_cache(maxsize=100_000)
 def norm_token(text):
     """Comparable form of a word: lower case, letters + Hindi vowel signs + digits only, and one
-    spelling for nukta letters (ज़ = ज). 'करेंगे।' -> 'करेंगे', 'Business,' -> 'business'."""
+    spelling for nukta letters (ज़ = ज). 'करेंगे।' -> 'करेंगे', 'Business,' -> 'business'. (The same word is asked for
+    again and again: 570,000 times in one `polish --check`. What it is never changes, so it is remembered.)"""
     t = unicodedata.normalize('NFC', text or '').lower().replace('़', '')
     return ''.join(c for c in t if unicodedata.category(c)[0] in 'LMN' or c in "$%'")
 

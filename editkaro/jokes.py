@@ -99,6 +99,33 @@ def design_of(j):
     return LETTERS[j['kind']]
 
 
+# ... and where its sound falls before anything is drawn (assets/jokes/jokes.js, "hit"; the ones that depend on the words are in usual_hit)
+HITS = {'dry': 0.2, 'title': 0.45, 'place': 0.42, 'report': 1.12, 'news': 0.42, 'tribute': 0.3, 'phone': 0.16, 'trophy': 0.14, 'mission': 0.2, 'note': 0.23, 'wanted': 0.25, 'award': 0.3, 'sign': 0.42,
+        'board': 0.42, 'stamp': 0.21, 'meter': 1.155, 'clock': 0.3, 'call': 0.2, 'score': 0.55, 'error': 0.1, 'navi': 0.25, 'thought': 0.14}
+
+
+def usual_hit(j):
+    """The second at which a joke's sound falls, known before it is drawn (the drawing measures the real one). 0 = with its beginning."""
+    d = design_of(j)
+    if d is None:
+        return 0.0
+    data, text = j.get('data') or {}, str(j.get('text') or '')
+    if d == 'bill':
+        n = 1 + len((data.get('rows') or [])[:6])
+        return round(0.24 + n * min(0.26, 1.2 / n), 3)
+    if d == 'search':
+        return round(0.28 + min(1.1, 0.05 * len(text)), 3)
+    if d == 'slam':
+        return round(0.27 + 0.26 * text.count('|'), 3)
+    if d == 'rating':
+        n = re.search(r'\d+(?:[.,]\d+)?', str(data.get('stars') or text))
+        return round(0.4 + 0.1 * max(0, -int(-float(n[0].replace(',', '.')) // 1) - 1), 3) if n else 0.4
+    if d == 'choice':
+        n = len((data.get('options') or [])[:4])
+        return round(max(0.8 + 0.09 * n, min(float(j.get('s') or DESIGNS[d]['s']) - 1.2, 0.6 + 0.5 * n)), 3)
+    return HITS.get(d, 0.3)                                 # (letters: a small line first, then the big one)
+
+
 def problems_of(j):
     """What is wrong with an entry's design, in words ([] = nothing)."""
     d, data, out = j.get('design'), j.get('data'), []

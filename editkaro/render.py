@@ -382,6 +382,9 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
     elif (pdir / 'preview.mp4').exists():               # an old preview that no longer matches the edit
         (pdir / 'preview.mp4').unlink()
     write_all(pdir, timeline, quiet=quiet)              # 0.8.0: clean.srt, preview.srt, resolve/captions.srt
+    if not quiet:                                       # 31 Dec 2026: is there a place without any sound in the file that was saved?
+        from .funquiet import file_line
+        print(f'   {file_line(burned if (burned := pdir / "preview.mp4").exists() else out)}')
     return out
 
 

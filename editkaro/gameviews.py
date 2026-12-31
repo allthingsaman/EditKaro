@@ -111,30 +111,39 @@ def plain(timeline):
 
 def near_words(pdir, project, spans, name='near.json', around=NEAR_S):
     """[(recording second, [the lines there], fail title or None, [the lines' boxes])] read NEAR_FPS times a second in and around
-    every (a, b) of the recording, kept in game/<name>."""
+    every (a, b) of the recording. Each stretch is read once and kept in game/<name>: one moved zoom reads its own seconds again,
+    not everybody's. (Until 31 Dec 2026 all three kinds of stretches were written into one file and threw each other out: every
+    `polish --check` read a minute of pictures twice.)"""
     from . import gamescan
     scan = gamescan.fresh(pdir, 'scan.json')
-    path = Path(pdir) / 'game' / 'near.json'
-    key = hashlib.md5(json.dumps([gamescan.SCAN_V, scan and scan.get('key'), [[round(v, 2) for v in s] for s in spans], around, NEAR_FPS]).encode()).hexdigest()
+    path = Path(pdir) / 'game' / name
+    base = [gamescan.SCAN_V, scan and scan.get('key')]
+    key = hashlib.md5(json.dumps([*base, [[round(v, 2) for v in s] for s in spans], around, NEAR_FPS]).encode()).hexdigest()
     old = load_json(path, {}) or {}
-    if old.get('key') == key:
+    if old.get('key') == key and 'rows' in old:          # (a file from before: as good as it was)
         return [tuple(r) for r in old['rows']]
+    about = hashlib.md5(json.dumps([*base, around, NEAR_FPS, [[s['path'], s.get('size'), s['offset'], s['duration']] for s in project['sources']]], default=str).encode()).hexdigest()
     from .common import part_zero
-    rows, seen = [], set()
+    known = dict(old.get('spans') or {}) if old.get('about') == about else {}
+    rows, seen, new = [], set(), False
     for a, b in spans:
         a, b = max(0.0, a - around), min(float(project['duration']) - 0.1, b + around)
         src = next((s for s in reversed(project['sources']) if a >= s['offset'] - 1e-6), project['sources'][0])
         b = min(b, float(src['offset']) + float(src['duration']) - 0.05)
-        for t, img in _frames(src['path'], a - part_zero(src), b - a, NEAR_FPS, gamescan.W, gamescan.H):
-            t = round(a + t, 2)
-            if t in seen:
+        at = f'{a:.2f}-{b:.2f}'
+        if at not in known:
+            got = [[round(a + t, 2), gamescan.read_screen(img)] for t, img in _frames(src['path'], a - part_zero(src), b - a, NEAR_FPS, gamescan.W, gamescan.H)]
+            if not got:                                  # (the recording can't be read: ask again next time)
                 continue
-            seen.add(t)
-            rows.append((t, gamescan.read_screen(img)))
+            known[at], new = got, True
+        for t, x in known[at]:
+            if t not in seen:
+                seen.add(t)
+                rows.append((t, dict(x)))
+    if new:
+        save_json(path, {'about': about, 'spans': known})
     gamescan.short_lines([x for _, x in rows], [x for _, _, x in scan['shows']] if scan else ())
-    rows = [(t, x.get('sub') or [], x.get('fail'), x.get('at') or []) for t, x in sorted(rows, key=lambda x: x[0])]
-    save_json(path, {'key': key, 'rows': rows})
-    return rows
+    return [(t, x.get('sub') or [], x.get('fail'), x.get('at') or []) for t, x in sorted(rows, key=lambda x: x[0])]
 
 
 def _frames(path, start, length, fps, w, h):

@@ -198,8 +198,11 @@ def main():
         print(f"-> written down: {r['what']} ({r['why']})")
         return
     if a.check:
+        from . import funquiet
         left = missing(pdir)
         print('-> ready: every check was made on this very edit' if not left else 'NOT READY:\n  - ' + '\n  - '.join(left))
+        if quiet := funquiet.left_line(pdir, load_json(pdir / 'timeline.json') or {}):
+            print(f'to know (nothing waits for it): {quiet}')
         raise SystemExit(1 if left else 0)
     if a.report:
         print('\n'.join(report(pdir)))

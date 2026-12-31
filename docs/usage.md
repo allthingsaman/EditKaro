@@ -163,6 +163,8 @@ Every video made from a stream is one, unless you say "walkthrough". 24 more hig
 
 - **No number.** The moment decides: six memes in one minute, none in the next. Still checked by code: nothing over your words or before your own reaction, one thing on the
   picture at a time, the same meme once (unless it is a running joke), a sound with every written joke, black card and frozen picture.
+- **No silent place under a picture that stands.** When nothing is heard for 1.2 seconds or more, `polish --check` names the place and offers up to three sounds that last as long as the picture;
+  `autopilot --check` says how many are left, and a saved video is listened to once at the end. Nothing is changed by itself. The silence is the joke? `"silence": true` in polish.json.
 - **Music at the moment.** A chase, a wait, sneaking, a sad fail, a win: a piece starts with it and stops with it, or dead right before the joke. Under your words it is
   quiet enough to hear every one, in your pauses it comes up. On its own clip on A2 in Resolve.
 - **A word on the meme says who it stands for:** "Chat", "Me", your friend.

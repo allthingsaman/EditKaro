@@ -334,7 +334,7 @@ def resolve(pdir, plan, timeline, anchor, words=None):
     items, more_problems, more_notes = funjokes.settle(pdir, items)       # EK-045: of a joke with several ideas the one the judge chose
     problems, notes = problems + more_problems, notes + more_notes
     rows = {r['id']: r for r in shelf()} if any(x.get('item') or x.get('kind') == 'music' for x in items if isinstance(x, dict)) else {}
-    ev = events(pdir, timeline) if any((x.get('anchor') or {}).get('event') for x in items) else {}
+    ev = events(pdir, timeline) if any((x.get('anchor') or {}).get('event') or isinstance(x.get('until'), dict) and x['until'].get('event') for x in items if isinstance(x, dict)) else {}
     words = words if words is not None else load_json(Path(pdir) / 'transcript' / 'words.json') or []
     speech = speech_spans(words, timeline, join=0.12)
     total, seen, look = float(timeline['duration']), set(), look_of(pdir)
@@ -447,7 +447,7 @@ def resolve(pdir, plan, timeline, anchor, words=None):
         jobs.append(job)
     jobs.sort(key=lambda j: j['t'])
     for j in [j for j in jobs if j['kind'] == 'music']:
-        end = _until(j, jobs, timeline, speech, anchor, ev or events(pdir, timeline))
+        end = _until(j, jobs, timeline, speech, anchor, ev)
         if isinstance(end, str):
             problems.append(f"{j['id']}: {end}")
             jobs.remove(j)
@@ -492,7 +492,7 @@ def _until(j, jobs, timeline, speech, anchor, ev):
 def _free_check(pdir, jobs):
     """What still holds when no number does (EK-041): one thing on the picture at a time, a sound with every freeze, black cut and written joke,
     a plain effect not over and over, and nothing his last videos had when there is something else."""
-    problems, notes, late = [], [], funlib.lately(Path(pdir).name)
+    problems, notes, late, every = [], [], funlib.lately(Path(pdir).name), None
     shown = [j for j in jobs if j['kind'] not in ('sound', 'music') and not j['stop']]
     for a, b in zip(shown, shown[1:]):
         if b['t'] < a['t'] + a['s'] - 0.02:
@@ -509,7 +509,8 @@ def _free_check(pdir, jobs):
             problems.append(f"{j['id']}: {j['item']} is a clip without sound, and the video stops for it: \"with\": a sound from the shelf (python run.py fun --find \"<feeling>\"), or \"sound\": false "
                             'when the silence is the joke')
         if j.get('item') in late and not j.get('running') and j.get('row') and not (j['kind'] != 'meme' and float(j['row'].get('s') or 9) <= PLAIN_S) and not j['row'].get('mine'):
-            like = [r['id'] for r in funlib.in_order([r for r in shelf() if r['kind'] == j['row']['kind'] and r['feeling'] == j['row']['feeling'] and r.get('state') != 'fading'], Path(pdir).name)
+            every = shelf() if every is None else every      # (every file of it is looked for: once, not once for each thing)
+            like = [r['id'] for r in funlib.in_order([r for r in every if r['kind'] == j['row']['kind'] and r['feeling'] == j['row']['feeling'] and r.get('state') != 'fading'], Path(pdir).name)
                     if r['id'] not in late and all(r['id'] != x.get('item') for x in jobs)][:3]
             notes.append(f"{j['id']}: {j['item']} was in {late[j['item']]} too" + (f": another one? {', '.join(like)}" if like else ''))
     plain = {}
@@ -518,10 +519,8 @@ def _free_check(pdir, jobs):
             if j['t'] - plain.get(j['item'], -99.0) < PLAIN_APART_S:
                 problems.append(f"{j['id']}: the sound {j['item']} played {j['t'] - plain[j['item']]:.0f} s before: another one, or none")
             plain[j['item']] = j['t']
-    short = [f"{j['id']} ({fmt_ts(j['t'])}: stands {j['s']:.1f} s, its sound is over after {float(j['row']['s']):.1f} s)" for j in jobs
-             if j['stop'] and j['kind'] in ('freeze', 'black') and j.get('row') and j['s'] - float(j['row'].get('s') or 9) > HUSH_S]
-    if short:
-        notes.append(f"silent at its end: {', '.join(short)}: a shorter \"s\", a longer sound, or is the silence the joke?")
+    from . import funquiet
+    notes += funquiet.notes(pdir, jobs)                     # a line of its own for every picture that stands without a sound
     strict = [f"{j['id']} ({j['item']})" for j in jobs if (j.get('row') or {}).get('strict')]
     if strict:
         notes.append(f"from an owner known to be strict: {', '.join(strict)}: a claim on the video is likelier (he said: use it when the moment needs it)")
@@ -1268,7 +1267,7 @@ def _lines_free(pdir, timeline, want):
          'nothing more, or one short sound. Does it need help? One of the three choices, never all three. Is nothing happening for 20 seconds? Then something belongs there, or the '
          'stretch goes (cut.json). Good highlight videos have 3 to 7 added things a minute, the busiest minute 12, a tense or honest one none.',
          'Never over a word he says (a clip that talks stops the video), never before his own reaction, one thing on the picture at a time. Every freeze, black card and written joke has a '
-         'sound ("item"), unless the silence is the joke ("sound": false). Rough words, gaali and politics stay as he said them and may get a meme that swears too. Nothing he or a '
+         'sound ("item") that is heard as long as the picture stands, unless the silence is the joke ("sound": false; "silence": true = a short sound, then nothing). Rough words, gaali and politics stay as he said them and may get a meme that swears too. Nothing he or a '
          'friend said goes out because it is rough, about a religion or a caste, or has a double meaning: he watches the video before he uploads it. Name such a place for him in polish.json '
          '"look_first": [{"anchor": {"line": "L12", "say": "his word"}, "why": "a joke about a religion"}] (it stands on top of the storyboard). What YOU add is no sexual picture or '
          'sound, no hate against people for their religion or caste, and laughs at no real child. Out of the video: only private data (a phone number, an address, a password, a bank or account '
