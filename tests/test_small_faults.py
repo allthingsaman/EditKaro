@@ -8,10 +8,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import autopilot, fixword, funjokes, funquiet, jokes, transcribe  # noqa: E402
+from editkaro import autopilot, fixword, fun, funjokes, funquiet, gameviews, jokes, transcribe  # noqa: E402
 from editkaro.common import load_json, save_json  # noqa: E402
 from tests import test_fun  # noqa: E402
 
@@ -191,6 +193,86 @@ class LineNumbers(unittest.TestCase):
         save_json(self.dir / 'transcript' / 'sentences.json', [{'n': 1, 'i0': 0, 'i1': 3, 's': 0.0, 'e': 2.0, 'text': 'x'}])      # (not these words' lines)
         self.fix('samundar', 'Sagar')
         self.assertEqual(len(self.lines()), 6)
+
+
+class Stops(test_fun.TheRules):
+    """Where the video waits, and what it shows while it does."""
+    for name in [n for n in dir(test_fun.TheRules) if n.startswith('test_')]:
+        locals()[name] = None
+    del name
+
+    def test_a_stop_that_waits_for_the_sentence_names_the_new_second(self):
+        jobs, problems, notes = self.check({'id': 'U1', 'kind': 'freeze', 'anchor': {'line': 'L1', 'say': 'today'}, 'after': -0.5})
+        self.assertEqual((problems, round(jobs[0]['t'], 2)), ([], 13.97))
+        self.assertIn('U1: at 0:13.4 somebody is in the middle of a sentence: the video stops at 0:14.0', ' '.join(notes))
+        self.assertNotIn('in the middle of a sentence', ' '.join(self.check({'id': 'U1', 'kind': 'freeze', 'anchor': {'line': 'L1', 'say': 'today'}, 'after': 0.3})[2]))
+
+    def test_a_scene_begins_where_the_recording_jumps(self):
+        v1 = [{'media': 'a', 'src_in': 0.0, 'src_out': 4.0, 'rec_f': 0}, {'media': 'a', 'src_in': 4.8, 'src_out': 8.0, 'rec_f': 100}, {'media': 'a', 'src_in': 300.0, 'src_out': 304.0, 'rec_f': 180},
+              {'media': 'a', 'src_in': 50.0, 'src_out': 54.0, 'rec_f': 280}, {'media': 'b', 'src_in': 54.1, 'src_out': 58.0, 'rec_f': 380}]
+        self.assertEqual(fun.scene_ends({'fps': '25/1', 'tracks': {'V1': v1}}), [7.2, 11.2, 15.2])       # (0.8 s of silence cut out is no new scene)
+
+    def test_a_freeze_at_the_end_of_a_scene_shows_that_scene(self):
+        speech = [(2.0, 7.12), (8.0, 9.0)]
+        self.assertEqual(fun.stop_at(7.12, 7.12, speech, [7.2]), 7.12)                # (right after the word: still in it)
+        self.assertEqual(fun.stop_at(7.27, 7.12, speech, [7.2]), 7.2)                 # (0.15 s after the word, 0.07 s into the next scene)
+        self.assertEqual(fun.stop_at(9.4, 7.12, speech, [7.2]), 9.4)                  # (well into the next one: meant so)
+        self.assertEqual(fun.stop_at(7.27, 7.12, speech, []), 7.27)
+        self.assertEqual(fun.stop_at(7.0, 7.0, [(2.0, 9.0)], [7.2]), 7.2)             # (the next scene begins with a word: the sentence is over at the cut)
+        self.assertIsNone(fun.stop_at(7.0, 7.0, [(2.0, 9.0)], []))
+
+    def test_a_sound_that_stops_the_video_holds_its_picture(self):
+        """It stood on a black picture."""
+        self.dir.joinpath('conch.wav')
+        ff('-f', 'lavfi', '-i', 'sine=440:d=1', self.dir / 'conch.wav')
+        row = self.row('conch', kind='sound', path=str(self.dir / 'conch.wav'), s=1.0)
+        tl = {'fps': '25/1', 'width': W, 'height': H, 'frames': 500, 'tracks': {'V1': [], 'V2': []}}
+        there = np.full((H, W, 3), (200, 90, 40), np.uint8)
+        with mock.patch.object(fun, 'picture_at', lambda *a: there):
+            for kind, look in (('sound', (200, 90, 40)), ('black', (0, 0, 0))):
+                out, n = fun.stop_clip({'id': f'U-{kind}', 'kind': kind, 'item': 'conch', 'row': row, 'stop': True, 't': 4.0, 's': 1.0}, tl, self.dir / 'stops')
+                self.assertEqual(n, 25)
+                for f in (0, 20):
+                    self.assertLess(max(abs(a - b) for a, b in zip(test_fun.colour_at(out, f), look)), 8, kind)
+
+
+class Speed(unittest.TestCase):
+    """`polish --check` reads a picture once, and again when what it read changed."""
+
+    def setUp(self):
+        t = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(t.cleanup)
+        self.dir = Path(t.name)
+        (self.dir / 'game').mkdir()
+        self.read, self.scan = [], {'key': 'k1', 'shows': []}
+
+        def frames(path, start, length, fps, w, h):
+            self.read.append(round(start, 2))
+            yield 0.0, f'{start:.1f}'
+        for p in (mock.patch.object(gameviews, '_frames', frames), mock.patch('editkaro.gamescan.fresh', lambda *a: self.scan),
+                  mock.patch('editkaro.gamescan.read_screen', lambda img: {'sub': [f'line {img}'], 'fail': None, 'at': []}), mock.patch('editkaro.gamescan.short_lines', lambda *a: None)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def words(self, *spans, name='near.json', size=100):
+        project = {'duration': 100.0, 'sources': [{'path': 'lanka.mp4', 'size': size, 'offset': 0.0, 'duration': 100.0}]}
+        return [r[1] for r in gameviews.near_words(self.dir, project, spans, name, 0.0)]
+
+    def test_each_stretch_is_read_once(self):
+        first = self.words((10, 12), (20, 22))
+        zooms = self.words((30, 32), name='near-zooms.json')
+        self.assertEqual((first, zooms, self.read), ([['line 10.0'], ['line 20.0']], [['line 30.0']], [10.0, 20.0, 30.0]))
+        self.assertEqual((self.words((10, 12), (20, 22)), self.words((30, 32), name='near-zooms.json')), (first, zooms))
+        self.assertEqual(len(self.read), 3)                 # (one list no longer throws the other one out)
+        self.words((10, 12), (40, 42))
+        self.assertEqual(self.read[3:], [40.0])             # (one moved zoom: its own seconds only)
+
+    def test_another_recording_or_another_look_at_the_game_reads_again(self):
+        self.words((10, 12))
+        self.words((10, 12), size=200)
+        self.scan = {'key': 'k2', 'shows': []}
+        self.words((10, 12), size=200)
+        self.assertEqual(self.read, [10.0, 10.0, 10.0])
 
 
 if __name__ == '__main__':

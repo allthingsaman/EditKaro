@@ -322,6 +322,27 @@ def quiet_from(speech, t, most=MAY_MOVE_S):
     return t
 
 
+NEXT_SCENE_S, INTO_IT_S = 2.0, 0.5      # a join is a new scene when the recording jumps so far; a stop that falls so little into it belongs to the scene before
+
+
+def scene_ends(timeline):
+    """The clean seconds where another scene begins: the recording jumps by more than NEXT_SCENE_S there, or back."""
+    fps, out = float(rate(timeline['fps'])), []
+    v1 = sorted((x for x in (timeline.get('tracks') or {}).get('V1') or [] if 'rec_f' in x), key=lambda x: x['rec_f'])
+    for a, b in zip(v1, v1[1:]):
+        if a.get('media') != b.get('media') or not -0.1 <= float(b.get('src_in') or 0.0) - float(a.get('src_out') or 0.0) <= NEXT_SCENE_S:
+            out.append(b['rec_f'] / fps)
+    return out
+
+
+def stop_at(t, word, speech, ends):
+    """Where the video may stop for something at t (word: where the moment itself is): the next place at which nobody is in the middle of a sentence. When
+    the scene of that moment ends before that, its end: else the first picture of the next scene stood there (31 Dec 2026). None = no such place near."""
+    q = quiet_from(speech, t)
+    end = next((x for x in ends if word - 0.05 <= x and t - INTO_IT_S < x < (t + MAY_MOVE_S if q is None else q)), None)
+    return q if end is None else end
+
+
 def resolve(pdir, plan, timeline, anchor, words=None):
     """What each "fun" entry of polish.json is: (jobs, problems, notes). A job: the entry with t (clean seconds), s, stop, row."""
     from .polish import speech_spans
@@ -337,7 +358,7 @@ def resolve(pdir, plan, timeline, anchor, words=None):
     ev = events(pdir, timeline) if any((x.get('anchor') or {}).get('event') or isinstance(x.get('until'), dict) and x['until'].get('event') for x in items if isinstance(x, dict)) else {}
     words = words if words is not None else load_json(Path(pdir) / 'transcript' / 'words.json') or []
     speech = speech_spans(words, timeline, join=0.12)
-    total, seen, look = float(timeline['duration']), set(), look_of(pdir)
+    total, seen, look, ends = float(timeline['duration']), set(), look_of(pdir), scene_ends(timeline)
     chosen = {x.get('item') for x in items if isinstance(x, dict)}
     for k, it in enumerate(items, 1):
         name = str(it.get('id') or f'U{k}')
@@ -405,7 +426,7 @@ def resolve(pdir, plan, timeline, anchor, words=None):
         if not isinstance(after, (int, float)) or not AFTER[0] <= after <= AFTER[1]:
             problems.append(f'{name}: "after" must be {AFTER[0]:g} to {AFTER[1]:g} seconds')
             continue
-        t = max(0.0, t + float(after))
+        moment, t = t, max(0.0, t + float(after))
         s = float(it.get('s') or look.get(f'{kind}_s', LENGTH.get(kind, 1.0)))
         if it.get('design') in jokes.DESIGNS and kind != 'endcard':          # EK-043: a report or a bill takes longer to read than three words
             s = max(s, jokes.DESIGNS[it['design']]['s']) if not it.get('s') else s
@@ -431,10 +452,12 @@ def resolve(pdir, plan, timeline, anchor, words=None):
                             clean_word(x)] for j, (a, b, x) in enumerate(at)]
             t, job['s'] = at[0][0], job['list'][-1][1]
         if stop and kind != 'endcard':
-            q = quiet_from(speech, t)
+            q = stop_at(t, min(moment, t), speech, ends)
             if q is None:
                 problems.append(f'{name}: the video would stop in the middle of what is said at {fmt_ts(t)}: anchor it on the last word of the sentence')
                 continue
+            if q > t + 0.1:
+                notes.append(f'{name}: at {fmt_ts(t)} somebody is in the middle of a sentence: the video stops at {fmt_ts(q)}, when it is over ({q - t:.1f} s later)')
             t = q
         elif not stop and row and row.get('talks') and it.get('sound', True) and sum(min(b, t + s) - max(a, t) for a, b in speech if b > t and a < t + s) > 0.35:
             problems.append(f"{name}: {row['id']} talks and so do you at {fmt_ts(t)}: \"stop\": true (the video waits for it), or \"sound\": false")
@@ -793,7 +816,8 @@ def stop_clip(job, timeline, out_dir, story=()):
     cam = held_webcam(timeline, job)
     if cam:
         look |= {'held': cam}
-    still = None if kind != 'freeze' and not over else picture_at(timeline, max(0.0, job['t'] - 1.5 / float(fps)))
+    clip = kind == 'meme' and not over and row['kind'] != 'sound'                      # (it fills the picture itself)
+    still = None if clip or kind in ('black', 'endcard') else picture_at(timeline, max(0.0, job['t'] - 1.5 / float(fps)))
     sig = hashlib.md5(json.dumps([4, look, row and [row['id'], row.get('in'), row.get('out'), src.stat().st_size, loudness(row, True) if row.get('sound') else 0],
                                   W, H, str(fps), hashlib.md5(still.tobytes()).hexdigest() if still is not None else ''], sort_keys=True, default=str).encode()).hexdigest()[:8]
     out = Path(out_dir) / f"{job['id']}-{sig}.mp4"
@@ -836,6 +860,10 @@ def stop_clip(job, timeline, out_dir, story=()):
                 return
             if job.get('look') in fs.LOOKS:                  # (the picture stands still in the rain)
                 yield from fs.look_frames((still for _ in range(n)), {**job, 'words': None}, W, H, fps)
+                return
+            if kind != 'freeze':                            # (a sound alone, "stop": true: the picture that is there waits as it is, 31 Dec 2026)
+                for _ in range(n):
+                    yield still
                 return
             g = cv2.cvtColor(cv2.cvtColor(still, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB) if job.get('grey', True) else still
             fx, fy = job.get('to') or face_point(timeline)
