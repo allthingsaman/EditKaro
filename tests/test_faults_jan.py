@@ -10,7 +10,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import fun  # noqa: E402
+from editkaro import fun, funplace, gameviews  # noqa: E402
 from editkaro.common import for_new, load_json, save_json  # noqa: E402
 from tests import test_fun  # noqa: E402
 
@@ -92,6 +92,39 @@ class AtTheJoin(Rules):
         self.assertEqual(fun.stop_at(7.12, 7.12, [(2.0, 7.12), (8.0, 9.0)], [], [7.3]), 7.12)           # (nobody talks there: no need for the join)
         self.assertEqual(fun.stop_at(7.12, 7.0, [(2.0, 9.0)], [], [7.2, 9.0]), 7.2)
         self.assertIsNone(fun.stop_at(7.12, 7.0, [(2.0, 9.0)], [], [6.5]))                              # (a join before the moment itself is none)
+
+
+class FaceOnItsWay(Rules):
+    """A stop freezes the first moment of a large face halfway."""
+    GLIDE = {'id': 'F01', 'move': 'glide', 'a': 20.0, 'b': 22.5, 't': 20.3}
+
+    def said(self, t, view=None, **more):
+        return funplace.on_the_way([{'id': 'U1', 'stop': True, 't': t, **more}], [view or self.GLIDE], lambda x: x)
+
+    def test_only_while_it_moves(self):
+        got = self.said(20.3)
+        self.assertEqual(len(got), 1)
+        for part in ('U1', '0:20.3', 'F01', 'Better when it is over: 0:22.5 ("after" 2.2 more)', 'just before 0:20.0'):
+            self.assertIn(part, got[0])
+        for t in (19.9, 20.0, 20.09, 20.7, 22.4, 23.0):                             # (before it, with its first picture, when he is there, at its end, after it)
+            self.assertEqual(self.said(t), [], t)
+        self.assertEqual(self.said(20.3, stop=False), [])                           # (words over the running picture stop nothing)
+
+    def test_each_movement_has_its_own_time(self):
+        self.assertEqual(self.said(20.3, {**self.GLIDE, 'move': 'jump'}), [])
+        self.assertEqual(len(self.said(21.4, {**self.GLIDE, 'move': 'creep', 't': 21.5})), 1)
+        self.assertEqual(funplace.arrives(self.GLIDE, {'glide_s': 0.6}), 0.6)       # (his gaming card)
+        self.assertIn('Better when it is over, or', funplace.on_the_way([{'id': 'U1', 'stop': True, 't': 20.3}], [self.GLIDE], lambda x: None)[0])
+
+    def test_polish_check_says_it(self):
+        with mock.patch.object(gameviews, 'chosen', lambda *a: [{**self.GLIDE, 'a': 13.6, 'b': 16.0}]), \
+                mock.patch.object(gameviews, 'look_of', lambda *a: {}):
+            tl = cut_of((0.0, 40.0), gaming={'webcam': {'x': 0, 'y': 0, 'w': 10, 'h': 10}})
+            jobs = [{'id': 'U1', 'stop': True, 't': 14.0}]
+            self.assertEqual(len(funplace.notes(self.dir, {}, tl, jobs, fun.place_of(self.dir, tl, self.WORDS))), 1)
+            self.assertEqual(funplace.notes(self.dir, {}, {**tl, 'gaming': {'webcam': None}}, jobs, None), [])       # (no webcam, no face)
+            with mock.patch.object(funplace, 'notes', lambda *a: ['halfway']):
+                self.assertIn('halfway', self.check({'id': 'U1', 'kind': 'freeze', 'anchor': {'line': 'L1', 'say': 'today'}, 'after': 0.3})[2])
 
 
 if __name__ == '__main__':

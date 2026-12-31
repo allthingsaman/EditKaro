@@ -368,6 +368,15 @@ def stop_at(t, word, speech, ends, joins=()):
     return q if end is None else end
 
 
+def place_of(pdir, timeline, words=None):
+    """place(t): where the video may stop at t or soon after it (`stop_at`, as `resolve` does it), or None."""
+    from .polish import speech_spans
+    words = words if words is not None else load_json(Path(pdir) / 'transcript' / 'words.json') or []
+    speech, ends = speech_spans(words, timeline, join=0.12), scene_ends(timeline)
+    joins = cut_ends(timeline, words) if for_new(pdir, 'stop_at_joins', settings()) else ()
+    return lambda t: stop_at(t, t, speech, ends, joins)
+
+
 def resolve(pdir, plan, timeline, anchor, words=None):
     """What each "fun" entry of polish.json is: (jobs, problems, notes). A job: the entry with t (clean seconds), s, stop, row."""
     from .polish import speech_spans
@@ -683,6 +692,8 @@ def _check(pdir, plan, timeline, anchor, words):
     for j in jobs:
         if j['stop'] and any(-0.2 < j['t'] - t < 1.2 for t, _ in lines):
             notes.append(f"{j['id']}: a character of the game is speaking around {fmt_ts(j['t'])}: is the sentence over when the video stops?")
+    from . import funplace
+    notes += funplace.notes(pdir, plan, timeline, jobs, place_of(pdir, timeline, words))      # (a stop while his face is still coming closer)
     stops = [j for j in jobs if j['stop']]
     if stops:
         notes.append(f"the fun: {len(jobs)} thing(s); {len(stops)} stop the video, together {sum(j['s'] for j in stops):.0f} s longer")

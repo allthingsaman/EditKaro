@@ -163,7 +163,9 @@ gaming community, not a copy of one channel.
    card or a frozen picture without one felt like a mistake in the first stream videos, unless the silence is the joke. The same is true of a picture that goes on standing after its short
    sound is over (a 0.3 s "pop" under 3 s of picture): one video had 13 such places, 25 s together, where nothing at all was heard. `polish --check` names each and offers sounds that last.
 7. **Viewers' comments are part of the show** in a third of the videos: 3 to 11 of them, shown just before he answers.
-8. **Nothing covers the first reaction.** It happens, he reacts, then the joke. A clip in which somebody speaks stops the video.
+8. **Nothing covers the first reaction.** It happens, he reacts, then the joke. A clip in which somebody speaks stops the video. And a clip that stops the video halfway through a crash cuts the crash
+   in two: let the thing happen to its end (he lies there, the car stands), then stop. Just before it only when the joke says "now watch this". A stop while his face is still coming closer freezes the movement (`polish --check` names it). His face large
+   where nothing is felt looks made up; code can't tell, so look at the picture: is there really something in his face?
 9. **The rough words stay.** They are how people talk; the title and the thumbnail stay clean. A joke about a religion or a caste, or with a double meaning, stays too: he
    watches the video before he uploads it, and the storyboard names the place ("Look at this before you upload").
 10. **Within 20 seconds something happens,** or the stretch goes. A dull minute isn't saved by memes.
