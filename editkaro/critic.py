@@ -203,6 +203,8 @@ def source_words(pdir, m, index):
     p = Path(m.get('path') or '')
     if m.get('path') and within(p.resolve(), (Path(pdir) / 'mine').resolve()):
         return f'his own file {p.name}'
+    if '(your recording)' in str(m.get('asset') or ''):     # 1 January 2027: plan.json "stream" (streamclip.py)
+        return 'another moment of his own recording (the game from there, his webcam from here)'
     if a.get('title'):
         ch = _plain(a.get('channel'))[:40]
         return f'from "{_plain(a["title"])[:80]}"' + (f" ({ch}{', official' if a.get('official') else ''})" if ch else '')

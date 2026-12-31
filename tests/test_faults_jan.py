@@ -7,10 +7,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import captions, cut, fun, funplace, gameviews, opening, teaser, teaserwords  # noqa: E402
+from editkaro import assets, broll, captions, cut, fun, funplace, gameviews, opening, scenestart, streamclip, teaser, teaserwords  # noqa: E402
 from editkaro.common import for_new, load_json, save_json  # noqa: E402
 from tests import test_fun, test_teaser  # noqa: E402
 
@@ -248,6 +250,177 @@ class TheOpening(test_teaser.HisWordsOverIt):
         self.assertEqual(['blue' if b > 200 else 'red' if r > 200 else '?' for b, g, r in got], ['blue', 'red', 'blue'])
         t['tracks']['V2'][0]['hook'] = False                                            # (it stays out of the opening)
         self.assertIsNone(opening.laid_over(self.d, t, 6.0))
+
+
+class ASceneThatBeginsTooLate(unittest.TestCase):
+    """The hit that made him ask lies before the scene, in a stretch nobody chose."""
+
+    def sig(self, *hits, n=2400, height=0.6):
+        g = np.full(n, 0.05)
+        for t in hits:
+            g[int(t * 4):int(t * 4) + 3] = height
+        return {'game': g}
+
+    ROWS = [{'n': 6, 'a': 100.0, 'b': 160.0, 'kind': 'funny'}, {'n': 7, 'a': 200.0, 'b': 230.0, 'kind': 'fail'}]
+    ASKED = said('Kya ho raha hai?', 200.1) + said('Ravan ka rath', 220.0)
+
+    def test_a_hard_hit_before_it_and_a_question(self):
+        got = scenestart.find(self.sig(192.0), self.ASKED, self.ROWS)
+        self.assertEqual([(x['n'], x['from'], x['ask']) for x in got], [(7, 188.0, 'Kya ho raha')])
+        self.assertAlmostEqual(got[0]['peak'], 192.0, delta=0.3)
+        line = scenestart.line(got[0], 'starts/S7.jpg')
+        for part in ('S7 begins 8 s after', '3:12 of the stream', '"Kya ho raha"', 'starts/S7.jpg', '"stream"'):
+            self.assertIn(part, line)
+
+    def test_one_of_the_two_alone_is_no_reason(self):
+        self.assertEqual(scenestart.find(self.sig(192.0), said('Chalo lanka chalte hain', 200.1), self.ROWS), [])        # (nobody asks)
+        self.assertEqual(scenestart.find(self.sig(), self.ASKED, self.ROWS), [])                                        # (nothing hard happened)
+        self.assertEqual(scenestart.find(self.sig(180.0), self.ASKED, self.ROWS), [])                                   # (too long before)
+        self.assertEqual(scenestart.find(self.sig(199.0), self.ASKED, self.ROWS), [])                                   # (at its very start: the scene shows it)
+        self.assertEqual(scenestart.find(self.sig(192.0), said('Yeh dekho', 200.1) + said('kya hua?', 203.0), self.ROWS), [])      # (he asks later: about what the scene shows)
+
+    def test_a_fail_that_is_on_the_screen_at_once(self):
+        rows = [{**self.ROWS[1], 'show': [[201.0, 206.0, 'the cart lies upside down']]}]
+        self.assertEqual([x['ask'] for x in scenestart.find(self.sig(192.0), [], rows)], [''])
+        self.assertIn('on the screen from its first moment', scenestart.line(scenestart.find(self.sig(192.0), [], rows)[0]))
+        self.assertEqual(scenestart.find(self.sig(192.0), [], [{**rows[0], 'show': [[212.0, 216.0, 'the cart falls']]}]), [])     # (it happens inside the scene)
+        self.assertEqual(scenestart.find(self.sig(192.0), [], [{**rows[0], 'kind': 'funny'}]), [])
+
+    def test_what_plays_already_hides_nothing(self):
+        before = {'n': 6, 'a': 150.0, 'b': 199.5, 'kind': 'funny'}
+        self.assertEqual(scenestart.find(self.sig(192.0), self.ASKED, [before, self.ROWS[1]]), [])
+        self.assertEqual([x['from'] for x in scenestart.find(self.sig(196.5), self.ASKED, [{**before, 'b': 195.0}, self.ROWS[1]])], [195.0])
+
+    def test_how_the_question_may_be_written(self):
+        for text, want in (('Kya hua yaar', True), ('Are kyaa ho gaya', True), ('Kaise gir gaya', True), ('What just happened', True), ('Yah kya hai', False), ('Ka hua hai poora', False), ('Kya baat hai', False),
+                           ('Kya hum lanka', False)):
+            self.assertEqual(bool(scenestart.asked(said(text, 5.0), 5.0)), want, text)
+
+    def test_it_is_said_until_it_is_answered(self):
+        import tempfile
+        x = {'n': 7, 'a': 200.0, 'from': 188.0, 'peak': 192.0, 'ask': 'kya hua', 'at': 60.0, 'pics': None}
+        project = {'stream': {'from': 'lanka', 'begins_after': [x]}}
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            self.assertEqual(len(scenestart.lines(d, project)), 1)
+            self.assertIn('"starts_ok": [7]', scenestart.lines(d, project)[0])
+            save_json(d / 'plan.json', {'items': [{'id': 'P1', 'stream': ['3:30', '3:33']}, 'x']})
+            self.assertEqual(len(scenestart.lines(d, project)), 1)                      # (another moment)
+            save_json(d / 'plan.json', {'items': [{'id': 'P1', 'stream': ['3:11', '3:14.5']}]})
+            self.assertEqual(scenestart.lines(d, project), [])
+            (d / 'plan.json').unlink()
+            save_json(d / 'cut.json', {'starts_ok': [7]})
+            self.assertEqual(scenestart.lines(d, project), [])
+        self.assertEqual(scenestart.lines(d, {'stream': {}}), [])
+        self.assertEqual(scenestart.of_list(d, {'rows': []}), [])                       # (nothing was measured: nothing is said, nothing is measured for it)
+
+
+class AnotherMoment(unittest.TestCase):
+    """plan.json "stream": the game of other seconds, his webcam of these."""
+    CAM = {'x': 200, 'y': 100, 'w': 100, 'h': 60, 'shape': 'rect'}
+
+    @classmethod
+    def setUpClass(cls):
+        """The stream: 20 s, picture k of the game is as bright as k // 2, the webcam's as bright as 250 - k // 2 (25 a second)."""
+        import subprocess
+        import tempfile
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.d = Path(cls.tmp.name)
+        cls.f = cls.d / 'raw.mkv'
+        pics = np.zeros((500, 180, 320, 3), np.uint8)
+        for k in range(500):
+            pics[k] = k // 2
+            pics[k, 100:160, 200:300] = 250 - k // 2
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '320x180', '-r', '25', '-i', '-', '-c:v', 'libx264', '-qp', '0', '-pix_fmt', 'yuv444p', str(cls.f)],
+                       input=pics.tobytes(), check=True)
+        save_json(cls.d / 'lanka' / 'project.json', {'duration': 20.0, 'sources': [{'path': str(cls.f), 'duration': 20.0, 'offset': 0.0}]})
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        self.p = self.d / self._testMethodName
+        (self.p / 'transcript').mkdir(parents=True)
+        self.words = said('Chalo aage.', 0.2) + said('Kya ho raha hai yahan pe bhai', 3.1)
+        # the video plays 8.0-10.0, 13.0-14.6 and 15.0-20.0 of the stream (its recording: 0-2, 3-4.6 and 5-10)
+        t = cut_of((0.0, 2.0), (3.0, 4.6), (5.0, 10.0), markers=[], zooms=[], sample_rate=48000, removed=[])
+        t['media'] = {'game.mp4': {'path': str(self.f), 'kind': 'source', 'fps': '25/1', 'duration': 20.0}}
+        for it, a in zip(t['tracks']['V1'], (8.0, 13.0, 15.0)):
+            it.update(src_in=a, src_out=a + it['len_f'] / 25)
+        t.update(width=320, height=180, gaming={'webcam': self.CAM})
+        self.t = t
+        save_json(self.p / 'timeline.json', t)
+        save_json(self.p / 'project.json', {'width': 320, 'height': 180, 'fps': '25/1', 'duration': 10.0, 'genre': 'gaming', 'gaming': True, 'stream': {'from': 'lanka', 'scenes': []},
+                                            'sources': [{'path': str(self.f), 'in': 8.0, 'duration': 2.5, 'offset': 0.0}, {'path': str(self.f), 'in': 12.5, 'duration': 7.5, 'offset': 2.5}]})
+        save_json(self.p / 'transcript' / 'words.json', self.words)
+        save_json(self.p / 'transcript' / 'sentences.json', [{'n': 1, 'i0': 0, 'i1': 1, 's': 0.2, 'e': 0.9, 'text': 'Chalo aage.'},
+                                                            {'n': 2, 'i0': 2, 'i1': 8, 's': 3.1, 'e': 5.5, 'text': 'Kya ho raha hai yahan pe bhai'}])
+
+    def plan(self, **more):
+        save_json(self.p / 'plan.json', {'items': [{'id': 'P1', 'anchor': {'line': 'L2', 'say': 'Kya ho raha hai'}, 'stream': ['0:04', 6.0], 'what': 'the cart hits a rock', **more}]})
+        return broll.check_plan(self.p, quiet=True)
+
+    def test_an_entry_in_short_is_enough(self):
+        plan, problems = self.plan()
+        it = plan['items'][0]
+        self.assertEqual(problems, [])
+        self.assertEqual((it['type'], it['layout'], it['dur'], it['dur_range']), ('broll', 'full', 2.0, [1.5, 2.0]))
+        self.assertEqual(it['at'], 2.0)                                                 # (with the piece its words begin with, not 0.1 s later)
+        self.assertNotIn('need', it)                                                    # (nothing to look for on the internet)
+        self.assertEqual(self.plan(lag=0.5)[0]['items'][0]['at'], 2.6)
+
+    def test_what_is_wrong_is_said_in_words(self):
+        for more, want in (({'stream': [5, 4]}, 'not [5, 4]'), ({'stream': 'x'}, 'is [from, to]'), ({'stream': [4, 4.2]}, '0.2 s'), ({'stream': [19, 24]}, 'past the end'), ({'what': ''}, '"what" is missing'),
+                           ({'dur': 4.0}, 'longer than the 2.0 s'), ({'type': 'keep_face'}, 'not keep_face')):
+            problems = self.plan(**more)[1]
+            self.assertTrue(any(want in p for p in problems), (more, problems))
+
+    def test_the_clip_shows_that_moment_and_his_face_of_now(self):
+        self.plan()
+        with mock.patch.object(assets, 'library', lambda: self.p / 'library'):
+            broll.place(self.p, quiet=True)
+        t = load_json(self.p / 'timeline.json')
+        it = t['tracks']['V2'][0]
+        self.assertEqual((it['rec_f'], it['len_f'], it['moment']), (50, 50, [4.0, 6.0]))
+        f = Path(t['media'][it['media']]['path'])
+        self.assertEqual(f.parent, self.p / 'broll' / 'moments')
+        got = list(gameviews._frames(f, 0.0, 5.0, 25, 320, 180))
+        self.assertEqual(len(got), 50)
+        for k, (_, p) in enumerate(got):
+            self.assertAlmostEqual(int(p[40, 60, 1]), (100 + k) // 2, delta=3, msg=f'the game at {k}')
+            stream = 325 + k if k < 40 else 375 + k - 40                                # (13.0 of the stream, and 15.0 after the cut)
+            self.assertAlmostEqual(int(p[130, 250, 1]), 250 - stream // 2, delta=3, msg=f'his webcam at {k}')
+        self.assertNotIn('Audio', self.kinds(f))
+        was = f.stat().st_mtime_ns
+        self.assertEqual(streamclip.make(self.p, t, 'P1', [4.0, 6.0], 50, 50).stat().st_mtime_ns, was)      # (kept)
+        new = streamclip.make(self.p, t, 'P1', [4.0, 6.0], 50, 30)
+        self.assertEqual({x.stem for x in f.parent.iterdir()}, {new.stem})
+        self.assertFalse(f.exists())                                                    # (the one of the older cut went)
+
+    def kinds(self, f):
+        import subprocess
+        return subprocess.run(['ffmpeg', '-hide_banner', '-i', str(f)], capture_output=True, text=True).stderr
+
+    def test_a_round_webcam_and_none(self):
+        x, y, m = streamclip.shape({'x': 201, 'y': 51, 'w': 80, 'h': 80, 'shape': 'circle'}, 320, 180)
+        self.assertEqual((x % 2, y % 2, m.shape[0] % 2, m.shape[1] % 2), (0, 0, 0, 0))
+        self.assertEqual((int(m[91 - y, 241 - x]), int(m[52 - y, 202 - x])), (255, 0))   # (its middle is his, the corner of its box the game's)
+        t = {**self.t, 'gaming': {'webcam': None}}
+        f = streamclip.make(self.p, t, 'P2', [4.0, 5.0], 50, 25)
+        p = list(gameviews._frames(f, 0.0, 1.0, 25, 320, 180))[0][1]
+        self.assertAlmostEqual(int(p[130, 250, 1]), 250 - 50, delta=3)                  # (no webcam known: the picture of that moment as it is)
+
+    def test_a_stream_whose_project_is_gone(self):
+        save_json(self.p / 'project.json', {**load_json(self.p / 'project.json'), 'stream': {'from': 'gone'}})
+        self.assertEqual(streamclip.sources(self.p)[0]['offset'], 0.0)
+        doc = load_json(self.p / 'project.json')
+        doc['sources'][1]['path'] = 'other.mkv'
+        save_json(self.p / 'project.json', doc)
+        self.assertEqual(streamclip.sources(self.p), [])
+        self.assertTrue(any('not known any more' in x for x in self.plan()[1]))
+        save_json(self.p / 'project.json', {k: v for k, v in doc.items() if k != 'stream'})
+        self.assertEqual(len(streamclip.sources(self.p)), 2)                            # (a gaming video that is no stream: its own seconds)
 
 
 if __name__ == '__main__':

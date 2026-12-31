@@ -28,6 +28,9 @@ per sentence (the planner) and contact sheets (the judge).
 - **A file YOU make for `mine/`** (a crop, a join of two clips): always write where it came from next to it, in
   `mine/P8.source.txt` (its link; a title when the library doesn't know the link; `licence: ...` at the end only when you read it on
   the picture's own page), so `credits.md` stays right.
+- **Another moment of his recording (gaming videos):** he talks about something that happened earlier or later in the stream, or a scene begins after what it is about: `"stream": [from, to]` on a plan item (the stream's own seconds, also of
+  a part that is not in the video; with `id`, `anchor` and `what`, nothing else). `--place` makes the clip: the game of those seconds, his webcam of the words, no sound of its own. Never cut one by hand with ffmpeg. Look at the seconds
+  first (`look`, or the sheet in `starts/`), and end it on the thing itself. For the thing he talks about right now, never as decoration.
 - **The owner's own files** (`output/<project>/mine/`): a file named after a marker (`P8.mp4`, `P8.jpg`, `G3.gif`)
   fills that marker over anything found, with no judge; other files (best named in speaking order:
   `01-website.mp4`, `02-dashboard.png`) are listed for the planner as YOUR FILES. GIFs become mp4 copies.

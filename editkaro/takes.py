@@ -1164,6 +1164,10 @@ def run(pdir, quiet=False, embed=None, actions=None):
         if data['actions']:
             print(f"   {len(data['actions'])} action(s) with no words, pictures in takes-actions/: "
                   + ', '.join(f"{a['id']} {fmt_ts(a['range'][0])} ({a['where']})" for a in data['actions']))
+        if project.get('stream'):                           # 1 January 2027: a scene that begins after what it is about
+            from .scenestart import lines as begins_after
+            for ln in begins_after(pdir, project):
+                print(ln)
     return data
 
 

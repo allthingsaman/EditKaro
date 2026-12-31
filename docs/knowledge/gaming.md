@@ -97,6 +97,9 @@ finished streams strong scenes were hardly ever left over: 1.7 minutes in one, 0
 - His silence is not dead air while something happens in the game (`gamecut.py`, EK-028).
 - In a video made from a stream the short gaps go too, from 1.5 s on, where nothing is said **and** nothing happens (settings `"gaming_pace"`).
   Never in a fight, in the game's own dialogue, or in the second after a fail.
+- **A scene begins with what it is about, not with the first word about it** (1 January 2027). Helpers read a scene by its words, so one began with "What happened?", eight seconds after the hit. Code names it (`scenestart.py`: he asks at
+  once, or what went wrong is on the screen at once, **and** the game did something hard in the 12 seconds before that don't play). In 246 scenes of eleven finished videos it speaks once, at the right place. A few seconds of the hit
+  over his question are enough (`streamclip.py`, plan.json `"stream"`): the game of then, his webcam of now.
 
 ## The fun: walkthroughs and calm videos (measured, 26 December 2026)
 For a video he calls a walkthrough, and for every gaming video that isn't made from a stream. A video from a stream is made to entertain: the next part

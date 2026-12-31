@@ -699,6 +699,9 @@ def run(pdir, only_check=False):
         from .opening import after_cut as opens           # EK-052: is something seen in every part of a stream's opening?
         for ln in opens(pdir, project):
             print(ln, flush=True)
+        from .scenestart import lines as begins_after     # 1 January 2027: a scene that begins after what it is about
+        for ln in begins_after(pdir, project):
+            print(ln)
         from .stream import after_cut as as_long         # EK-030: a video made from a whole stream
         for ln in as_long(project, timeline):
             print(ln)

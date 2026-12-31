@@ -414,6 +414,11 @@ python run.py stream <video> --opening --move 2,4  these parts onto the nearest 
 - **Words:** "make the second one too" · "only one video from this stream" · "is there more in this stream?". Leave a few days between two videos of one stream; you pick the days.
 - **The way back:** settings `"stream_videos": "one"`.
 
+**A scene that begins after the thing it is about.** You ask "what happened?", and the hit lies some seconds earlier, in a part of the stream that is not in the video: a viewer never learns why. The list, `takes` and `cut`
+name such a scene ("S7 begins 8 s after something hard in the game ..."), with a sheet of the seconds before it in `starts/`. It is said only when both are there: you ask what happened with your first words (or what went
+wrong is on the screen at once), and the game did something hard just before. Nothing is added by itself. Claude shows it with one entry in plan.json, "Another moment of your recording" below, or says that it is fine:
+cut.json `"starts_ok": [7]`.
+
 **The three views (`polish`):**
 - **The game with your webcam** is the normal picture. Calm moments get nothing.
 - **Your face large, 1 to 3 seconds,** on a real reaction: a laugh, a shock, right after a fail, both fists up. EditKaro measures your
@@ -1348,6 +1353,16 @@ the line for the video description then name that source. You know its licence t
 item; `"mine_from": 12.5` starts a long clip 12.5 s in). `todo.md` says which name to use, and for a thing or a place
 (never a real film or person) gives a prompt for an AI video tool, if you'd like to make the shot yourself.
 `credits.md` lists them as your own files.
+
+**Another moment of your recording, while you talk.** In a gaming video a moment that is not in the video can be shown over your words: one entry in plan.json names the words and the seconds of the stream, and `broll <project> --place`
+makes the clip (`broll/moments/`):
+
+```json
+{"id": "P1", "anchor": {"line": "L7", "say": "kya ho raha hai"}, "stream": ["0:42:35.6", "0:42:38.3"], "what": "how you got there: the cart hits a rock"}
+```
+The game is the one of those seconds, your webcam is the one of now, so your lips fit your voice, and the clip has no sound of its own. The seconds are the whole stream's, also of a part that is not in the video (in a gaming video that
+is no stream: the recording's own). It begins with the cut your words begin with (`"lag": 0.5` = half a second later) and is 0.8 to 20 seconds long. Only ever from your own recording. Without such an entry nothing happens;
+delete the entry and place again, and it is gone. After a new `cut`, `--place` makes it anew for the new cut.
 
 ### proof: a fact you state gets the page that proves it (EK-025)
 ```
