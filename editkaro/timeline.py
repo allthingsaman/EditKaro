@@ -668,6 +668,7 @@ def with_cold_open(timeline):
     g = int(brk['len_f']) if brk else 0                 # 1.1.1: the TV break between the cold open and the start
     label = (co.get('look') or {}).get('png')           # the teaser look: "COMING UP" (and the logo) in one picture
     label = label if label and Path(label).exists() else None
+    drawn = [d for d in co.get('drawn') or [] if Path(d['png']).exists()]       # EK-052: his words over a stream's opening (teaser.lay_words)
 
     def sec(f):
         return float(Fraction(f) / fps)
@@ -727,6 +728,11 @@ def with_cold_open(timeline):
         if label and name == 'V4':                      # the teaser's label over all of it, in place of the logo's copies
             front = [{'media': 'teaser-label', 'src_in': 0.0, 'src_out': round(sec(n), 6), 'rec_in': 0.0, 'rec_f': 0,
                       'len_f': n, 'kind': 'logo', 'label': co['look'].get('label') or 'teaser', 'cold_open': True}]
+        if drawn and name == 'V3':
+            front += [{'media': f'teaser-words-{k}', 'src_in': 0.0, 'src_out': round(sec(d['len_f']), 6), 'rec_in': round(sec(spans[d['part']][2] + d['f0']), 6),
+                       'rec_f': spans[d['part']][2] + d['f0'], 'len_f': d['len_f'], 'kind': 'text', 'id': f'opening-{k}', 'text': d['text'], 'label': d['text'][:60],
+                       'cold_open': d['part'] + 1 if d['part'] else True} for k, d in enumerate(drawn, 1)]
+            front.sort(key=lambda it: it['rec_f'])
         for it in items:
             moved = copy.deepcopy(it)
             moved.pop('box_cold_open', None)
@@ -744,6 +750,8 @@ def with_cold_open(timeline):
                                            'duration': brk['duration'], 'edit_copy': None}
     if label:
         out['media']['teaser-label'] = {'path': label, 'kind': 'still', 'polish': True, 'edit_copy': None}
+    for k, d in enumerate(drawn, 1):
+        out['media'][f'teaser-words-{k}'] = {'path': d['png'], 'kind': 'still', 'polish': True, 'edit_copy': None}
     zooms = []
     for f0, f1, at0, tail in spans:
         at, same = at0 + f1 - f0, 0                     # a tail that goes straight on keeps the zoom before it ...

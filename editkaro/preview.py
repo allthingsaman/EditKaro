@@ -292,7 +292,7 @@ def add_cold_open(video, timeline, enc_args, work, rest=None, own=None):
     tails = cold_open_tails(co)
     info = probe(str(video))
     W, H, fr = int(info['width']), int(info['height']), info.get('avg_frame_rate') or '30/1'
-    parts, hooks = [], cold_open_parts(co)
+    parts, hooks, whose = [], cold_open_parts(co), {}
 
     def tail_parts(k, tail, end):                       # 1.1.4: from the recording itself; at the opening's end it fades out
         for j, p in enumerate(tail):
@@ -322,6 +322,7 @@ def add_cold_open(video, timeline, enc_args, work, rest=None, own=None):
         ffmpeg(*whence, '-t', f'{d:.3f}', *vf,
                '-af', 'afade=t=in:st=0:d=0.03' + (',' + af if af else ''), *enc_args,
                '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-pix_fmt', 'yuv420p', part)
+        whose[len(parts)] = k
         parts.append(part)
         tail_parts(k, tails[k], k + 1 == len(hooks))
     look = look_of(timeline)                            # the teaser look over all of it (here the words turn grey too)
@@ -332,6 +333,17 @@ def add_cold_open(video, timeline, enc_args, work, rest=None, own=None):
         for k, q in enumerate(parts):
             out = work / f'teaser-{k}.mp4'
             ffmpeg('-i', q, *(['-i', png] if png else []), '-filter_complex', graph, '-map', '[v]', '-map', '0:a',
+                   *enc_args, '-c:a', 'copy', out)
+            parts[k] = out
+    for k, q in enumerate(parts):                       # EK-052: his words over a stream's opening, in their own colour
+        mine = [d for d in co.get('drawn') or [] if d['part'] == whose.get(k) and Path(d['png']).exists()]
+        if mine:
+            fps, graph = float(rate(timeline['fps'])), '[0:v]null[p0]'
+            for j, d in enumerate(mine, 1):
+                graph += (f";[{j}:v]scale={W}:{H}[w{j}];[p{j - 1}][w{j}]overlay=0:0:"
+                          f"enable='between(t,{(d['f0'] - 0.5) / fps:.4f},{(d['f0'] + d['len_f'] - 0.5) / fps:.4f})'[p{j}]")
+            out = work / f'teaser-words-{k}.mp4'
+            ffmpeg('-i', q, *(a for d in mine for a in ('-i', d['png'])), '-filter_complex', f'{graph};[p{len(mine)}]format=yuv420p[v]', '-map', '[v]', '-map', '0:a',
                    *enc_args, '-c:a', 'copy', out)
             parts[k] = out
     brk = co.get('break')                               # 1.1.1: the TV break before the video's real start

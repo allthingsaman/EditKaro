@@ -392,5 +392,125 @@ class WhatStaysOutOfTheTeaser(unittest.TestCase):
         self.assertGreater(beep(4.2), 0.3)
 
 
+class HisWordsOverIt(unittest.TestCase):
+    """EK-052: in a stream's opening a line that is hard to hear stands on screen, and so does his strongest one; never what the game writes itself."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.d, True)
+        say = lambda text, at, p=0.95: [{'w': w, 's': round(at + 0.4 * i, 2), 'e': round(at + 0.4 * i + 0.3, 2), 'p': p, 'part': 0} for i, w in enumerate(text.split())]
+        self.words = say('mera pul gir gaya', 1.0) + say('come to me now', 11.0) + say('are hanuman kahan ho', 21.0)
+        self.words[-3]['p'] = 0.1                       # "hanuman" was hard to hear
+        self.project = {'stream': {'from': 'lanka'}, 'sources': [{'path': 'x.mp4', 'duration': 40.0, 'offset': 0.0}]}
+        self.save()
+        self.scan = {'shows': [[11.0, {}, {'sub': ['Come to me now, Vibhishan.']}]], 'loud': [], 'change': []}
+
+    def save(self, **more):
+        (self.d / 'transcript').mkdir(exist_ok=True)
+        (self.d / 'transcript' / 'words.json').write_text(json.dumps(self.words))
+        (self.d / 'project.json').write_text(json.dumps({**self.project, **more}))
+
+    def timeline(self, *wishes):
+        spans = [(0, 100), (250, 350), (500, 600)]      # 0-4 s, 10-14 s, 20-24 s
+        hooks = [{'f0': a, 'f1': b, 'len_f': b - a, 't0': a / 25, 't1': b / 25, 'lines': ['L1', 'L1'], 'say': 'x', 'seen': 'x'} for a, b in spans]
+        for h, w in zip(hooks, wishes):
+            if w is not None:
+                h['words'] = w
+        return {'fps': '25/1', 'width': 320, 'height': 180, 'frames': 1000, 'duration': 40.0, 'markers': [], 'zooms': [], 'media': {'m1': {'path': 'x.mp4', 'kind': 'raw'}},
+                'tracks': {'V1': [{'media': 'm1', 'src_in': 0.0, 'src_out': 40.0, 'rec_f': 0, 'len_f': 1000, 'rec_in': 0.0, 'rec_range': [0.0, 40.0]}], 'V2': [], 'V3': [], 'A1': []},
+                'cold_open': tlm.cold_open_of(hooks)}
+
+    def lines(self, t, **cfg):
+        from editkaro.common import settings
+        with mock.patch('editkaro.gamescan.fresh', lambda d, name: self.scan if name == 'scan.json' else None), \
+                mock.patch('editkaro.common.settings', return_value={**settings(), **cfg}):
+            return [(r['part'], r['text'], r['why']) for r in teaser.word_lines(self.d, t)]
+
+    def test_the_hard_line_and_the_strongest_one(self):
+        self.assertEqual(self.lines(self.timeline()), [(0, 'mera pul gir gaya', 'your strongest line'), (2, 'are hanuman kahan ho', 'hard to hear')])
+
+    def test_none_when_he_wants_none(self):
+        self.assertEqual(self.lines(self.timeline(), teaser_words=False), [])
+        self.assertEqual([k for k, _, _ in self.lines(self.timeline(None, None, False))], [0])
+        with mock.patch.object(teaser, 'word_lines', return_value=[]):
+            t = self.timeline()
+            t['cold_open']['drawn'] = ['old']
+            self.assertEqual(teaser.lay_words(self.d, t), [])
+            self.assertNotIn('drawn', t['cold_open'])   # (a build without them takes the old ones away)
+
+    def test_his_own_spelling_and_a_wish(self):
+        self.assertEqual(self.lines(self.timeline('Mera pul gir gaya, yaar!', True, False)),
+                         [(0, 'Mera pul gir gaya, yaar!', 'asked'), (1, 'come to me now', 'asked')])
+        self.assertTrue(teaser.words_wish(3))
+        op = {'kind': 'cold_open', 'parts': [{'from': 'L2', 'to': 'L2', 'range': [4.0, 6.0], 'words': 5}]}
+        self.assertTrue(any('"words"' in e for e in cutlib.removals_of({'opening': op}, {'groups': []}, 60.0)[1]))
+
+    def test_english_while_the_game_talks_is_nobodys(self):
+        story = [(10.0, 'Where is the giant?')]
+        self.assertFalse(teaser.is_his('hold on a second', 12.0, story))
+        self.assertTrue(teaser.is_his('hold on a second', 30.0, story))
+        self.assertTrue(teaser.is_his('hold on bhai kya hai', 12.0, story))
+        self.assertFalse(teaser.is_his('hai', 30.0, story))                  # (one small word is no line)
+
+    def test_a_loud_game_makes_a_line_hard_to_hear(self):
+        import numpy as np
+        g = {'loud': np.full(160, -40.0), 'sounds': []}
+        g['loud'][4:12] = -18.0                          # he says it at 1.0 to 2.9
+        self.assertFalse(teaser.under_the_game(g, [(1.0, 2.9)], 1.0, 2.9))
+        g['loud'][14:30] = -20.0
+        self.assertTrue(teaser.under_the_game(g, [(1.0, 2.9)], 1.0, 2.9))
+        self.assertTrue(teaser.under_the_game({**g, 'loud': np.full(160, -40.0), 'sounds': [[2.0, 3.0, 'explosion', 0.9]]}, [(1.0, 2.9)], 1.0, 2.9))
+
+    def laid(self, t):
+        with mock.patch('editkaro.gamescan.fresh', lambda d, name: self.scan if name == 'scan.json' else None):
+            return teaser.lay_words(self.d, t)
+
+    def test_they_play_with_their_part_and_nowhere_else(self):
+        t = self.timeline()
+        drawn = self.laid(t)
+        self.assertEqual([d['part'] for d in drawn], [0, 2])
+        shown = tlm.with_cold_open(t)
+        self.assertEqual([(x['rec_f'], x['text']) for x in shown['tracks']['V3']], [(drawn[0]['f0'], 'mera pul gir gaya'), (200 + drawn[1]['f0'], 'are hanuman kahan ho')])
+        self.assertTrue(all(x['rec_f'] + x['len_f'] <= 300 and shown['media'][x['media']]['kind'] == 'still' for x in shown['tracks']['V3']))
+        self.assertEqual(teaser.words_at(t, 1.5), [drawn[0]['png']])
+        self.assertEqual(teaser.words_at(t, 11.5), [])
+        self.assertIn('hanuman was hard to hear', ' '.join(teaser.words_lines(drawn)))
+
+    def test_where_a_text_stands_already_nothing_more_is_written(self):
+        t = self.timeline()
+        t['tracks']['V3'] = [{'media': 'm1', 'rec_f': 20, 'len_f': 60, 'src_in': 0.0, 'src_out': 1.0}]
+        self.assertEqual([d['part'] for d in self.laid(t)], [2])
+
+    def test_a_film_review_has_none(self):
+        self.project.pop('stream')
+        self.save()
+        t = self.timeline()
+        before = json.dumps(t)
+        self.assertEqual(self.laid(t), [])
+        self.assertEqual(json.dumps(t), before)
+        self.assertEqual(tlm.with_cold_open(t)['tracks']['V3'], [])
+
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'no ffmpeg')
+    def test_in_a_real_saved_video(self):
+        import numpy as np
+        from PIL import Image
+        from editkaro import preview
+        img = Image.new('RGBA', (320, 180), (0, 0, 0, 0))
+        img.paste((255, 214, 10, 255), (100, 120, 220, 160))
+        img.save(self.d / 'w.png')
+        t = self.timeline()
+        t.update(frames=700, duration=28.0)
+        t['cold_open'].update(look={'style': 'bw', 'label': ''}, drawn=[{'part': 2, 'f0': 25, 'len_f': 50, 'png': str(self.d / 'w.png'), 'text': 'x', 'why': 'asked'}])
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=gray:s=320x180:r=25:d=28', '-f', 'lavfi', '-i', 'sine=f=100:r=48000:d=28', '-c:v', 'libx264',
+                        '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(self.d / 'clean.mp4')], check=True)
+        out = preview.make(self.d, t, self.d / 'clean.mp4', ['-c:v', 'libx264', '-preset', 'ultrafast'], quiet=True)
+
+        def yellow(s):
+            r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(s), '-i', str(out), '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True)
+            px = np.frombuffer(r.stdout, np.uint8).reshape(180, 320, 3)[130:150, 120:200].mean((0, 1))
+            return bool(px[0] - px[2] > 120)
+        self.assertEqual([yellow(s) for s in (1.5, 8.4, 9.5, 11.5, 13.5)], [False, False, True, False, False])      # (the third part plays from 8 to 12 s)
+
+
 if __name__ == '__main__':
     unittest.main()

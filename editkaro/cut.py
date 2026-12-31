@@ -190,6 +190,9 @@ def removals_of(cut, takes, total):
             errors.append('opening: "parts" must be a list of {"from": "L12", "to": "L12", "range": [start, end]} '
                           '(recording seconds), in the order they play')
         for p in ps:
+            from .teaser import words_wish
+            if isinstance(p, dict) and words_wish(p.get('words')):
+                errors.append(words_wish(p['words']))
             t = parse_range(p.get('tail'), total) if isinstance(p, dict) and p.get('tail') is not None else (0, 1)
             if not t or t[1] - t[0] > 10:
                 errors.append(f'opening: the "tail" of {p.get("from")} must be [from, to] in the recording (seconds, at '
@@ -515,7 +518,8 @@ def build(pdir, project, words, takes, cut, cfg, removals):
             return None
         said = ' '.join(w['w'] for i, w in enumerate(words) if not gone[i] and w['s'] >= ra - 0.05 and w['e'] <= rb + 0.05)
         return {'f0': fa, 'f1': fb, 'len_f': fb - fa, 't0': round(float(Fraction(fa) / tl_fps), 4), 't1': round(float(Fraction(fb) / tl_fps), 4),
-                'lines': [part.get('from') or 'L1', part.get('to') or part.get('from') or 'L1'], 'say': said[:200], 'seen': str(part['seen'])[:200]}
+                'lines': [part.get('from') or 'L1', part.get('to') or part.get('from') or 'L1'], 'say': said[:200], 'seen': str(part['seen'])[:200],
+                **({'words': part['words']} if part.get('words') is not None else {})}
 
     def hook(part):
         # a strong later line played first (a teaser); it stays in its place too. Kept out of the tracks: only the
@@ -540,7 +544,7 @@ def build(pdir, project, words, takes, cut, cfg, removals):
             if fb - fa >= int(tl_fps):
                 got = {'f0': fa, 'f1': fb, 'len_f': fb - fa, 't0': round(float(Fraction(fa) / tl_fps), 4),
                        't1': round(float(Fraction(fb) / tl_fps), 4), 'lines': [part.get('from'), part.get('to')],
-                       'say': ' '.join(w['w'] for w in inside)[:200]}
+                       'say': ' '.join(w['w'] for w in inside)[:200], **({'words': part['words']} if part.get('words') is not None and project.get('stream') else {})}
                 tail = tail_of(part.get('tail')) if op.get('parts') else []      # words cut from the video since, still
                 if tail:                                                          # in the opening (the hook as it was)
                     ta, tb = float(part['tail'][0]), float(part['tail'][1])
@@ -596,6 +600,10 @@ def build(pdir, project, words, takes, cut, cfg, removals):
         if cold_open.get('look'):                       # (polish draws it again with the logo and your colours)
             from .teaser import lay_label
             lay_label(pdir, timeline)
+        if project.get('stream'):
+            from .teaser import lay_words, words_lines  # EK-052: his words over it, where a viewer would not catch them
+            for ln in words_lines(lay_words(pdir, timeline)):
+                print(f'   {ln}', flush=True)
     elif op.get('kind') == 'cold_open':
         print(f"   ! the cold open ({op.get('from')}-{op.get('to')}) has words that were cut out: left out", flush=True)
     return timeline, real

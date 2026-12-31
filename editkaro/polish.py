@@ -1664,6 +1664,8 @@ def build(pdir, quiet=False):
         report.append(f"logo: {logo_src} (brand {bk['name']})")
     if opening_label(pdir, timeline):                   # the teaser's label again, now with the logo and your colours
         report.append(f"the opening: \"{timeline['cold_open']['look']['label']}\" at the top left until the TV break")
+    from .teaser import lay_words, words_lines          # EK-052: his words over a stream's opening, where a viewer would not catch them
+    report += words_lines(lay_words(pdir, timeline))
     # 3b. 1.1.3: effects on V5 (an animation over the picture, where your hands are), your voice turned down
     from . import effects as fx
     from .export import v1_pieces

@@ -49,7 +49,7 @@ NEGATIONS = {'nahin', 'nahi', 'nahee', 'naheen', 'nahim', 'nhin', 'nhi', 'nai', 
 
 @functools.lru_cache(maxsize=1)
 def ordinary():
-    """data/ordinary_words.txt -> {'small': words, 'small-hi': words, 'all': words}, each word as norm_token writes it."""
+    """data/ordinary_words.txt -> {'small': words, 'small-hi': words, 'all': words, ... each kind of the file}, each word as norm_token writes it."""
     out = {'small': set(), 'small-hi': set(), 'all': set()}
     for ln in (DATA / 'ordinary_words.txt').read_text(encoding='utf-8').splitlines():
         kind, _, words = ln.split('#')[0].partition(':')
@@ -57,8 +57,8 @@ def ordinary():
         out['all'] |= got
         if kind.strip().startswith('small'):
             out['small'] |= got
-        if kind.strip() == 'small-hi':
-            out['small-hi'] |= got
+        if kind.strip() in ('small-hi', 'small-en', 'hi', 'en'):
+            out.setdefault(kind.strip(), set()).update(got)
     for kind in ('small', 'small-hi', 'all'):                 # Hindi letters are compared by sound
         out[kind + ' sounds'] = {sound_key(w) for w in out[kind]}
     return out

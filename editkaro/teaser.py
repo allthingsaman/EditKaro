@@ -16,6 +16,11 @@ don't want it ... If the video is like longer than 10 minutes, then we will use 
 own gets this look by itself when the video is longer than settings "teaser_min_s" (600 s); the label in the language of
 the words on screen. "look": {"style": "none"} keeps one opening plain, settings "teaser_look": "none" every one. An
 opening built before this stays as he saw it (look_for).
+
+EK-052: in a stream's video a viewer meets these seconds with a loud game under them. A line in which words were hard to hear, or that is said
+under a loud game, gets its words on screen, and so does his strongest line (`lay_words`; the letters of the video's own words, one line at a time,
+never what the game writes itself). A part of cut.json's opening decides for itself: "words": true, false, or the right words. Settings
+"teaser_words": false = none. A film review's opening is as it was.
 """
 import copy
 import hashlib
@@ -34,6 +39,12 @@ VIGNETTE = 'PI/5.5'
 FILTER = f'hue=s=0,eq=contrast={CONTRAST},vignette={VIGNETTE}'
 VERSION = 1
 PICTURES = ('.png', '.jpg', '.jpeg', '.webp')
+WORDS_CHARS = 34               # so many letters stand there at a time
+WORDS_HIGH = 0.085             # their height, a share of the picture's
+WORDS_STAY_S = 0.3             # a line stays this much longer than it is said
+WORDS_LEAST_S = 0.6
+GAME_TALKS_S = 8.0            # the game's characters speak when they are read this near
+HARD_DB, HARD_NEAR_S = 6.0, 4.0        # hard to hear: the game around the line is less than this quieter than he is
 
 
 def problems(look):
@@ -141,6 +152,157 @@ def lay_label(pdir, timeline, logo=None, colours=None):
     look['png'] = str(name_by_content(label_png(out, look['label'], int(timeline['width']), int(timeline['height']), logo,
                                                 colours)))
     return look['png']
+
+
+# ---------------------------------------------------------------- EK-052: the words of the opening's lines
+
+def words_wish(x):
+    """What is wrong with a part's "words" ('' = fine)."""
+    return '' if x is None or isinstance(x, (bool, str)) else 'opening: a part\'s "words" is true (his words on screen), false (none) or the right words themselves'
+
+
+def under_the_game(g, said, a, b):
+    """Is the game (g: opening.of_video) about as loud as he is, around a line at a..b of the recording? said: [(from, to)] of every word."""
+    import numpy as np
+    from .opening import R
+    n = len(g['loud'])
+    talk = np.zeros(n, bool)
+    for x, y in said:
+        talk[max(0, int(x * R) - 1):int(y * R) + 2] = True
+    if any(k in ('explosion', 'crash', 'shots', 'scream') and x < b and y > a for x, y, k, *_ in g['sounds']):
+        return True
+    ts = np.arange(n) / R
+    his, gaps = g['loud'][talk & (ts >= a) & (ts <= b)], g['loud'][~talk & (ts >= a - HARD_NEAR_S) & (ts <= b + HARD_NEAR_S)]
+    return bool(len(his) >= 2 and len(gaps) >= 4 and np.percentile(gaps, 75) >= np.median(his) - HARD_DB)
+
+
+def is_his(text, rec, story):
+    """Is a line at second rec of the recording most likely his, and not said by somebody in the game? story: [(t, line)] of what the game writes when its
+    characters speak. The same words there: theirs. Only small words ("hai"): no line. Hindi in it: his. Only English while they talk around it: nobody can tell, so nothing is written."""
+    from .common import has_devanagari, norm_token
+    from .unclear import ordinary, small
+    mine = [t for t in (norm_token(w) for w in str(text).split()) if t]
+    near = [{norm_token(w) for w in ln.split()} for t, ln in story if abs(t - rec) <= GAME_TALKS_S]
+    if all(small(t) for t in mine) or any(len(set(mine) & ln) >= 0.6 * len(set(mine)) for ln in near):
+        return False
+    known = ordinary()
+    hindi = (known['hi'] | known['small-hi']) - known['en'] - known['small-en']
+    return not near or any(t in hindi or has_devanagari(t) for t in mine)
+
+
+def word_lines(pdir, timeline):
+    """The lines of a stream's opening that stand on screen: [{'part', 'a', 'b' (clean seconds), 'text', 'why'}] in the order they play."""
+    from . import captions, gamescan, opening
+    from .common import load_json, settings
+    from .gamecut import screen_lines
+    from .timeline import cold_open_parts
+    from .unclear import doubtful
+    pdir, parts = Path(pdir), cold_open_parts(timeline.get('cold_open'))
+    project = load_json(pdir / 'project.json', {}) or {}
+    if not parts or not project.get('stream') or settings().get('teaser_words', True) is False:
+        return []
+    words, table = load_json(pdir / 'transcript' / 'words.json') or [], captions.spelling(pdir)
+    kept, g = captions.kept_words(timeline, words, no_length=True), opening.of_video(pdir)
+    at = {id(w): k for k, w in enumerate(words)}
+    story = screen_lines((gamescan.fresh(pdir, 'scan.json') or {}).get('shows') or [])[0]
+    rows = []
+    for k, p in enumerate(parts):
+        mine = [w for a, b, w in kept if a >= p['t0'] - 0.12 and b <= p['t1'] + 0.12 and w.get('caption') is not False]
+        lines = [(a, b, text) for a, b, text, rec in captions.cues(timeline, mine, WORDS_CHARS, table=table, src=True) if p.get('words') is True or is_his(text, rec, story)]
+        rows.append({'k': k, 'p': p, 'mine': mine if lines else [], 'lines': lines, 'wish': p.get('words')})
+
+    def loud(r):
+        a, b = r['mine'][0]['s'], r['mine'][-1]['e']
+        return float(max(g['loud'][int(a * opening.R):int(b * opening.R) + 1], default=-90.0)) if g else -r['k']
+    own = [r for r in rows if len(r['mine']) >= 2 and r['wish'] is not False]
+    best = max(own, key=loud)['k'] if own else None
+    out = []
+    for r in rows:
+        mine, wish = r['mine'], r['wish']
+        if wish is False or not mine and not isinstance(wish, str):
+            continue
+        unsure = [w['w'] for w in mine if doubtful(words, at[id(w)])]
+        why = ('asked' if wish else 'hard to hear' if unsure or mine and g and under_the_game(g, [(w['s'], w['e']) for w in words], mine[0]['s'], mine[-1]['e'])
+               else 'your strongest line' if r['k'] == best else '')
+        if not why:
+            continue
+        lines = own_words(wish, r) if isinstance(wish, str) and wish.strip() else r['lines']
+        out += [{'part': r['k'], 'a': a, 'b': b, 'text': text, 'why': why, **({'unsure': unsure} if unsure and not wish else {})} for a, b, text in lines]
+    return out
+
+
+def own_words(text, r):
+    """His words as Claude wrote them down, over the time the line is said (or the whole part): [(from, to, text)]"""
+    a, b = (r['lines'][0][0], r['lines'][-1][1]) if r['lines'] else (float(r['p']['t0']) + 0.1, float(r['p']['t1']))
+    rows, whole = [], max(1, len(text.split()))
+    for w in text.split():
+        if rows and len(rows[-1]) + 1 + len(w) <= WORDS_CHARS:
+            rows[-1] += ' ' + w
+        else:
+            rows.append(w)
+    out, done = [], 0
+    for row in rows:
+        n = len(row.split())
+        out.append((a + (b - a) * done / whole, a + (b - a) * (done + n) / whole, row))
+        done += n
+    return out
+
+
+def lay_words(pdir, timeline):
+    """Draws the opening's words and keeps them in timeline["cold_open"]["drawn"]: [{'part', 'f0' (from its part's start), 'len_f', 'png', 'text', 'why'}].
+    Where a text of the edit stands already, nothing more is written."""
+    from .common import name_by_content, rate
+    from .fun import PLACES, WHO, avoid_at, spot
+    from .fundraw import spoken_picture
+    from .timeline import cold_open_parts
+    co = timeline.get('cold_open')
+    if not co:
+        return []
+    co.pop('drawn', None)
+    rows = word_lines(pdir, timeline)
+    if not rows:
+        return []
+    from PIL import Image
+    W, H, fps, parts, out = int(timeline['width']), int(timeline['height']), float(rate(timeline['fps'])), cold_open_parts(co), []
+    for n, r in enumerate(rows):
+        p = parts[r['part']]
+        after = next((x['a'] for x in rows[n + 1:] if x['part'] == r['part']), p['t1'])
+        f0 = max(int(p['f0']), int(r['a'] * fps))
+        f1 = min(int(p['f1']), int(after * fps), int(max(r['b'] + WORDS_STAY_S, r['a'] + WORDS_LEAST_S) * fps))
+        if f1 - f0 < 0.2 * fps or any(it['rec_f'] < f1 and it['rec_f'] + it['len_f'] > f0 and it.get('hook') is not False for it in timeline['tracks'].get('V3') or []):
+            continue
+        pic = Image.fromarray(spoken_picture(r['text'], W, H, WORDS_HIGH if W >= H else 0.045, WHO['you'], 0.72 if W >= H else 0.86))
+        cx, cy = spot(pic.width / W, pic.height / H, avoid_at(timeline, r['a'], r['b'] - r['a'], []), [PLACES[x] for x in ('bottom', 'bottom-west', 'top')])
+        frame = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        frame.alpha_composite(pic, (max(0, int(cx * W - pic.width / 2)), max(0, int(cy * H - pic.height / 2))))
+        f = Path(pdir) / 'polish' / 'overlays' / f'teaser-words-{len(out) + 1}.png'
+        f.parent.mkdir(parents=True, exist_ok=True)
+        frame.save(f)
+        out.append({'part': r['part'], 'f0': f0 - int(p['f0']), 'len_f': f1 - f0, 'png': str(name_by_content(f)), 'text': r['text'], 'why': r['why'], **({'unsure': r['unsure']} if r.get('unsure') else {})})
+    if out:
+        co['drawn'] = out
+    return out
+
+
+def words_lines(drawn):
+    """What `cut` and `polish` say of them."""
+    if not drawn:
+        return []
+    out = ['the opening\'s words on screen: ' + '; '.join(f"\"{d['text']}\" ({d['why']})" for d in drawn)]
+    if unsure := list(dict.fromkeys(w for d in drawn for w in d.get('unsure') or [])):
+        out.append(f"! read them once: {', '.join(unsure)} was hard to hear. The right words, or none: cut.json, that part of the opening: \"words\": \"...\" or false")
+    return out
+
+
+def words_at(timeline, t):
+    """The pictures of the words that stand there at clean second t of the opening."""
+    from .common import rate
+    from .timeline import cold_open_parts
+    co = timeline.get('cold_open') or {}
+    if not co.get('drawn'):
+        return []
+    f, parts = int(t * float(rate(timeline['fps'])) + 1e-6), cold_open_parts(co)
+    return [d['png'] for d in co['drawn'] if parts[d['part']]['f0'] + d['f0'] <= f < parts[d['part']]['f0'] + d['f0'] + d['len_f'] and Path(d['png']).exists()]
 
 
 def grey(img):

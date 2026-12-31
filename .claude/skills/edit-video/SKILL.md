@@ -144,6 +144,8 @@ Then it says what comes next, one step at a time:
      second of the recording), `--move "2=out"`; then `cut`. **Look at the moment first** (code only points). The strongest one opens the video; the order they happened in means nothing here; none gives the end away.
    - Then it makes one sheet of pictures: ONE fresh `editkaro-video-judge` helper **with the `Input:` line and not one word more**, and the command again. A part in which it sees only somebody who talks or waits gets another moment once;
      the second time it leaves. A part he asked for himself: `"asked": true`, it stays.
+   - **His words over it:** `cut` and `polish` say which lines stand on screen (hard to hear, or his strongest one) and which words the machine was unsure of. Read them: the right words, or none, go into that part, `"words":
+     "Arre yaar, pul gir gaya!"`, `true` or `false`. A line that somebody in the game says never stands there as his. "No words in the opening": settings `"teaser_words": false`.
    - "Open it with my lines, like before": settings `"stream_teaser": "words"`.
 6. **Another video in the same stream (EK-046)?** Only when it is really there, and the normal answer is no. After `--approve`, beside the edit: `python run.py stream <stream> --more`, and follow what it prints:
    - ONE fresh `editkaro-more-videos` helper; run the command again. It found nothing: done, no question to him.

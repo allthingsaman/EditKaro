@@ -363,7 +363,8 @@ def events(pdir, timeline):
         for k, p in enumerate(hooks):                   # several hook lines: a beat each, in the order they play
             what = f"{p['lines'][0]}-{p['lines'][1]} ({fmt_ts(p['t0'])})" + (
                 ', black and white' if (co.get('look') or {}).get('style') == 'bw' else '') + (
-                f", \"{co['look']['label']}\" at the top" if (co.get('look') or {}).get('label') else '')
+                f", \"{co['look']['label']}\" at the top" if (co.get('look') or {}).get('label') else '') + (
+                ', the words on screen' if any(d['part'] == k for d in co.get('drawn') or []) else '')
             if len(hooks) == 1:
                 out.append((0.0, f"Cold open: {what} plays first, {seen_or_said(p)}; then the video from the start",
                             ['cold_open']))
@@ -720,6 +721,10 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
                     cache[path] = None
             if cache[path] is not None:
                 img.alpha_composite(cache[path])
+    if front and (timeline.get('cold_open') or {}).get('drawn'):        # EK-052: his words over a stream's opening
+        from .teaser import words_at
+        for path in words_at(timeline, t):
+            img.alpha_composite(Image.open(path).convert('RGBA').resize((W, H)))
     for it in (timeline['tracks'].get('V5') or []) + (timeline['tracks'].get('V6') or []):
         m = timeline['media'][it['media']]             # 1.1.3: an effect, 2.0.0: a graphic: its picture at this moment
         if front and it.get('hook') is False:           # EK-020: a list's badge stays out of the opening
