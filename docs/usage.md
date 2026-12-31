@@ -140,6 +140,7 @@ python run.py fun                                the shelf: every meme, sticker 
 python run.py fun --find "police"                the ones that fit these words
 python run.py fun --add "<link or file>" --name "duck, quack" --feeling funny --from 0:02 --to 0:04     one more
 python run.py fun --out duck-quack               off the shelf for good
+python run.py fun --bright                       which clips come up out of black (once, for the ones from before 2027; new ones are measured when they come in)
 python run.py fun <project>                      what is in this video, and where
 python run.py fun <project> --out U3             that one out of the video
 ```
@@ -1933,6 +1934,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `teaser_words` | `true` | EK-052: in that opening a line of yours that is hard to hear stands on the picture, and so does your strongest one. `false`: no words |
 | `teaser_pages` | `"new"` | Those words come sentence by sentence, and each one when it is said; before, they came by the number of letters, and a punch line could be read too early. `"new"`: in videos begun from 1 January 2027 on; `true`: in every video; `false`: as before |
 | `stop_at_joins` | `"new"` | A joke that stops the video right after your sentence may stop it exactly at the cut, however little was cut out there. `"new"`: in videos begun from 1 January 2027 on (a finished one stays as you saw it); `true`: in every video; `false`: as before. One video: the same word in its project.json |
+| `meme_bright_start` | `"new"` | A meme that comes up out of black begins with its first bright picture. Where nothing is heard in the dark, that piece goes; where somebody speaks already, the first bright picture stands until the clip reaches it, so no word is lost. `"new"`: in videos begun from 1 January 2027 on; `true`: in every video; `false`: as before |
 | `gaming_gameplay` | `true` | EK-051: in a video from a stream, good gameplay counts too, also where you say nothing; the story decides what of it comes in. `false`: scenes are rated by what you say, as before |
 | `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |
 | `voice_model` | nothing | EK-047: where the voice model lies when you have it already: a folder with `env`, `code` and `weights` in it, or `{"python": "...", "code": "...", "weights": "..."}`. EditKaro only reads it. Nothing: EditKaro's own cache (`myvoice --get-model`) |

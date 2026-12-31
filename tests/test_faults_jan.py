@@ -12,7 +12,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import assets, broll, captions, cut, fun, funplace, gameviews, opening, saidagain, scenestart, streamclip, teaser, teaserwords  # noqa: E402
+from editkaro import assets, broll, captions, cut, fun, funbright, funplace, gameviews, opening, saidagain, scenestart, streamclip, teaser, teaserwords  # noqa: E402
 from editkaro.common import for_new, load_json, save_json  # noqa: E402
 from tests import test_fun, test_teaser  # noqa: E402
 
@@ -470,6 +470,66 @@ class SaidAgainAndAgain(unittest.TestCase):
         self.assertIn('"again_ok": ["L1"]', saidagain.for_cut('.', project, whole, w, lines, {})[0])
         self.assertEqual(saidagain.for_cut('.', project, whole, w, lines, {'again_ok': ['L3']}), [])
         self.assertEqual(saidagain.for_cut('.', project, cut_of((8.0, 13.5), (21.0, 30.0)), w, lines, {}), [])      # (one saying went: twice is fine)
+
+
+class OutOfTheBlack(Rules):
+    """A clip that comes up out of black begins with its first bright picture; no word of it is lost."""
+
+    def clip(self, name, talks_from, dark='black', at=0.4):
+        """Dark for `at` seconds, then a white picture with a red corner that moves; a tone from `talks_from` on."""
+        f = self.dir / f'{name}.mp4'
+        ff('-f', 'lavfi', '-i', f'color={dark}:s=320x180:r=25:d={at}', '-f', 'lavfi', '-i', f'color=white:s=320x180:r=25:d={3 - at}', '-f', 'lavfi', '-i', f'sine=f=440:d={3 - talks_from}',
+           '-filter_complex', f'[0:v][1:v]concat=n=2:v=1[v];[2:a]adelay={int(talks_from * 1000)}:all=1[a]', '-map', '[v]', '-map', '[a]', '-pix_fmt', 'yuv420p', f)
+        return f
+
+    def test_what_is_measured(self):
+        self.assertAlmostEqual(fun.measure(self.clip('late', 0.8))['bright_s'], 0.4, delta=0.05)
+        self.assertEqual(fun.measure(self.clip('grey', 0.1, 'gray'))['bright_s'], 0.0)              # (not dark: how the clip is made)
+        up = lambda n: [min(230, 230 * k / n) for k in range(90)]                                   # noqa: E731
+        self.assertAlmostEqual(funbright.first_bright(up(20), up(20)), 0.4, delta=0.02)             # (it fades up: from 60 % of its light on)
+        self.assertEqual(funbright.first_bright(up(89), up(89)), 0.0)                               # (longer than a second: that is how it is meant)
+        self.assertEqual(funbright.first_bright([0] * 30 + [70] * 30, [0] * 60), 0.0)               # (words on black)
+        self.assertEqual(funbright.first_bright([], []), 0.0)
+        self.assertEqual(funbright.look(self.dir / 'none.mp4'), 0.0)
+
+    def test_nothing_that_is_said_goes(self):
+        row = {'id': 'x', 'path': 'x', 'kind': 'full', 's': 3.0, 'sound': True, 'bright_s': 0.4}
+        late, early = funbright.begun({**row, 'from_s': 0.8, 'peak_s': 1.0}), funbright.begun({**row, 'from_s': 0.1})
+        self.assertEqual({k: late.get(k) for k in ('in', 's', 'out', 'from_s', 'peak_s', 'hold')}, {'in': 0.4, 's': 2.6, 'out': 3.0, 'from_s': 0.4, 'peak_s': 0.6, 'hold': None})
+        self.assertEqual({k: early.get(k) for k in ('in', 's', 'from_s', 'hold')}, {'in': 0.0, 's': 3.0, 'from_s': 0.1, 'hold': 0.4})
+        self.assertEqual(funbright.begun({**row, 'from_s': 0.1}, {'id': 'boom'})['in'], 0.4)        # (another sound is heard with it)
+        for same in ({**row, 'bright_s': 0.0}, {**row, 'kind': 'clip', 'bright_s': 0.4}, {**row, 's': 0.8, 'from_s': 0.8}):
+            self.assertIs(funbright.begun(same), same)
+
+    def test_on_the_screen_and_in_the_ear(self):
+        tl = {**cut_of((0.0, 9.0)), 'gaming': {}}
+        for name, talks, first in (('late', 0.8, 0.8 - 0.4), ('early', 0.1, 0.1)):
+            f = self.clip(name, talks)
+            row = funbright.begun({**fun.measure(f), 'id': name})
+            out, n = fun.stop_clip({'id': f'U-{name}', 'kind': 'meme', 's': 2.0, 't': 3.0, 'row': row}, tl, self.dir / 'stops')
+            pics = [int(p.mean()) for _, p in gameviews._frames(out, 0.0, 2.0, 25, 64, 36)]
+            self.assertEqual((n, len(pics)), (50, 50))
+            self.assertGreater(min(pics), 200, name)                                                # (never dark, from the first picture to the last)
+            self.assertAlmostEqual(fun.measure(out)['from_s'], first, delta=0.06, msg=name)
+
+    def test_only_in_new_videos(self):
+        self.row(id='jai', kind='full', s=3.0, talks=False, bright_s=0.4, sound=False)
+        item = {'id': 'U1', 'kind': 'meme', 'item': 'jai', 'anchor': {'event': 'F01'}}
+        for made, want in (('2026-12-30', 0.0), ('2027-01-02', 0.4)):
+            save_json(self.dir / 'project.json', {'created': made})
+            jobs, problems, _ = self.check(item)
+            self.assertEqual((problems, float(jobs[0]['row'].get('in') or 0.0)), ([], want))
+
+    def test_the_library_is_looked_at_once(self):
+        f = self.clip('late', 0.8)
+        self.row(id='jai', kind='full', s=3.0, path=str(f), sound=True, from_s=0.8)
+        said_ = []
+        self.assertEqual(funbright.command(dry=True, say=said_.append), 1)
+        self.assertNotIn('bright_s', fun.by_id('jai'))
+        self.assertEqual(funbright.command(say=said_.append), 1)
+        self.assertAlmostEqual(fun.by_id('jai')['bright_s'], 0.4, delta=0.05)
+        self.assertEqual(funbright.command(say=said_.append), 0)
+        self.assertIn('0 clip(s) looked at', said_[-1])
 
 
 if __name__ == '__main__':

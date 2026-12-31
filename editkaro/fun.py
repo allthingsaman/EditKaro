@@ -42,7 +42,7 @@ import numpy as np
 from . import funlib, funmusic
 from . import fundraw as fd
 from . import funscene as fs
-from . import fit, jokes, lookfirst, modes
+from . import fit, funbright, jokes, lookfirst, modes
 from . import textmotion as tm
 from .common import CACHE, ROOT, die, fmt_ts, for_new, load_json, project_dir, rate, save_json, settings
 
@@ -206,6 +206,8 @@ def measure(path, a=0.0, b=None):
                 first, last = int(np.argmax(some)), len(some) - int(np.argmax(some[::-1]))
                 out['in'], out['out'] = round(a + max(0, first - 1) / 6, 2), round(a + min(dur, (last + 1) / 6), 2)
                 out['s'] = round(out['out'] - out['in'], 2)
+        else:                                                   # 1 January 2027: does it come up out of black?
+            out['bright_s'] = funbright.look(path, a, dur)
     if p['sound']:
         lo, n = float(out.get('in') or a), float(out['s'])
         x = _decode(path)[int(lo * SR):int((lo + n) * SR)]
@@ -394,7 +396,7 @@ def resolve(pdir, plan, timeline, anchor, words=None):
     speech = speech_spans(words, timeline, join=0.12)
     total, seen, look, ends = float(timeline['duration']), set(), look_of(pdir), scene_ends(timeline)
     joins = cut_ends(timeline, words) if for_new(pdir, 'stop_at_joins', settings()) else ()
-    chosen = {x.get('item') for x in items if isinstance(x, dict)}
+    chosen, bright = {x.get('item') for x in items if isinstance(x, dict)}, funbright.on(pdir)
     for k, it in enumerate(items, 1):
         name = str(it.get('id') or f'U{k}')
         if name in seen:
@@ -425,6 +427,8 @@ def resolve(pdir, plan, timeline, anchor, words=None):
         if kind == 'meme' and it.get('with') and (other or {}).get('kind') not in ('sound', 'music'):
             problems.append(f"{name}: \"with\": \"{it['with']}\" is not a sound on the shelf (python run.py fun --find ...)")
             continue
+        if kind == 'meme' and bright:                        # (from its first bright picture on)
+            row = funbright.begun(row, other)
         if kind == 'look' and it.get('look') not in fs.LOOKS:
             problems.append(f"{name}: \"look\" must be one of {', '.join(fs.LOOKS)}")
             continue
@@ -860,6 +864,9 @@ def stop_clip(job, timeline, out_dir, story=()):
     cam = held_webcam(timeline, job)
     if cam:
         look |= {'held': cam}
+    hold = float((row or {}).get('hold') or 0.0)            # (its first bright picture stands while somebody speaks in the dark: funbright.py)
+    if hold:
+        look |= {'hold': hold}
     clip = kind == 'meme' and not over and row['kind'] != 'sound'                      # (it fills the picture itself)
     still = None if clip or kind in ('black', 'endcard') else picture_at(timeline, max(0.0, job['t'] - 1.5 / float(fps)))
     sig = hashlib.md5(json.dumps([4, look, row and [row['id'], row.get('in'), row.get('out'), src.stat().st_size, loudness(row, True) if row.get('sound') else 0],
@@ -876,7 +883,7 @@ def stop_clip(job, timeline, out_dir, story=()):
     if job.get('text') and not over and not moving and not graphic:
         words = fd.spoken_picture(job['text'], W, H, 0.10, job.get('colour') if str(job.get('colour')).startswith('#') else '#FFFFFF')
     if kind == 'meme' and row['kind'] != 'sound' and not over:
-        ins = ['-ss', f'{a:.3f}', '-t', f'{d + 0.2:.3f}', '-i', str(src)]
+        ins = ['-ss', f'{a + hold:.3f}', '-t', f'{d + 0.2:.3f}', '-i', str(src)]
         wide = box[2] / box[3] if box else (row.get('w') or 16) / max(1, row.get('h') or 9)
         cut = f'crop={box[2]}:{box[3]}:{box[0]}:{box[1]},' if box else ''
         if abs(wide - W / H) < 0.12 * W / H:
@@ -884,7 +891,7 @@ def stop_clip(job, timeline, out_dir, story=()):
         else:
             vf = (f'[0:v]{cut}split[x][y];[x]scale={W // 8}:{H // 8}:force_original_aspect_ratio=increase,crop={W // 8}:{H // 8},boxblur={min(6, min(W, H) // 36)},scale={W}:{H},eq=brightness=-0.12[b];'
                   f'[y]scale={W}:{H}:force_original_aspect_ratio=decrease[f];[b][f]overlay=(W-w)/2:(H-h)/2')
-        vf += f',fps={fr},setsar=1,tpad=stop_mode=clone:stop_duration=2'
+        vf += f',fps={fr},setsar=1,tpad=stop_mode=clone:stop_duration=2' + (f':start_mode=clone:start_duration={hold:.3f}' if hold else '')
         pipe = None
     else:
         ins = ['-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', fr, '-i', '-']
@@ -1505,6 +1512,8 @@ def main():
     ap.add_argument('--ask', action='store_true', help='--now: the packet for the helper, now (with a project: for its game)')
     ap.add_argument('--replays', action='store_true', help='EK-045: which moments and things viewers of other gaming videos watch again; with --look: fetch more now')
     ap.add_argument('--music', nargs='?', const='', metavar='MOOD', help='EK-045: how many pieces of music there are of each mood; with a mood: each one, its tempo, how often used, what may not fit')
+    ap.add_argument('--bright', action='store_true', help='1 January 2027: which clips of the library come up out of black, measured once and written down (new ones: by themselves)')
+    ap.add_argument('--dry', action='store_true', help='--bright: only say it, write nothing')
     ap.add_argument('--designs', nargs='?', const='', metavar='SHEET.jpg', help='EK-043: every design of a written joke (with a file: a sheet of all of them)')
     ap.add_argument('--move', action='store_true', help='EK-041: ... and back into the library')
     ap.add_argument('--judge', action='store_true', help='EK-045: the written jokes with several ideas: the input for the judge, or (when it has answered) its choices')
@@ -1528,6 +1537,9 @@ def main():
     if x.loved or x.judge:
         from . import funjokes
         funjokes.command(x)
+        return
+    if x.bright:
+        funbright.command(x.dry)
         return
     if x.designs is not None:
         print('\n'.join(jokes.lines()))
