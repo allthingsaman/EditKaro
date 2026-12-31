@@ -261,6 +261,7 @@ DEFAULT_SETTINGS = {
     'fun_now_days': 7,            # ... when it is this many days old (code reads the channels and lists of fun/sources.json as often, beside your work)
     'joke_versions': 3,           # EK-045: so many different ideas for each written joke, and a fresh judge picks one or none; 1 = one idea, as before
     'joke_stranger': True,        # EK-052: that judge gets what a viewer gets, two pictures and the last words heard, and may say "I don't get it"; false = he is told what happens
+    'fun_from_picture': True,     # EK-052: a helper who hears nothing looks for what is funny in the picture of a video made to entertain; false = only what your words give
     'joke_designs': True,         # EK-048: written jokes drawn as real things (a poster, a warning light); false = as plain letters
     'gaming_music_looks': True,   # EK-048: music at a moment and looks over the whole picture in a video made to entertain; false = none
     'fun_replays': True,          # EK-045: what viewers of other gaming videos watch again, a few videos a week; the editor sees only what is clear; false = none

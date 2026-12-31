@@ -586,7 +586,7 @@ def written(pdir):
             a = later(t, it['rec_f'] / fps)
             at[it['id']] = (a, a + it['len_f'] / fps, it['rec_f'] / fps)
     says = {str(x.get('id')): x.get('happens') for x in plan['fun'] if isinstance(x, dict)}
-    return [{'id': str(x['id']), 'text': x['text'], 'kind': x['kind'], 'design': x.get('design'), 'why': x.get('why'), 'happens': says.get(str(x['id'])), 'a': at[str(x['id'])][0], 'b': at[str(x['id'])][1],
+    return [{'id': str(x['id']), 'text': x['text'], 'kind': x['kind'], 'design': x.get('design'), 'why': x.get('why'), 'happens': says.get(str(x['id'])), 'from': x.get('from'), 'a': at[str(x['id'])][0], 'b': at[str(x['id'])][1],
              't': at[str(x['id'])][2]} for x in settle(pdir, plan['fun'], 0)[0] if isinstance(x, dict) and x.get('kind') in KINDS and x.get('text') and str(x.get('id')) in at]
 
 
@@ -631,7 +631,7 @@ def from_page(pdir, row):
         for j in some[:1] if len(some) == 1 else some[:3]:
             said = ' '.join(around(words, timeline, j['t'])[0][-25:])
             got = keep(j['text'], t if len(some) == 1 else None, text, moment='; '.join(x for x in (j['happens'], said and f'he said: "{said}"') if x), kind=j['kind'], design=j['design'],
-                       project=Path(pdir).name, joke=j['id'], at=stamp(j['a']), by='the watch page')
+                       project=Path(pdir).name, joke=j['id'], at=stamp(j['a']), by='the watch page', **({'from': j['from']} if j.get('from') else {}))
             if got:
                 out.append({k: got[k] for k in ('id', 'liked', 'text')})
     row['jokes'] = [r['id'] for r in out]

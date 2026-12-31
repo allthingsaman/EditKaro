@@ -187,6 +187,9 @@ python run.py library --memes                    what the library has, by feelin
 python run.py fun --fresh                        what is new and what is played now; by itself every week when a stream is edited
 python run.py fun --now                          what people in India laugh about now, how it is used, and what is old by now; looked up again before a stream is edited
 python run.py fun --fill                         the first set now (by itself with your first gaming video); --fill --status: how far it is, what waits for one look
+python run.py fun <project> --look               what is funny in the picture of this video, seen by a helper who hears nothing (EK-052)
+python run.py fun <project> --quiet              the long stretches of this video without anything, and what is seen in them (EK-052)
+python run.py fun <project> --count              its jokes, memes and music beside your earlier videos (EK-052)
 python run.py fun --music                        how many pieces of music there are of each mood, and how many no video had yet; --music chase: each one of a mood
 python run.py library --memes --remove           the fetched memes, sounds and music away: how big it is first, --yes after your yes
 python run.py stream <stream> --walkthrough      this one is a walkthrough (--fun: back)
@@ -230,8 +233,9 @@ video** starts it, once, beside the edit:
 
 **Three ideas for every written joke (EK-045).** A joke that is written on the picture (a caption, a stopped picture, a black card, the last card) is no longer the first idea that comes to mind:
 - **Claude writes three different ideas** for the moment, not one idea in three wordings.
-- **A judge picks one, or none.** It is a fresh helper that never met the writer: it sees the picture, the words before and after, and the ideas in mixed order. "None" is a good answer: then the moment stays without a joke, or gets
-  one more try. It happens before anything is drawn, once for a video, and a rebuild never asks again.
+- **A judge picks one, or none.** It is a fresh helper that never met the writer: it sees two pictures, the last words that were heard, and the ideas in mixed order. "None" is a good answer: then the moment stays without a joke, or gets
+  one more try. **It knows only what a viewer knows (EK-052):** nobody explains the moment to it, and "I don't get it" throws a joke out. A joke that needs an explanation, or that only you could get, is no joke for your viewers.
+  (The way back: settings `"joke_stranger": false`. "I didn't get that joke": `fun <project> --judge --again U7` asks a fresh judge once more.) It happens before anything is drawn, once for a video, and a rebuild never asks again.
 - **It remembers what you like.** Write on the watch page what you think of a joke ("4:12 haha, very good", "not funny"): EditKaro keeps it with your own words and the moment, and the next jokes are written with that in mind. When it is not sure
   whether you praise or refuse, Claude looks at it once.
 - **Look at it, or take one out:** `python run.py fun --loved`, `python run.py fun --loved --out J3`. The list is on this computer only.
@@ -239,6 +243,14 @@ video** starts it, once, beside the edit:
 - **Test it on yourself:** "make me a page with old and new jokes". Moments of your finished videos come up twice, with two different jokes, and nothing says which one is new. You choose with the arrow keys, and Claude tells you which way of writing won
   (`python run.py fun --proof <folder> --videos <project> ...`; the same command again is always the next step).
 - **One idea as before:** settings `"joke_versions": 1`.
+
+**Jokes from the picture (EK-052).** The editor reads your words first, so he finds what you talk about. But the best jokes often have nothing to do with it: somebody in the game who did nothing, a small message nobody reads.
+- **A second pair of eyes goes through every video that is made to entertain,** not only a thin one. This helper gets pictures of the finished cut (one about every 6 seconds, closer where something happens) and what the game itself
+  writes, but **not one word you say**. It names who had bad luck, what can't be, what happens behind you, which picture is worth a frame, and what comes back often enough for a running joke.
+- **The better one wins, also against your own line.** Where both lists have something for the same place, both go to the judge, who isn't told which is which.
+- **A second look at the quiet stretches:** after the first round, every stretch without anything that is longer than usual in your earlier videos is gone through once more: a moment that was missed, or one line why nothing belongs there.
+- **`--count` puts the video beside your earlier ones:** jokes, memes, music, the longest quiet stretch, and how many came from the picture. It is a count, never a number to reach.
+- **Not wanted:** settings `"fun_from_picture": false`. The basic mode goes without it.
 
 **What real viewers watch again (EK-045).** Under a popular video YouTube shows a curve: which parts people watched a second time. And many viewers write the time of their favourite moment ("4:12"). EditKaro reads both for good gaming videos of other people:
 - **It knows what their editors put in** at each second (a meme, a sound, a written joke, a look) and at what kind of moment (a fail, a roast, a win). So it can say which of them people really go back to.
@@ -271,7 +283,7 @@ basic mode: (path)"). **Not sure? Say nothing: that is standard.** The first mes
 | B-roll | only the films, games and people you name | everything your words need | the same, and helpers look up the best footage of each person and each exact scene |
 | Where it looks | your library first, then the search | your library first, then the search | your library first, then what the helpers found, then the search |
 | Proof cards for facts | only for a link you give | yes | yes |
-| A gaming video | memes, sounds, your large face; written jokes as plain letters | also jokes drawn as real things, music, effects over the picture | also three ideas for each joke, and a judge picks |
+| A gaming video | memes, sounds, your large face; written jokes as plain letters | also jokes drawn as real things, jokes found in the picture, music, effects over the picture | also three ideas for each joke, and a judge picks |
 | Before you see it | the automatic checks | also a critic who looks at the finished edit, and one round of repairs; a gaming video: one stranger who watches it | up to three rounds of repairs, until 9.5 of 10; two strangers |
 
 **The same in every mode:** the clean cut, good sound, private things out, all automatic checks, the plan and the storyboard for your yes, DaVinci Resolve. Autopilot works with all three. "Just remove the
@@ -348,6 +360,8 @@ python run.py stream "<your channel's link>" --list      all your streams: how l
 python run.py stream "<link>" --words "<folder>"   the words are there already, from another copy of the same stream
 python run.py stream <stream> --listen             the careful words of the ticked scenes now, while you look at the list
 python run.py stream <stream> --undo               back to the list; the project made from it is kept aside
+python run.py stream <video> --opening             the video's opening looked at before it is built: does something happen in each part? (EK-052)
+python run.py stream <video> --opening --move 2,4  these parts onto the nearest moment in which something happens (all; 1=163.0 = onto this second of the recording; 3=out)
 ```
 - **Before the download** it looks at the size: a stream of 2.5 hours is about 6 GB, and it wants as much again free. Too little room: it says so and
   fetches nothing. It also says how long it takes until the list is there: about 40 to 60 minutes for 2.5 hours of stream on an NVIDIA card. Nothing is
@@ -367,6 +381,12 @@ python run.py stream <stream> --undo               back to the list; the project
   scene a second time: would somebody who loves games enjoy this without a word? The better number counts, so your jokes don't lose. **The story decides:** such a scene comes in only when it does something in it (the escape, the turn, the
   step between two scenes), and its best seconds stay in the cut. One that stays out gets a reason you can read on the list. On autopilot a second helper, which knows nothing of the plan, first reads whether the story still flows; a scene that
   breaks it goes out. The message at the end says in one line what came in for its gameplay, what stayed out, and why. The way back: settings `"gaming_gameplay": false`. A walkthrough is made as before.
+- **The opening shows the event itself (EK-052).** The seconds in which the house falls, with your reaction, never you talking about it or waiting for it. Before, the parts were chosen by a line you say, and a line comes before or long
+  after what it is about. Now every part is put on the moment in which something is seen or heard in the game (a sudden movement, a bang, a "mission failed") and in which you react. A part of a scene in which nothing happens at all goes
+  back. Before the video is built a fresh helper sees the pictures of each part and nothing else, and says whether it would stay; a part in which it sees only a man who talks is changed once.
+  `--opening` does this for a video that is made already. The way back: settings `"stream_teaser": "words"`. Film reviews and other talking videos keep their opening exactly as it was.
+- **Words in the opening (EK-052).** A line of yours that is hard to hear (the game is loud, or the words were hard to catch) stands on the picture, and so does your strongest line of the opening. One line at a time, and never what
+  somebody in the game says. Not wanted: settings `"teaser_words": false`; one part: `"words": false` on it in `cut.json`, or `"words": "your text"`.
 - **The list** says for each scene what happens, where in your stream, why it is good and how long it plays. What was left out is below it, the best
   first. "There are 14 good minutes; you asked for 10" is said, and "only 7 are good enough" too: it doesn't fill up with weak scenes.
 - **Nothing is cut before your yes.** Then the scenes become a project of its own next to the stream's, from the same file (nothing is copied), and the normal
@@ -1879,6 +1899,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `stream_videos` | `"auto"` | EK-046: `"auto"`: after a stream's first video EditKaro looks whether there is another one in it, and makes it only when a stranger would click on it too; `"one"`: always one video from a stream. One stream: "only one video from this stream" |
 | `watch_page` | `true` | EK-044: a video made on autopilot ends on a page with the video, its storyboard and boxes for your feedback; `false`: only the message |
 | `claude_app` | `"auto"` | EK-044: where "Send all my feedback" opens Claude when no window waits for it: `"auto"` (where you used it last), `"vscode"`, `"desktop"` (the Claude app) or `"terminal"` |
+| `stream_teaser` | `"seen"` | EK-052: the opening of a video from a stream shows the moments in which something is seen, with your reaction. `"words"`: chosen by your lines, as before. Other videos: always as before |
+| `teaser_words` | `true` | EK-052: in that opening a line of yours that is hard to hear stands on the picture, and so does your strongest one. `false`: no words |
 | `gaming_gameplay` | `true` | EK-051: in a video from a stream, good gameplay counts too, also where you say nothing; the story decides what of it comes in. `false`: scenes are rated by what you say, as before |
 | `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |
 | `voice_model` | nothing | EK-047: where the voice model lies when you have it already: a folder with `env`, `code` and `weights` in it, or `{"python": "...", "code": "...", "weights": "..."}`. EditKaro only reads it. Nothing: EditKaro's own cache (`myvoice --get-model`) |
@@ -1886,6 +1908,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `fun_now` | `true` | EK-045: before a stream is edited, what people in India laugh about now is looked up, and the editor gets the list. `false`: no list, the edit is planned as before |
 | `fun_now_days` | `7` | EK-045: ... again when it is this many days old |
 | `joke_versions` | `3` | (mode) EK-045: so many different ideas for each written joke in a video that is made to entertain; a fresh judge picks one, or none. `2` or `4` work too. `1`: one idea and no judge, as before |
+| `joke_stranger` | `true` | EK-052: that judge knows only what a viewer knows (two pictures, the last words heard) and may say "I don't get it". `false`: it is told what happens, as before |
+| `fun_from_picture` | `true` | EK-052 (mode): in a video that is made to entertain a helper who hears nothing looks for what is funny in the picture. `false`: jokes come from your words and what the editor sees, as before |
 | `joke_designs` | `true` | EK-048 (mode): written jokes drawn as real things (a bill, breaking news). `false`: as plain letters. One you ask for is drawn anyway |
 | `gaming_music_looks` | `true` | EK-048 (mode): music at a moment, and effects over the picture (grey with rain, a red face), in a video that is made to entertain. `false`: none, except where you ask |
 | `fun_replays` | `true` | EK-045: what viewers of other gaming videos watch again is measured, four more videos a week; the edit sees only what is clear. `false`: nothing is fetched, the edit is planned as before |

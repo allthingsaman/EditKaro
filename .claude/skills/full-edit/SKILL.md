@@ -59,7 +59,7 @@ no mode (only the row in the table below), and "only the mistakes out" isn't one
 - **The commands know the mode: do what they print and ask for,** not what you remember from a bigger edit. "No researchers in this video": start none. A block that is not in an input (three ideas for a joke,
   music, looks): it is not part of this video. `mode <project>` says `critic no`: leave step 4.3 out.
 - **A wish is stronger than the mode:** "basic, but with the critic" = basic and project.json `"critic": true`; the same for `"proof_cards"`, `"research": "deep"`, `"broll_only": "all"`, `"joke_versions": 3`,
-  `"viewer_looks": 1`, `"joke_designs"`, `"gaming_music_looks"`. One single thing he asks for in a mode without it (a clip where nobody is named, one song): make it, with `"asked": true` on that entry.
+  `"viewer_looks": 1`, `"fun_from_picture"`, `"joke_designs"`, `"gaming_music_looks"`. One single thing he asks for in a mode without it (a clip where nobody is named, one song): make it, with `"asked": true` on that entry.
 - **Changed in the middle:** only the steps still to come follow the new word; what is done stays, and nothing is searched or built again because of it. `mode` prints what is half done.
 - **The same in every mode:** the clean cut, the sound and its loudness, private things out, the automatic checks (`qa`, captions), the plan and the storyboards for his yes, Resolve.
 
@@ -138,7 +138,8 @@ stays the same path, with these differences:
   look at `polish/fun/sheet.jpg`. Before the critic, one `editkaro-viewer` helper watches the edit as somebody who doesn't know him; repair what it finds boring or not
   funny, at most two rounds. "No memes in this one": project.json `"gaming_fun": false`.
 - **Made to entertain (EK-041):** a video from a stream has no number of memes: the moment decides, and it has music at its moments, labels, looks, viewers' comments and
-  an ending card (the polish skill, 2b, "A video made to entertain"). He says "walkthrough": project.json `"gaming_kind": "walkthrough"` (`stream <stream> --walkthrough`
+  an ending card (the polish skill, 2b, "A video made to entertain"); besides his words, one helper who hears nothing looks for the fun in the picture (`fun <project> --look`), and the long
+  quiet stretches get a second look (`--quiet`; both EK-052). He says "walkthrough": project.json `"gaming_kind": "walkthrough"` (`stream <stream> --walkthrough`
   before the helpers read it), edited with the numbers of before. "More fun, like the streams" for another gaming video: `"gaming_kind": "entertainment"`.
 - **Nothing is blurred:** his room is only in the small webcam, so the question about the blur is not asked.
 - **A whole stream (EK-030),** "edit this stream, 10 minutes": first the edit-video skill's "A whole stream": the list of scenes and his yes

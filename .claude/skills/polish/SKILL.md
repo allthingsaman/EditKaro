@@ -184,6 +184,14 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   has the table "what kind of moment -> three choices" and the best of the shelf. Read `docs/knowledge/gaming.md`, "Entertainment videos". How to work:
   1. Go through the whole transcript once and name the moments: fail, shock, fake sad, chase, waiting, roast, plan, a viewer answered, politics ... Write them down
      with their line before you choose anything.
+  1b. **Then by the picture (EK-052; every video made to entertain, not only a thin one).** The best jokes often have nothing to do with what is said: somebody in the game who did nothing, a small message nobody reads, a row of bad luck.
+     `python run.py fun <project> --look` makes pictures of the finished cut. Start **one fresh `editkaro-fun-finder`** with exactly the `Input:` line it prints and not one word more (type not available yet: a general helper with "You are the
+     EditKaro fun finder: read .claude/agents/editkaro-fun-finder.md and do exactly that", then the same line); make your own list meanwhile. The same command again takes the answer and prints each find with a ready anchor.
+     - Join the two lists. Look at the picture itself before you write a joke on a find. Only the picture has it: an entry of its own. Both have something for one place: **one** entry with ideas of both in its `"versions"`; never tell the judge
+       which is which, and never prefer the creator's own line because it is his. The better one wins.
+     - Every entry says `"from": "picture"` or `"words"` (with several ideas: each idea says it), one from the look also `"seen": "P34"`. He sees later which kind he likes.
+     - `comes back`: a running joke (`"running": true`) when the thing is there three times or more and each time adds something: first a name, then a voice, last a place on the end card.
+     - No line `JOKES FROM THE PICTURE` in the input: switched off (mode "basic", or his setting); go on without it.
   2. For each: funny by itself? His large face, at most one short sound. Needs help? **One** of the three choices. Look for the clip whose words answer **his** words:
      `python run.py fun --find "<two or three of his words, a feeling, or a kind of moment>"`; the lists in the input are only the first of each feeling.
   3. Then the music: every chase, wait, sneaking part, sad fail and win gets its piece (`"kind": "music", "mood": "chase", "until": ...`), stopped with the moment, dead
@@ -192,6 +200,9 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   5. Looks: `sad` for a loss played large (with sad music), `tint` red for rage, pink for pride, `bend` or `shake` for shock; a look and a "faces" entry on
      the same reaction work together (the look is drawn over his large face).
   6. Then watch it as a stranger: 20 seconds in which nothing happens get something or go (`cut.json`). Six memes in a minute that are right: fine. A minute without: fine.
+  6b. **The second look (EK-052), after the first pass:** `python run.py fun <project> --quiet` lists every stretch without anything that is longer than usual in his earlier videos, with what was seen and measured in it. Go through **each** once
+     more: a moment you missed (a new entry), or one line why nothing belongs there: polish.json `"quiet": [{"line": "L45", "why": "Bharat's goodbye: honest, nothing belongs there"}]`. Never a weak thing only to fill it.
+     `python run.py fun <project> --count` puts this video's jokes, memes and music beside his earlier ones: no number to reach, but when it has half of theirs, ask yourself what you walked past.
   7. **`WHAT PEOPLE LAUGH ABOUT NOW` (EK-045):** the jokes, phrases and sounds of these weeks, each with how people use it. Read it once before step 2 and keep it in mind; never go looking for a place for one. When a moment is
      already exactly its set-up, use it as people do ("how"), in his voice, unexplained: in a joke, a label, a title, or as its clip from the shelf. Then that entry gets `"now": "N3"` and a `"why"` that says why it fits **this**
      moment (`--check` asks for it, the storyboard shows it). None in the whole video is fine. `OLD BY NOW`: leave them, or use one knowingly as an old one. No block there: the list is switched off or not looked up; go on without.

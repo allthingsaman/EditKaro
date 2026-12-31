@@ -10,6 +10,8 @@ edited gaming videos place them (measured: docs/knowledge/gaming.md, "The fun").
     python run.py fun --fill [--status]        the first set, for an empty shelf (EK-049; by itself with the first gaming video, funfill.py)
     python run.py fun --replays                which moments viewers of other gaming videos watch again (EK-045, funreplay.py)
     python run.py fun <project> --judge        three ideas for a written joke, a fresh judge picks one (EK-045, funjokes.py)
+    python run.py fun <project> --look         what is funny in the picture, seen by a helper who hears nothing (EK-052, funseen.py)
+    python run.py fun <project> --quiet        the long stretches without anything;  --count: how much there is, beside earlier videos (EK-052)
     python run.py fun --loved                  the written jokes the owner praised or refused, in his words (EK-045)
     python run.py fun --proof <folder>         old jokes beside new ones, and he doesn't know which is which (EK-045, jokeproof.py)
     python run.py fun --out <id>               off the shelf (the file stays, it is never offered again)
@@ -585,6 +587,8 @@ def check(pdir, plan, timeline, anchor, words=None):
     if free:
         more_problems, more_notes = _free_check(pdir, jobs)
         problems, notes, big = problems + more_problems, notes + more_notes, []
+        from . import funseen
+        notes += funseen.check(pdir, plan, timeline)        # EK-052: did somebody look for the fun in the picture, and at the quiet stretches?
     for a, b in zip(big, big[1:]):
         end = a['t'] + (0 if a['stop'] else a['s'])
         if b['t'] - end < (APART_S if not b.get('with') else 0) and not (a['kind'] == 'flash' or b['kind'] == 'flash'):
@@ -1290,7 +1294,8 @@ def _lines_free(pdir, timeline, want):
         L.append(f"  {r['moment']} ({r['means']}): " + ' | '.join(r['choices']) + (f' [{more}]' if more else ''))
     from . import funnow
     L += funnow.lines(pdir)                                 # EK-045: what people laugh about now ([] when it is switched off)
-    from . import funjokes
+    from . import funjokes, funseen
+    L += funseen.lines(pdir, timeline)                      # EK-052: what somebody who heard nothing saw in the pictures ([] when it is switched off)
     L += funjokes.lines(pdir)                               # EK-045: three ideas for a written joke, and what he said about earlier ones (the same)
     if not rows:
         return [*L, *_coming(), 'THE SHELF is empty (python run.py fun --fill): captions, words, freezes, black cuts and emojis work without it.']
@@ -1416,14 +1421,16 @@ def main():
     ap.add_argument('--out', nargs='+')
     ap.add_argument('--undo-move', dest='undo_move', action='store_true', help='EK-041: the shelf as a file again, as before')
     ap.add_argument('--fresh', action='store_true', help='EK-041: what is new and what India plays now (by itself every week)')
-    ap.add_argument('--again', nargs='*', metavar='U7', help='--fresh: also when it was done today; --fill: also when the library has something already; --judge: judged once more, all of them or these')
+    ap.add_argument('--again', nargs='*', metavar='U7', help='--fresh: also when it was done today; --fill: also when the library has something already; --judge: judged once more, all of them or these; --look: a new look')
     ap.add_argument('--fill', action='store_true', help='EK-049: the first set of memes, sounds and music, for an empty shelf (by itself with the first gaming video)')
     ap.add_argument('--status', action='store_true', help='--fill: how far it is, and what waits for one look')
     ap.add_argument('--right', metavar='1,4,7', help='--fill: these of the sheet are what they should be ("4=0.5-3.2": only these seconds)')
     ap.add_argument('--wrong', metavar='2,3', help='--fill: these are something else (numbers of the sheet, or the id of one in the library)')
     ap.add_argument('--popular', action='store_true', help='EK-049, EK-045: takes the answer of the helper that looked up what is popular now')
     ap.add_argument('--now', action='store_true', help='EK-045: what people laugh about now, how it is used, where it was seen, and what is old by now')
-    ap.add_argument('--look', action='store_true', help='--now: the weekly look at channels, comments and lists, now; --replays: more curves and videos now (--many 12)')
+    ap.add_argument('--look', action='store_true', help='with a project (EK-052): what is funny in its picture, for a helper who hears nothing; --now: the weekly look at channels, comments and lists, now; --replays: more curves and videos now (--many 12)')
+    ap.add_argument('--quiet', action='store_true', help='EK-052, with a project: the long stretches without anything, and what is seen in them')
+    ap.add_argument('--count', action='store_true', help='EK-052, with a project: its memes, jokes and music beside the earlier videos, and how many came from the picture')
     ap.add_argument('--ask', action='store_true', help='--now: the packet for the helper, now (with a project: for its game)')
     ap.add_argument('--replays', action='store_true', help='EK-045: which moments and things viewers of other gaming videos watch again; with --look: fetch more now')
     ap.add_argument('--music', nargs='?', const='', metavar='MOOD', help='EK-045: how many pieces of music there are of each mood; with a mood: each one, its tempo, how often used, what may not fit')
@@ -1475,6 +1482,10 @@ def main():
     if x.fill or x.popular:
         from . import funfill
         funfill.command(x)
+        return
+    if x.quiet or x.count or x.look and x.project:
+        from . import funseen
+        funseen.command(x)
         return
     if x.undo_move or x.move:
         n = funlib.undo_move() if x.undo_move else funlib.redo_move()

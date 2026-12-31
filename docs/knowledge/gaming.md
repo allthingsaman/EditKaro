@@ -66,6 +66,17 @@ There is no small ready-made model that does this for a game without a commentat
    one before, where would I ask "why am I seeing this"? One that breaks the story goes out. One that joins two others stays.
    Where it misses something at another scene, that is told with the left-out scenes that could be the missing piece; nothing is added by itself.
 
+### The opening shows the event itself (EK-052, 31 December 2026)
+What we know: the first 15 seconds decide, and guides for creators all say the same: begin in the middle of it, show the thing itself at once, no introduction. In the hits we watched the opening is the crash or the scream, not the
+talk about it. Nobody was found who measured openings of gaming videos by themselves. In four finished stream videos of the owner the weak parts had the same fault: chosen by a line, while the picture showed a man who talks.
+- **A line is said before or after its event, hardly ever on it.** So a part is chosen by what is seen; the line is only a way to find the scene.
+- **What code can see without knowing the game:** the picture suddenly moves much more than in the seconds before, a bang while nobody talks, a crash, shots or a scream, "mission failed" on the screen; and his answer within 4 seconds: his
+  head jumps, a laugh or a shock comes up. The event counts more than the answer, both together most. It is a pointer: a slow fall without a sound is only found by somebody who looks.
+- **The part:** 2 seconds before the event, his answer to its end, no word cut in two, 9 seconds at most.
+- **A fresh look decides:** a helper who sees the pictures of a part and is told nothing says what it sees and whether it would stay.
+- **Words on it:** his line where it is hard to hear, and his strongest one. A viewer of an opening has no sound memory of the video yet.
+- Only for a video from a stream. In a film review the words are the content: there the opening stays as it was.
+
 ### After the first video: is there another one? (EK-046, 29 December 2026)
 What we know, and it isn't much: guides for creators say to split a stream **by story, not by length**, and that every video needs a premise and an ending of its own. How many a stream holds, nobody has measured. In the owner's eight
 finished streams strong scenes were hardly ever left over: 1.7 minutes in one, 0.9 in another, none in six. So one video is the normal case.
@@ -165,8 +176,18 @@ gaming community, not a copy of one channel.
 - Three **ideas**, not three wordings. Where another idea comes from: who else is in the picture and what he thinks; the thing the words talk about, drawn as itself; the best picture, stopped, with the dry line everybody has in his head; what
   it cost; what was said before against what happens now; a line of these weeks, when it fits.
 - A helper who knows neither the writer nor what the owner likes reads them in mixed order, with two pictures and the words around the moment, and takes one, or none. A moment without a joke is better than a weak joke.
+- **The judge is a stranger (EK-052, 31 December 2026):** it has the two pictures and the last words heard, nothing else. When it could read the writer's explanation of the moment it kept 27 jokes of 27, and the owner, who only saw the video,
+  didn't get one of them. A joke that needs an explanation is out ("I don't get it"), and so is one that only the player himself could get.
 - What the owner praised or refused is kept in his own words (`python run.py fun --loved`), and the writer reads it. The judge never does: it would only repeat it.
 - The judge is a filter, not a proof: what is measured about models and humour stands in `docs/research.md`.
+
+**Jokes from the picture** (EK-052, 31 December 2026). Whoever plans a video from its transcript finds what is talked about. The jokes the owner liked best came from something else: somebody in the game who did nothing and comes back three times, a small
+message of the game nobody saw, a score between two things on the road.
+- So a helper who hears nothing goes through pictures of the whole cut, in every video made to entertain: who has nothing to do with it, who had bad luck, what can't be, what the game wrote, what happens behind, which picture carries a dry line, what comes back.
+- A running joke needs three places, and each time something more: first a name, then a voice, last a place on the end card.
+- Its finds and the ones from his words compete, and nobody tells the judge which is which. Which kind the owner likes better is not known yet: every entry keeps where it came from (`fun <project> --count`).
+- **Quiet stretches.** In the owner's nine finished stream videos the longest stretch without anything is 18 seconds in the middle one (13 to 34). The thin video of 30 December had ten stretches longer than that, up to 33 seconds. Longer
+  than usual is a reason to look once more, never a reason to add something weak: a tense or honest part stays alone.
 
 **What viewers of other gaming videos watch again** (EK-045, 30 December 2026: 34 videos of 13 channels, 993 places where their editors put something in; `python run.py fun --replays` has today's numbers). 50 = watched again as often as any other second of the same video.
 - **Everything editors add stands at 59** (± 1). They add things where it is funny already, so this says nothing about the adding. The seconds viewers name themselves in a comment ("4:12") stand at 64.
