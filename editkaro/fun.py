@@ -1000,7 +1000,7 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
         return []
     jobs, problems, _ = resolve(pdir, plan, timeline, anchor, words)
     jobs = [j for j in jobs if not (want == 'light' and j['kind'] == 'meme')]
-    from . import gaming
+    from . import funcalm, gaming
     W, H, fps = timeline['width'], timeline['height'], rate(timeline['fps'])
     story = gaming.happened(pdir, timeline)['story']
     v6 = timeline['tracks'].setdefault('V6', [])
@@ -1015,7 +1015,7 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(3) as ex:
             [f.exception() for f in [ex.submit(look_clip, j) for j in looks]]
-    made_texts = draw_texts(jobs, timeline, root / 'texts', story, report)
+    made_texts = draw_texts(jobs, timeline, root / 'texts', story, report, funcalm.on(pdir))
     for j in jobs:
         uid, row = re.sub(r'[^A-Za-z0-9_-]', '', j['id']), j['row']
         if j['id'] in made_texts:
@@ -1121,9 +1121,18 @@ def around(bed, timeline):
     return out
 
 
-def draw_texts(jobs, timeline, folder, story, report):
+def _calmer(j, design, usual, w, h, avoid, free, timeline):
+    from . import funcalm
+    when = [max(0.0, j['t'] - 1.5 / float(rate(timeline['fps'])))] if j['stop'] else [j['t'] + k * j['s'] / 3 for k in range(4)]      # (the picture that stands: `stop_clip`)
+    try:
+        return funcalm.place(design, usual, w, h, avoid, free, lambda: [picture_at(timeline, t) for t in when])
+    except Exception:                                       # (a picture that can't be read: where it stood until now)
+        return None
+
+
+def draw_texts(jobs, timeline, folder, story, report, calm=False):
     """EK-043: every written joke of the video as a moving graphic (jokes.py), all in one go. -> {id: drawn}; one that can't be drawn is told, and its
-    words come the old way."""
+    words come the old way. calm: of its usual places the one with the calmer picture behind it (funcalm.py)."""
     W, H, fps = timeline['width'], timeline['height'], rate(timeline['fps'])
     todo = []
     for j in jobs:
@@ -1139,8 +1148,12 @@ def draw_texts(jobs, timeline, folder, story, report):
         elif j['kind'] in ('black', 'endcard'):
             at = (0.5, 0.5)
         else:
-            free = [PLACES[x] for x in dict.fromkeys((*(usual or ()), 'top', 'left', 'top-left', 'bottom-west', 'bottom', 'center', 'right'))]
-            at = spot(w, h, avoid_at(timeline, j['t'], 0.1 if j['stop'] else j['s'], story), free)
+            free = {x: PLACES[x] for x in dict.fromkeys((*(usual or ()), 'top', 'left', 'top-left', 'bottom-west', 'bottom', 'center', 'right'))}
+            avoid = avoid_at(timeline, j['t'], 0.1 if j['stop'] else j['s'], story)
+            at = spot(w, h, avoid, list(free.values()))
+            if calm and (better := _calmer(j, d, usual, w, h, avoid, free, timeline)):
+                at = PLACES[better]
+                report.append(f"{j['id']}: its words stand at \"{better}\": the picture is calmer there (\"where\" puts them elsewhere)")
         pic = None
         if p := (j.get('data') or {}).get('picture'):
             try:

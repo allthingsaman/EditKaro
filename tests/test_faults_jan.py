@@ -12,7 +12,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import assets, broll, captions, cut, fun, funbright, funplace, gameviews, opening, saidagain, scenestart, streamclip, teaser, teaserwords  # noqa: E402
+from editkaro import assets, broll, captions, cut, fun, funbright, funcalm, funplace, gameviews, opening, saidagain, scenestart, streamclip, teaser, teaserwords  # noqa: E402
 from editkaro.common import for_new, load_json, save_json  # noqa: E402
 from tests import test_fun, test_teaser  # noqa: E402
 
@@ -530,6 +530,80 @@ class OutOfTheBlack(Rules):
         self.assertAlmostEqual(fun.by_id('jai')['bright_s'], 0.4, delta=0.05)
         self.assertEqual(funbright.command(say=said_.append), 0)
         self.assertIn('0 clip(s) looked at', said_[-1])
+
+
+class TheCalmerPlace(unittest.TestCase):
+    """A written joke that nobody gave a place: the calmer one of its usual places."""
+    WHERE = ('bottom-low', 'bottom', 'top')
+
+    def picture(self, busy=(), light=()):
+        """A dark, empty picture; a chessboard (busy) or a white wall (light) in these stretches of its height."""
+        img = np.full((180, 320, 3), 60, np.uint8)
+        for a, b in busy:
+            y, x = np.mgrid[int(a * 180):int(b * 180), 0:320]
+            img[int(a * 180):int(b * 180)] = np.where((x // 8 + y // 8) % 2, 150, 20)[..., None]
+        for a, b in light:
+            img[int(a * 180):int(b * 180)] = 235
+        return img
+
+    def taken(self, *pics, design='dry', avoid=(), usual=None):
+        usual = usual or self.WHERE
+        w, h = funcalm_size(design)
+        free = {x: fun.PLACES[x] for x in dict.fromkeys((*usual, 'top', 'left', 'top-left', 'bottom-west', 'bottom', 'center', 'right'))}
+        return funcalm.place(design, usual, w, h, list(avoid), free, lambda: list(pics))
+
+    def test_only_when_it_is_much_calmer_there(self):
+        self.assertEqual(self.taken(self.picture(busy=[(0.7, 1.0)])), 'top')                        # (lights and a number plate below, the empty sky above)
+        self.assertIsNone(self.taken(self.picture(busy=[(0.0, 0.4)])))                              # (it stands well already)
+        self.assertIsNone(self.taken(self.picture(busy=[(0.0, 1.0)])))                              # (busy everywhere: as before)
+        self.assertIsNone(self.taken())                                                             # (no picture to look at)
+
+    def test_white_letters_want_a_dark_ground(self):
+        self.assertEqual(self.taken(self.picture(light=[(0.6, 1.0)])), 'top')
+        self.assertIsNone(self.taken(self.picture(light=[(0.0, 1.0)])))                             # (light everywhere)
+        self.assertIsNone(self.taken(self.picture(busy=[(0.6, 1.0)], light=[(0.0, 0.5)])))          # (calm, but white: they would not be read there)
+        self.assertEqual(self.taken(np.flipud(self.picture(busy=[(0.6, 1.0)], light=[(0.0, 0.5)])).copy(), design='trophy', usual=('top', 'bottom')), 'bottom')      # (a card of its own: any ground)
+
+    def test_what_must_stay_seen_and_the_middle(self):
+        below = self.picture(busy=[(0.7, 1.0)])
+        self.assertIsNone(self.taken(below, avoid=[((0.3, 0.0, 0.7, 0.4), 3.0)]))                   # (his webcam is up there)
+        self.assertIsNone(self.taken(np.flipud(below).copy(), design='search', usual=('top', 'center')))      # (never into the middle by itself)
+        self.assertIsNone(self.taken(below, design='line', usual=None or ('bottom-low',)))          # (one place only)
+
+    def test_what_moves_behind_it(self):
+        a, b = self.picture(), self.picture()
+        b[int(0.7 * 180):] = 110
+        self.assertEqual(self.taken(a, b, a), 'top')
+
+    def test_where_wins_and_a_finished_video_stays(self):
+        import tempfile
+        from editkaro import jokes
+        tl = {**cut_of((0.0, 9.0)), 'gaming': {}}
+        job = {'id': 'U1', 'kind': 'freeze', 'text': 'Pahad utha liya.', 't': 3.0, 's': 2.6, 'stop': True, 'row': None}
+        seen = {}
+
+        def draw(todo, *_):
+            seen.update({x['id']: x for x in todo})
+            return {}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(jokes._ANSWER, {'ready': True}), mock.patch.object(jokes, 'draw', draw), \
+                mock.patch.object(jokes, 'job_of', lambda j, at, pic=None: {'id': j['id'], 'at': at}), mock.patch.object(fun, 'picture_at', lambda *_: self.picture(busy=[(0.7, 1.0)])):
+            for calm, more, want in ((False, {}, 'bottom-low'), (True, {}, 'top'), (True, {'where': 'bottom'}, 'bottom')):
+                said_ = []
+                fun.draw_texts([{**job, **more}], tl, Path(tmp), [], said_, calm)
+                x, y = fun.PLACES[want]
+                self.assertAlmostEqual(seen['U1']['at'][1], y, delta=0.02, msg=(calm, more))
+                self.assertEqual(len(said_), int(want == 'top'))
+            with mock.patch.object(fun, 'picture_at', side_effect=OSError('gone')):                 # (the recording can't be read: as before)
+                fun.draw_texts([job], tl, Path(tmp), [], [], True)
+            self.assertAlmostEqual(seen['U1']['at'][1], 0.9, delta=0.02)
+            for made, want in (('2026-12-30', False), ('2027-01-02', True)):
+                save_json(Path(tmp) / 'project.json', {'created': made})
+                self.assertIs(funcalm.on(tmp), want)
+
+
+def funcalm_size(design):
+    from editkaro import jokes
+    return jokes.DESIGNS[design]['size']
 
 
 if __name__ == '__main__':
