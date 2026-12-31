@@ -2022,6 +2022,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `max_fix_rounds` | `3` | (mode) 2.0.0: rounds of fixes after the critic's first look; then it stops with the honest score. After each round the critic looks again, but only at the pictures that changed. `0`: the first look only (everything goes to your list). 1.4.0's way: `"min_score": 10, "max_fix_rounds": 1` |
 | `screen_text` | `""` | 2.0.0: the language of the words on screen: `"english"`, `"hinglish"` (Roman letters) or `"hindi"` (Devanagari). `""`: not asked yet (a full edit asks once and keeps your answer in `settings.local.json`); until then a guess from the recording |
 | `captions_respell` | `true` | 1.0.0: captions of a video the Hinglish model wrote down use the common spelling ("nahi", "accha", "kyunki"); `false`: the model's own ("nahin", "achchha", "kyonki") |
+| `captions_neighbours` | `"new"` | More of the common spellings, and three words that are English, too, by the words beside them: "ke lie" becomes "ke liye" (never "that is a lie"), "Are bhai too" "tu" (never "me too"), "Tin star" "Teen star" (never "a tin can"). They are also in the words over a stream video's opening. `"new"`: in videos begun from 1 January 2027 on; `true`: in every video; `false`: as before |
 
 ## Your cue list
 `data/retake_cues.txt` holds the phrases you say to yourself before a retake ("ek baar phir se",

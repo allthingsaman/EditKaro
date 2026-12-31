@@ -96,7 +96,15 @@ def silent(job, least=SILENT_S, known=None):
         db = [v + gain for v in got[max(0, a):]]
     else:                                                   # (it can't be read here: its length is all we know)
         db = [0.0] * int(round((float(row.get('s') or d) - skip) / STEP_S))
-    return _runs(([-99.0] * int(round(max(0.0, late) / STEP_S)) + db + [-99.0] * n)[:n], least, d)
+    db = ([-99.0] * int(round(max(0.0, late) / STEP_S)) + db + [-99.0] * n)[:n]
+    if second := fun.picked(job):                           # (a choice: the sound of the pick)
+        got, a = (known if known is not None else levels([second[0]])).get(second[0]['id']), int(round((second[2] - float(second[0].get('in') or 0.0)) / STEP_S))
+        gain = fun.loudness(second[0], True)
+        more = [v + gain for v in got[a:]] if got else [0.0] * int(round(float(second[0].get('s') or 0.0) / STEP_S))
+        for k, v in enumerate(more, int(round(second[1] / STEP_S))):
+            if k < n:
+                db[k] = max(db[k], v)
+    return _runs(db, least, d)
 
 
 def on_purpose(it):
@@ -124,6 +132,17 @@ def offers(job, rows, taken=()):
     return out[:OFFERS]
 
 
+def picks(job, rows, taken=()):
+    """Up to three short sounds for the moment a choice is taken ("then"): they begin at once and are heard to its end, or nearly: [(id, seconds)]."""
+    left_s = float(job['s']) - jokes.usual_hit(job)
+    some = [r for r in rows if r['id'] not in taken and float(r.get('from_s') or 0.0) <= 0.3 and left_s - NEARLY_S <= float(r.get('s') or 0.0) - float(r.get('from_s') or 0.0) <= left_s + 0.5]
+    mine = job.get('row') or {}
+    feel, fits = mine.get('feeling'), set(mine.get('moments') or [])
+    some = [r for r in some if r['feeling'] == feel] + [r for r in some if r['feeling'] != feel and fits & set(r.get('moments') or [])]
+    known = levels(some[:12])
+    return [(r['id'], round(min(left_s, float(r['s'])), 1)) for r in some[:12] if known.get(r['id']) and not silent({**job, 'pick': r}, known={**known, **levels([mine])})][:OFFERS]
+
+
 def is_note(line):
     """Is a line of `polish --check` one of these? (every idea of a joke that waits for the judge is told, funjokes.check_all)"""
     return '): silent ' in line
@@ -132,7 +151,7 @@ def is_note(line):
 def notes(pdir, jobs):
     """A line for every stop that stands without a sound for SILENT_S and more."""
     todo = [j for j in jobs if j['stop'] and not on_purpose(j) and (j.get('row') or j['kind'] == 'endcard')]
-    known = levels([r for j in todo if (r := j.get('heard') or j.get('row')) and r.get('sound')])
+    known = levels([r for j in todo for r in (j.get('heard') or j.get('row'), j.get('pick')) if r and r.get('sound')])
     bad = [(j, runs) for j in todo if (runs := silent(j, known=known))]
     if not bad:
         return []
@@ -145,6 +164,11 @@ def notes(pdir, jobs):
         if where == 'at its beginning':
             out.append(f"{j['id']} ({fmt_ts(j['t'])}): silent at its beginning: {b - a:.1f} s without any sound, because its sound falls with the last line that is drawn. Fewer words or lines bring it sooner. "
                        'Is the silence the joke? "silence": true')
+            continue
+        if j.get('design') == 'choice' and where == 'at its end' and not j.get('pick'):      # (its own sound always ends when the option is taken)
+            new = picks(j, rows, taken)
+            out.append(f"{j['id']} ({fmt_ts(j['t'])}): silent at its end: its sound ends when the option is taken, then {b - a:.1f} s without any. A short second sound there: "
+                       + (f'"then": {", ".join(chr(34) + i + chr(34) + f" ({s:.1f} s)" for i, s in new)}' if new else '"then": "<id>" (python run.py fun --find "click")') + '. Is the silence the joke? "silence": true')
             continue
         new = [] if clip else offers(j, rows, taken)
         ways = [('"with": ' if j.get('heard') else '"item": ') + ', '.join(f'"{i}" ({s:.1f} s)' for i, s in new)] if new else []

@@ -390,7 +390,7 @@ def resolve(pdir, plan, timeline, anchor, words=None):
     from . import funjokes
     items, more_problems, more_notes = funjokes.settle(pdir, items)       # EK-045: of a joke with several ideas the one the judge chose
     problems, notes = problems + more_problems, notes + more_notes
-    rows = {r['id']: r for r in shelf()} if any(x.get('item') or x.get('kind') == 'music' for x in items if isinstance(x, dict)) else {}
+    rows = {r['id']: r for r in shelf()} if any(x.get('item') or x.get('kind') == 'music' or x.get('then') for x in items if isinstance(x, dict)) else {}
     ev = events(pdir, timeline) if any((x.get('anchor') or {}).get('event') or isinstance(x.get('until'), dict) and x['until'].get('event') for x in items if isinstance(x, dict)) else {}
     words = words if words is not None else load_json(Path(pdir) / 'transcript' / 'words.json') or []
     speech = speech_spans(words, timeline, join=0.12)
@@ -426,6 +426,10 @@ def resolve(pdir, plan, timeline, anchor, words=None):
         other = rows.get(it['with']) if kind == 'meme' and it.get('with') else None
         if kind == 'meme' and it.get('with') and (other or {}).get('kind') not in ('sound', 'music'):
             problems.append(f"{name}: \"with\": \"{it['with']}\" is not a sound on the shelf (python run.py fun --find ...)")
+            continue
+        pick = rows.get(it['then']) if it.get('then') else None
+        if it.get('then') and (it.get('design') != 'choice' or (pick or {}).get('kind') != 'sound'):       # (1 Jan 2027: the sound of the pick)
+            problems.append(f"{name}: \"then\" is the short sound of a \"choice\" when the option is taken: " + (f"\"{it['then']}\" is not a sound on the shelf (python run.py fun --find ...)" if it.get('design') == 'choice' else 'this entry has none'))
             continue
         if kind == 'meme' and bright:                        # (from its first bright picture on)
             row = funbright.begun(row, other)
@@ -473,7 +477,7 @@ def resolve(pdir, plan, timeline, anchor, words=None):
             s = min(s if it.get('s') else LONGEST['meme'], float(row['s']))
         s = min(s, LONGEST.get(kind, 8.0))
         stop = is_stop(it, row)
-        job = {**it, 'id': name, 'stop': stop, 'row': row, 's': round(s, 3), **({'item': row['id']} if row else {}), **({'heard': other} if other else {})}
+        job = {**it, 'id': name, 'stop': stop, 'row': row, 's': round(s, 3), **({'item': row['id']} if row else {}), **({'heard': other} if other else {}), **({'pick': pick} if pick else {})}
         if kind == 'comment':
             i0 = w[0] if w else next((i for i, x in enumerate(words) if (word_span(timeline, x)[0] or 0.0) >= t), 0)
             from . import chat
@@ -835,6 +839,15 @@ def falls(job, row):
     return max(0.0, hit - 0.04) - first, 0.0
 
 
+def picked(job):
+    """The second sound of a choice ("then"): (its row, when its file starts, how far into it), or None: it is heard as the option is taken."""
+    row = job.get('pick') if job.get('design') == 'choice' and job.get('sound', True) else None
+    if not row or not row.get('sound'):
+        return None
+    at = max(0.0, float((job.get('drawn') or {}).get('hit') or jokes.usual_hit(job)) - 0.04) - float(row.get('from_s') or 0.0)
+    return row, max(0.0, at), float(row.get('in') or 0.0) + max(0.0, -at)
+
+
 def stop_clip(job, timeline, out_dir, story=()):
     """The mp4 a stop plays: a meme that fills the picture (its sides blurred when it is narrower), a frozen picture that creeps closer (in
     black and white unless "grey": false), or a black card; words on it when it has any; its sound at its level. A sticker or a clip without its
@@ -862,6 +875,9 @@ def stop_clip(job, timeline, out_dir, story=()):
         look |= {'box': box}
     if job.get('heard'):                                    # a silent clip with a sound of the shelf ("with")
         look |= {'with': job['heard']['id']}
+    second = picked(job)
+    if second:
+        look |= {'then': [second[0]['id'], second[1], loudness(second[0], True)]}
     cam = held_webcam(timeline, job)
     if cam:
         look |= {'held': cam}
@@ -967,6 +983,10 @@ def stop_clip(job, timeline, out_dir, story=()):
     else:
         ins += ['-f', 'lavfi', '-t', f'{d:.4f}', '-i', 'anullsrc=r=48000:cl=stereo']
         af = f'[{k_in}:a]anull[s]'
+    if second:
+        ins += ['-ss', f'{second[2]:.3f}', '-t', f'{d:.3f}', '-i', str(second[0]['path'])]
+        af = (af[:-3] + f'[s1];[{k_in + 1}:a]adelay={int(1000 * second[1])}:all=1,volume={loudness(second[0], True):.2f}dB,aresample=48000,apad,atrim=end={d:.4f},afade=t=out:st={max(0.0, d - 0.08):.3f}:d=0.08[s2];'
+              '[s1][s2]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.9:level=disabled[s]')
     cmd = ['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex', f'{vf},format=yuv420p[v];{af}', '-map', '[v]', '-map', '[s]', '-frames:v', str(n), '-r', fr,
            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', *(fs.TAGS_709 if pipe is not None else ()), '-c:a', 'aac', '-b:a', '192k', '-ac', '2', str(out)]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE if pipe is not None else subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -1048,6 +1068,9 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
                 sounds.append({'t': j['t'], 'start': round(at, 3), 'mood': 'fun', 'path': row['path'], 'offset': float(row.get('in') or 0.0) + skip,
                                'length': round(min(j['s'] + 0.4, float(row.get('s') or j['s']) - skip) if j['kind'] != 'sound' else min(float(row.get('s') or 3.0), float(j.get('s') or 8.0)), 3),
                                'gain_db': loudness(row, False), 'id': uid, 'why': j.get('why', '')})
+            if second := picked(j):
+                sounds.append({'t': j['t'], 'start': round(j['t'] + second[1], 3), 'mood': 'fun', 'path': second[0]['path'], 'offset': second[2], 'length': round(min(j['s'] + 0.4 - second[1], float(second[0].get('s') or 1.0)), 3),
+                               'gain_db': loudness(second[0], False), 'id': f'{uid}-then', 'why': 'the option is taken'})
             if j['kind'] == 'sound':
                 made.append(f"{j['id']} the sound {what} at {fmt_ts(j['t'])}")
                 continue
@@ -1242,7 +1265,7 @@ def drawing(j, timeline, story):
 
 def credits(pdir, jobs):
     """polish/fun-credits.md: where each clip and sound is from (his file, his to read before he uploads)."""
-    rows = {r['id']: {**j, 'row': r} for j in jobs for r in (j.get('row'), j.get('heard')) if r}
+    rows = {r['id']: {**j, 'row': r} for j in jobs for r in (j.get('row'), j.get('heard'), j.get('pick')) if r}
     f = Path(pdir) / 'polish' / 'fun-credits.md'
     if not rows:
         f.unlink(missing_ok=True)

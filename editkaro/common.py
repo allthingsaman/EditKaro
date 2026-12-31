@@ -253,6 +253,7 @@ DEFAULT_SETTINGS = {
     'stop_at_joins': 'new',       # a joke that stops the video right after your sentence may stop it at the cut itself, however little was cut out there
     'teaser_pages': 'new',        # the words over a stream's opening: a new page at each sentence, and each begins when its first word is said (teaserwords.py)
     'meme_bright_start': 'new',   # a meme that comes up out of black begins with its first bright picture; no word of it is lost (funbright.py)
+    'captions_neighbours': 'new', # more of the house spellings, also of words that are English, too ("ke lie" = ke liye, "too" = tu), in captions and an opening's words (captions.py)
     'joke_calm_place': 'new',     # of its usual places a written joke takes the one with a much calmer picture behind it, white letters a dark one (funcalm.py)
     'autopilot': 'streams',       # EK-042: which videos go through without questions: "streams" = one made from a whole stream; true = every video;
     #                               false = only when you say "autopilot" (per video: project.json "autopilot")

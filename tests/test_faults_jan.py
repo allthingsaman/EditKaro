@@ -12,7 +12,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import assets, broll, captions, cut, fun, funbright, funcalm, funplace, funwho, gameviews, opening, saidagain, scenestart, streamclip, teaser, teaserwords  # noqa: E402
+from editkaro import assets, broll, captions, cut, fun, funbright, funcalm, funplace, funquiet, funwho, gameviews, opening, saidagain, scenestart, streamclip, teaser, teaserwords  # noqa: E402
 from editkaro.common import for_new, load_json, save_json  # noqa: E402
 from tests import test_fun, test_teaser  # noqa: E402
 
@@ -658,6 +658,99 @@ class TheSamePersonThreeTimes(Rules):
             for _ in range(2):
                 self.assertAlmostEqual(funwho.known_faces(self.dir, [fun.by_id('a')])['a'][0][1], 1.0)
         self.assertEqual(look.call_count, 1)
+
+
+class TheChoiceIsTaken(Rules):
+    """A joke with two options: its own sound ends when one is taken, and a second short one is heard at that moment ("then")."""
+
+    def setUp(self):
+        super().setUp()
+        from editkaro import jokes
+        for p in (mock.patch.dict(jokes._ANSWER, {'ready': True}), mock.patch.object(jokes, 'usual_hit', lambda j: 1.6)):
+            p.start()
+            self.addCleanup(p.stop)
+        self.sound('drum', 440, 3.0)
+        self.sound('click', 880, 1.2)
+        self.entry = {'id': 'U1', 'kind': 'freeze', 'design': 'choice', 'text': 'Setu kaise banega?', 'data': {'options': ['Pathar se', 'Phoolon se']}, 's': 2.9, 'item': 'drum', 'anchor': {'event': 'F01'}}
+
+    def sound(self, name, hertz, s):
+        f = self.dir / f'{name}.wav'
+        ff('-f', 'lavfi', '-i', f'sine=f={hertz}:d={s}', '-ar', '48000', f)
+        self.row(id=name, kind='sound', s=s, path=str(f), sound=True, from_s=0.0, peak_s=0.1, talks=False, feeling='angry', moments=['fail'], checked=True, what=name)
+
+    def test_the_plan(self):
+        jobs, problems, _ = self.check({**self.entry, 'then': 'click'})
+        self.assertEqual((problems, jobs[0]['pick']['id']), ([], 'click'))
+        for more, words in (({'then': 'nothing'}, 'is not a sound on the shelf'), ({'then': 'click', 'design': 'dry'}, 'this entry has none')):
+            self.assertIn(words, ' '.join(self.check({**self.entry, **more})[1]))
+
+    def test_what_is_heard(self):
+        job = {**self.entry, 't': 3.0, 'stop': True, 'row': fun.by_id('drum'), 'text': None}
+        tl = {**cut_of((0.0, 9.0)), 'gaming': {}}
+        loud = {}
+        with mock.patch.object(fun, 'picture_at', lambda *_: np.full((H, W, 3), 90, np.uint8)):
+            for name, more in (('one', {}), ('two', {'pick': fun.by_id('click')})):
+                out, _ = fun.stop_clip({**job, **more, 'drawn': None}, tl, self.dir / 'stops')
+                db = funquiet._peaks(out)
+                loud[name] = [max(db[int(a * 20):int(b * 20)]) for a, b in ((0.2, 1.5), (1.7, 2.6))]
+        self.assertGreater(loud['one'][0], -30)
+        self.assertGreater(loud['two'][1], -30)
+        self.assertEqual(fun.picked({**job, 'pick': fun.by_id('click')})[1:], (1.56, 0.0))
+        self.assertIsNone(fun.picked({**job, 'pick': fun.by_id('click'), 'sound': False}))
+        self.assertIsNone(fun.picked(job))
+
+    def test_the_check_offers_one(self):
+        drawn = {'hit': 1.6}
+        job = {**self.entry, 't': 3.0, 'stop': True, 'row': {**fun.by_id('drum')}, 'drawn': drawn}
+        with mock.patch.object(funquiet.funlib, 'in_order', lambda rows, *_: rows):
+            line = ' '.join(funquiet.notes(self.dir, [job]))
+            self.assertIn('its sound ends when the option is taken', line)
+            self.assertIn('"then": "click"', line)
+            self.assertTrue(funquiet.is_note(line))
+            self.assertEqual(funquiet.notes(self.dir, [{**job, 'pick': fun.by_id('click')}]), [])
+            self.assertEqual(funquiet.notes(self.dir, [{**job, 'silence': True}]), [])
+
+
+class ASpanThatRunsBackwards(unittest.TestCase):
+    """A stretch that begins where its file ends has no picture: it is left out, ffmpeg is never asked for less than nothing."""
+
+    def test_it_is_left_out(self):
+        import tempfile
+        asked = []
+
+        def frames(path, start, length, *_):
+            asked.append(round(length, 2))
+            return iter(())
+        project = {'duration': 100.0, 'sources': [{'path': 'a.mp4', 'offset': 0.0, 'duration': 60.0}, {'path': 'b.mp4', 'offset': 60.0, 'duration': 40.0}]}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(gameviews, '_frames', frames):
+            gameviews.near_words(tmp, project, [(59.99, 62.0), (99.99, 104.0), (10.0, 12.0)], around=0.0)
+        self.assertEqual(asked, [2.0])
+
+
+class TheHouseSpellings(unittest.TestCase):
+    """More of them, and the words that are English, too: by the words beside them."""
+
+    def heard(self, text):
+        words = said(text, 1.0)
+        near = captions.by_neighbours(words)
+        return ' '.join(near.get((round(w['s'], 3), w['w']), '-') for w in words if w['w'].strip('.,?!').lower() in ('lie', 'too', 'tin'))
+
+    def test_words_that_hang_on_their_neighbours(self):
+        for text, want in (('Sita ke lie phal laao', 'liye'), ('uske lie. Woh gaya', 'liye'), ('that is a lie', '-'), ('do not lie bhai', '-'), ('Tin teer chale', 'teen'), ('a tin can', '-'), ('ek tin can hai', '-'),
+                           ('Are bhai too chal', 'tu'), ('kar le too karo na', 'tu'), ('me too bhai', '-'), ('that is too much', '-'), ('yeh too high hai', '-'), ('Too kya karega', 'tu'), ('so do I too', '-')):
+            self.assertEqual(self.heard(text), want, text)
+
+    def test_in_the_captions_of_a_new_video(self):
+        import tempfile
+        words = said('Vaah Ram ke lie savaal bolie toone', 1.0)
+        with tempfile.TemporaryDirectory() as tmp:
+            save_json(Path(tmp) / 'transcript' / 'words.json', words) if (Path(tmp) / 'transcript').mkdir() is None else None
+            for made, want in (('2026-12-30', 'Vaah Ram ke lie savaal bolie toone'), ('2027-01-02', 'Waah Ram ke liye sawaal boliye tune')):
+                save_json(Path(tmp) / 'project.json', {'created': made, 'asr_model': 'x/hinglish'})
+                with mock.patch('editkaro.transcribe.writes_roman', lambda m: True):
+                    table = captions.spelling(tmp)
+                self.assertEqual(' '.join(captions._word(w, 'as_heard', table) for w in words), want)
+        self.assertEqual(captions.respelled('lie', captions.Table({'a': 'b'})), 'lie')
 
 
 def funcalm_size(design):

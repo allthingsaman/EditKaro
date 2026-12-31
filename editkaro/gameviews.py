@@ -130,6 +130,8 @@ def near_words(pdir, project, spans, name='near.json', around=NEAR_S):
         a, b = max(0.0, a - around), min(float(project['duration']) - 0.1, b + around)
         src = next((s for s in reversed(project['sources']) if a >= s['offset'] - 1e-6), project['sources'][0])
         b = min(b, float(src['offset']) + float(src['duration']) - 0.05)
+        if b - a < 0.05:                                 # (it begins where its file ends: there is no picture to read)
+            continue
         at = f'{a:.2f}-{b:.2f}'
         if at not in known:
             got = [[round(a + t, 2), gamescan.read_screen(img)] for t, img in _frames(src['path'], a - part_zero(src), b - a, NEAR_FPS, gamescan.W, gamescan.H)]
