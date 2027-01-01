@@ -5,7 +5,8 @@ want to look. He watches every video before he uploads it; this list says where 
 
 Three sources, one list:
   the scenes of a stream     the reader's "check": [["1:04:51", "why"]] (project.json "stream", "scenes")
-  the memes used             the marks of the shelf's row ("tags": child, sign, blood, religion, double; an owner known to be strict)
+  the memes used             the marks of the shelf's row ("tags": child, sign, blood, religion, double, adult; an owner known to be strict), and the
+                             written jokes with "tone": "adult"
   the editor                 polish.json "look_first": [{"anchor": {"line": "L12", "say": "..."}, "why": "..."}]
 It is shown at the top of the storyboard, in storyboard.txt, and after `final`. It never stops anything.
 """
@@ -18,7 +19,10 @@ MARKS = {'child': 'a child is in this clip',
          'sign': "another site's or channel's name lies over this clip",
          'blood': 'blood or a death in this clip (a film, a show or a game)',
          'religion': 'a religious person, sign or word is in this clip',
-         'double': 'a double meaning in this clip'}
+         'double': 'a double meaning in this clip',
+         'adult': 'a cheeky clip'}
+CHEEKY = (MARKS['double'], MARKS['adult'], 'a cheeky joke')
+MANY = 3                       # more cheeky places than this: one line with all their times (EK-053: a video that lives from them)
 NEAR_S = 3.0                   # a marked second that was cut out: the kept one this near is told instead
 HEARING = re.compile(r'\b(mis-?heard|heard|hear|written|spelled|spelt|caption|transcript)\b', re.I)      # a mark about how a word was written down, not about what it says
 HEARD_NEAR_S = 20.0            # ... and the corrected word is this near
@@ -35,7 +39,8 @@ def marks_of(row):
 def of_fun(jobs):
     """`fun.lay`'s jobs -> the rows kept in timeline['look_first']."""
     return [{'t': round(float(j['t']), 3), 'what': f"the {'sound' if j['row']['kind'] in ('sound', 'music') else 'meme'} {j['row']['name']} ({j['id']})", 'why': why}
-            for j in jobs if j.get('row') for why in marks_of(j['row'])]
+            for j in jobs if j.get('row') for why in marks_of(j['row'])] + \
+           [{'t': round(float(j['t']), 3), 'what': f"{' '.join(str(j.get('text') or j['kind']).replace('|', ' ').split())[:60]} ({j['id']})", 'why': CHEEKY[2]} for j in jobs if j.get('tone') == 'adult' and j['kind'] != 'meme']
 
 
 def of_plan(items, anchor):
@@ -103,6 +108,10 @@ def rows(pdir, timeline):
     for r in got:
         if not any(x['why'].lower() == r['why'].lower() and r['t'] - x['t'] <= SAME_S for x in out):
             out.append({**r, 'at': begins(timeline, r)})
+    naughty = [r for r in out if r['why'] in CHEEKY]
+    if len(naughty) > MANY:                                 # (one line, at the first of them: twenty lines would hide the others)
+        one = {**naughty[0], 'why': f'cheeky jokes and clips I added, {len(naughty)} of them: ' + ', '.join(fmt_ts(r['at']) for r in naughty), 'what': ''}
+        out = [one if r is naughty[0] else r for r in out if r is naughty[0] or r not in naughty]
     return out
 
 

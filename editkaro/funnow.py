@@ -39,7 +39,7 @@ OFFER = 20                      # lines for the editor
 PAGES, GAME_PAGES = 14, 4       # the helper's limit: searches and pages together
 KINDS = ('phrase', 'format', 'sound', 'news')
 STATES = ('rising', 'everywhere', 'old')
-NEVER = {'child', 'death', 'hate', 'sexual'}       # (what EditKaro itself never adds: docs/knowledge/gaming.md)
+NEVER = {'child', 'death', 'hate', 'explicit', 'under_18'}       # (what EditKaro itself never adds: docs/knowledge/gaming.md; a cheeky one is marked "adult", EK-053)
 GUESSED = 'how people use it is only guessed, no page said it'
 WAIT_H = 6                      # so long a packet waits for its answer before a new one is written
 

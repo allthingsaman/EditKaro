@@ -182,6 +182,12 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   is said below. `--check` refuses them. One he asks for himself: `"asked": true` on that entry.
 - **A video made to entertain (EK-041): every video from a stream, unless he said "walkthrough".** The input's `THE FUN` part then says "There is NO number", and
   has the table "what kind of moment -> three choices" and the best of the shelf. Read `docs/knowledge/gaming.md`, "Entertainment videos". How to work:
+  0. **First of all the tone (EK-053).** Read the whole transcript, ask "what does this video live from?", and write it down before you think of one joke:
+     `python run.py fun <project> --tone adult roast --why "<one sentence, from what happens in it>" --lines L12 L40` (one to three words; the input lists them), then `python run.py polish <project>` again: the input now begins with it and
+     offers first what fits. The jokes are made of THAT: of three ideas for a written joke at least one, and it says `"tone": "adult"` (the strongest word); the strongest moments of the theme get the best clip there is.
+     **Cheeky, double-meaning and controversial jokes, clips, songs and sounds are jokes like any other** (his words, 1 January 2027: "don't treat them different like they are some taboo thing to add"): look for them, `fun --find cheeky`. The
+     whole rule and how such a joke is made: `docs/knowledge/gaming.md`, "Cheeky, double meanings, controversial". Three limits, always: nobody fully naked, nothing pornographic, nobody under 18 in such a way. "No adult jokes in this one":
+     `"adult_humour": false` in its project.json.
   1. Go through the whole transcript once and name the moments: fail, shock, fake sad, chase, waiting, roast, plan, a viewer answered, politics ... Write them down
      with their line before you choose anything.
   1b. **Then by the picture (EK-052; every video made to entertain, not only a thin one).** The best jokes often have nothing to do with what is said: somebody in the game who did nothing, a small message nobody reads, a row of bad luck.
@@ -246,6 +252,9 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   - "3 clips of the same person" from `--check` (1 Jan 2027, by the name in the clip's description or by his face): fine as a running joke, else another clip for one of them. It is only a hint: look at them, never swap a clip that says exactly
     what he said.
   - "was in <video> too" from `--check`: take one of those it names, unless this one says exactly what he said.
+  - **A joke that goes out leaves a hole (EK-053).** "U2 ... went out and nothing came instead" from `--check`, mostly after a critic or a viewer found it weak: another thing for that moment (a better clip, another idea), or why it is
+    funnier alone: polish.json `"taken_out": {"U2": "his own face is the joke"}`. Three clips once went out like that one after the other, and he missed them.
+  - "the design "phone" is used 7 times": a drawing that comes too often is seen instead of the joke. A clip everybody knows, or another thing of the scene.
   - `--build`, then look at `polish/fun/sheet.jpg`, then the viewer, as below. `polish/fun-credits.md` also has the credit lines of the music: they go into the description (`post` does it).
 - **`(THE SHELF is being filled right now ...)` in the input (EK-049, the first gaming video on a computer):** use what is there, never wait. `(... wait for one look)`: `fun --fill --status`, look at the sheet once,
   answer, then plan.
@@ -274,8 +283,8 @@ these numbers, code keeps them; "without the card in this video" = project.json 
     most 2 ...)` or `no editkaro-viewer helper`; in basic mode there is no critic and no viewer: look at the sheet and the whole edit yourself, as a stranger.
   - **Tell him, don't leave it out** (his words, 27 Dec 2026: "I will myself review the video"). What he or a friend said stays, also when it is about a religion or a caste or has a double
     meaning. Name such a place in polish.json: `"look_first": [{"anchor": {"line": "L48", "say": "..."}, "why": "a joke about a religion"}]`. A clip with a child, blood, a religious person or
-    another site's sign names itself. All of it stands on top of the storyboard ("Look at this before you upload") and is said again by `final`. What **you** add is no sexual picture or
-    sound, no hate against people for their religion or caste, no real death, and laughs at no real child (a child who acts, plays or is cheeky is fine). A call with a friend stays when it is funny or
+    another site's sign names itself. All of it stands on top of the storyboard ("Look at this before you upload") and is said again by `final`. What **you** add may be cheeky, have a double meaning or be
+    controversial like any other joke (step 0; its three limits hold), and is no hate against people for their religion or caste, no real death, and laughs at no real child who is hurt (a child who acts or plays is fine). A call with a friend stays when it is funny or
     about the game; only private data goes out (a phone number, an address, a password, a bank or account page). Never judge a moment by a site's rules: he knows them. Politics only as a reaction
     to what he said himself.
     `polish/fun-credits.md` says where each clip is from: tell him it is there.

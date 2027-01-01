@@ -46,7 +46,7 @@ from . import fit, funbright, jokes, lookfirst, modes
 from . import textmotion as tm
 from .common import CACHE, ROOT, die, fmt_ts, for_new, load_json, project_dir, rate, save_json, settings
 
-FEELINGS = ('fail', 'shock', 'fear', 'win', 'funny', 'confused', 'angry', 'sad', 'awkward', 'sarcasm', 'hype', 'wait')
+FEELINGS = ('fail', 'shock', 'fear', 'win', 'funny', 'confused', 'angry', 'sad', 'awkward', 'sarcasm', 'hype', 'wait', 'cheeky')      # (cheeky, EK-053: a flirt, a double meaning)
 MOOD_IS = {'money': 'win', 'reveal': 'win', 'love': 'funny', 'meme-ending': 'fail', 'meme-shock': 'shock', 'attention': 'hype', 'whoosh': 'hype'}   # the sound folders
 MEDIA = ('.mp4', '.mov', '.webm', '.mkv', '.gif', '.png', '.jpg', '.jpeg', '.webp')
 SOUNDS = ('.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac', '.opus')
@@ -579,6 +579,13 @@ def _until(j, jobs, timeline, speech, anchor, ev, notes=None):
     return end if end > t + 0.8 else f'it would play {max(0.0, end - t):.1f} s only: "until" comes too soon after its start'
 
 
+def _often(jobs):
+    """EK-053: one design that carries a whole video (ten phone messages in seven minutes, and the owner was tired of them)."""
+    of = [j['design'] for j in jobs if j['kind'] in ('joke', 'freeze', 'black') and j.get('design') and j.get('text') and not j.get('running')]
+    return [f'the design "{d}" is used {n} times, {n} of {len(of)} drawn jokes: after the third time a viewer sees the drawing, not the joke; a clip, another thing of the scene, or no drawing at all'
+            for d in dict.fromkeys(of) if (n := of.count(d)) > 3 and n * 4 > len(of)]
+
+
 def _free_check(pdir, jobs):
     """What still holds when no number does (EK-041): one thing on the picture at a time, a sound with every freeze, black cut and written joke,
     a plain effect not over and over, and nothing his last videos had when there is something else."""
@@ -678,7 +685,10 @@ def _check(pdir, plan, timeline, anchor, words):
     if free and (alone := funjokes.single(plan['fun'], jobs, pdir)):
         notes.append(f"one idea only: {', '.join(alone)}: fine for a running joke and for what he asked for himself; every other written joke gets \"versions\", {funjokes.wanted(pdir)} ideas for the judge")
     problems += _not_in_this_mode(pdir, plan['fun'], jobs, timeline)
+    from . import funmend, funtone
     if free:
+        more_problems, more_notes = funtone.check(pdir, plan, shelf(everything=True))      # EK-053: are the jokes made of what the video lives from?
+        problems, notes = problems + more_problems, notes + more_notes + funmend.notes(pdir, timeline, jobs, plan) + _often(jobs)
         more_problems, more_notes = _free_check(pdir, jobs)
         problems, notes, big = problems + more_problems, notes + more_notes, []
         from . import funseen
@@ -1139,6 +1149,8 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
         timeline['stops'] = stops
     report.append(f"the fun: {len(made)} thing(s)" + (': ' + '; '.join(made) if made else ''))
     credits(pdir, jobs)
+    from . import funmend
+    funmend.keep(pdir, timeline, jobs, plan)
     if marked := lookfirst.of_fun(jobs):
         timeline['look_first'] = marked
     if any(j.get('now') for j in jobs):                     # EK-045: why this trend here: for the storyboard
@@ -1400,15 +1412,18 @@ def _lines_free(pdir, timeline, want):
     if not tunes:
         rows, count['music'] = [r for r in rows if r['kind'] != 'music'], 0
     again, things = funreplay.marks()                       # EK-045: what viewers of other videos watch again (nothing: not clear yet, or switched off)
-    L = ['THE FUN (polish.json, "fun"; docs/knowledge/gaming.md, "Entertainment videos"). This video is made to entertain, it is no walkthrough. There is NO number to reach and none to '
+    from . import funtone
+    rows = funtone.shelf_for(pdir, rows)
+    L = [*funtone.lines(pdir),
+         'THE FUN (polish.json, "fun"; docs/knowledge/gaming.md, "Entertainment videos"). This video is made to entertain, it is no walkthrough. There is NO number to reach and none to '
          'stay under: the moment decides. Go through the video moment by moment: what kind of moment is it (the table below)? Is it funny by itself? Then his large face and '
          'nothing more, or one short sound. Does it need help? One of the three choices, never all three. Is nothing happening for 20 seconds? Then something belongs there, or the '
          'stretch goes (cut.json). Good highlight videos have 3 to 7 added things a minute, the busiest minute 12, a tense or honest one none.',
          'Never over a word he says (a clip that talks stops the video), never before his own reaction, one thing on the picture at a time. Every freeze, black card and written joke has a '
          'sound ("item") that is heard as long as the picture stands, unless the silence is the joke ("sound": false; "silence": true = a short sound, then nothing). Rough words, gaali and politics stay as he said them and may get a meme that swears too. Nothing he or a '
          'friend said goes out because it is rough, about a religion or a caste, or has a double meaning: he watches the video before he uploads it. Name such a place for him in polish.json '
-         '"look_first": [{"anchor": {"line": "L12", "say": "his word"}, "why": "a joke about a religion"}] (it stands on top of the storyboard). What YOU add is no sexual picture or '
-         'sound, no hate against people for their religion or caste, and laughs at no real child. Out of the video: only private data (a phone number, an address, a password, a bank or account '
+         '"look_first": [{"anchor": {"line": "L12", "say": "his word"}, "why": "a joke about a religion"}] (it stands on top of the storyboard). ' + funtone.rule(pdir)
+         + ' Out of the video: only private data (a phone number, an address, a password, a bank or account '
          'page). A call with a friend stays when it is funny or about the game.',
          'KINDS: "meme" ("item"; a full one stops the video; "label": "Chat" or up to three [{"text": "Me", "at": [0.3, 0.2]}] = who it stands for) · "sound" · '
          + (f'"music" ("mood": {"/".join(funlib.MOODS)} or "item"; "until": "U7" = dead 0.3 s before that joke, "next" = he speaks again, "scene", {{"line", "say"}}, {{"event"}} or seconds; "level": "full" '
@@ -1444,7 +1459,8 @@ def _lines_free(pdir, timeline, want):
              'word of his: python run.py fun --find "<word, feeling or kind of moment>"')
     for group, kinds, feels in (('CLIPS', ('clip', 'full', 'sticker'), FEELINGS), ('SOUNDS', ('sound',), FEELINGS), ('MUSIC', ('music',), funlib.MOODS)):
         for feel in feels:
-            got = [r for r in funlib.in_order([r for r in rows if r['kind'] in kinds and r['feeling'] == feel], name) if r['id'] not in late][:OFFERED[{'CLIPS': 'clip', 'SOUNDS': 'sound'}.get(group, 'music')]]
+            most = OFFERED[{'CLIPS': 'clip', 'SOUNDS': 'sound'}.get(group, 'music')] * (4 if feel == 'cheeky' and funtone.adult(pdir) else 1)      # (what the video lives from: nearly all there is)
+            got = [r for r in funlib.in_order([r for r in rows if r['kind'] in kinds and r['feeling'] == feel], name) if r['id'] not in late][:most]
             if got:
                 L.append(f'  {group}, {feel}: ' + '; '.join(_short(r) for r in got))
     return L
@@ -1561,6 +1577,7 @@ def main():
     ap.add_argument('--fresh', action='store_true', help='EK-041: what is new and what India plays now (by itself every week)')
     ap.add_argument('--again', nargs='*', metavar='U7', help='--fresh: also when it was done today; --fill: also when the library has something already; --judge: judged once more, all of them or these; --look: a new look')
     ap.add_argument('--fill', action='store_true', help='EK-049: the first set of memes, sounds and music, for an empty shelf (by itself with the first gaming video)')
+    ap.add_argument('--cheeky', action='store_true', help='--fill: the cheeky set (EK-053): flirting, double meanings, somebody caught; by itself when a video lives from such jokes')
     ap.add_argument('--status', action='store_true', help='--fill: how far it is, and what waits for one look')
     ap.add_argument('--right', metavar='1,4,7', help='--fill: these of the sheet are what they should be ("4=0.5-3.2": only these seconds)')
     ap.add_argument('--wrong', metavar='2,3', help='--fill: these are something else (numbers of the sheet, or the id of one in the library)')
@@ -1578,7 +1595,9 @@ def main():
     ap.add_argument('--move', action='store_true', help='EK-041: ... and back into the library')
     ap.add_argument('--judge', action='store_true', help='EK-045: the written jokes with several ideas: the input for the judge, or (when it has answered) its choices')
     ap.add_argument('--loved', action='store_true', help='EK-045: the written jokes he praised or refused; with --add "<the joke>" --why "<his words>" [--refused] [--moment ...], --set J4 liked, --out J4')
-    ap.add_argument('--why', help='--loved --add: his own words about the joke')
+    ap.add_argument('--tone', nargs='*', metavar='WORD', help='EK-053, with a project: what this video lives from (adult, roast, chaos ...), with --why and --lines; alone: what is written down')
+    ap.add_argument('--lines', nargs='+', metavar='L12', help='--tone: the lines that show it')
+    ap.add_argument('--why', help='--loved --add: his own words about the joke; --tone: what the video lives from, in one sentence')
     ap.add_argument('--moment', help='--loved --add: what happened there')
     ap.add_argument('--refused', action='store_true', help='--loved --add: he did not like it')
     ap.add_argument('--set', nargs=2, metavar=('J4', 'liked|refused'), help='--loved: what code could not tell')
@@ -1593,6 +1612,10 @@ def main():
     if x.proof:
         from . import jokeproof
         jokeproof.command(x)
+        return
+    if x.tone is not None:
+        from . import funtone
+        funtone.command(x)
         return
     if x.loved or x.judge:
         from . import funjokes
@@ -1622,7 +1645,7 @@ def main():
         from . import funfresh
         print('-> ' + funfresh.fresh(x.again, say=lambda s: print('   ' + s, flush=True)))
         return
-    if x.fill or x.popular:
+    if x.fill or x.popular or x.cheeky:
         from . import funfill
         funfill.command(x)
         return
@@ -1651,6 +1674,7 @@ def main():
             from . import funjokes
             funlib.taken_out(pdir.name, funjokes.settle(pdir, [f for f in plan['fun'] if str(f.get('id')) in gone], 0)[0])
             plan['fun'] = [f for f in plan['fun'] if str(f.get('id')) not in gone]
+            plan['taken_out'] = {**(plan.get('taken_out') or {}), **{i: 'taken out on purpose' for i in gone}}      # (funmend.py asks for nothing there)
             save_json(pdir / 'polish.json', plan)
             print(f"-> out of the video: {', '.join(gone)}. next: python run.py polish {pdir.name} --build")
             return

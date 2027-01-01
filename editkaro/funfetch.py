@@ -8,9 +8,9 @@
 
 Everything waits in fun/new/ until it was looked at. Where to look (web addresses) is no part of EditKaro: it is in fun/sources.json on this
 computer. He looks at every video before he uploads it (his words, 27 Dec 2026), so a child in a harmless clip, another site's sign, film blood or a
-religious person, a joke with a double meaning or a hard fall is a mark on the storyboard (lookfirst.py), never a reason to leave a clip out. EditKaro
-itself never fetches: sexual pictures or sounds, a real child who is hurt, bullied or laughed at, a real person's death or grave injury, hate against
-people for their religion or caste. Rough words stay.
+religious person, a cheeky joke, a double meaning or a hard fall is a mark on the storyboard (lookfirst.py), never a reason to leave a clip out. EditKaro
+itself never fetches: anybody fully naked, pornography, anybody under 18 in such a way (funtone.py), a real child who is hurt, bullied or laughed at, a real
+person's death or grave injury, hate against people for their religion or caste. Rough words stay.
 A file is asked for once; a site that refuses is left alone for the rest of the day. Nothing behind a link shortener, a password or an
 installer is ever opened: only plain picture, video and sound files.
 """
@@ -38,8 +38,8 @@ MOST_MB = 60
 LARGE_MUSIC = 6_000_000       # a piece of music above this is made small (it lies under his voice)
 FILES = fun.MEDIA + fun.SOUNDS
 WORTH = ('full', 'clip', 'sticker', 'sound', 'music')
-OUT = ('', 'child_harmed', 'sexual', 'attacks_faith', 'real_harm', 'bad_quality', 'not_a_meme', 'same_as_another')
-TAGS = ('rough', 'politician', 'song', 'child', 'sign', 'blood', 'religion', 'double')       # (the last five: lookfirst.MARKS)
+OUT = ('', 'child_harmed', 'explicit', 'under_18', 'attacks_faith', 'real_harm', 'bad_quality', 'not_a_meme', 'same_as_another')
+TAGS = ('rough', 'politician', 'song', 'child', 'sign', 'blood', 'religion', 'double', 'adult')       # (the last six: lookfirst.MARKS)
 
 
 def home():
@@ -156,9 +156,11 @@ is. Watch and LISTEN to each and write one item for every number:
 - "rough": true when it has a swear word;  "politician": true when a politician is in it;  "song": true when a film song or a known song plays;
 - "child": true when a child or a teenager is in it;  "sign": true when a website's or channel's name lies over it;  "blood": true when a film, show or
   game shows blood or a death;  "religion": true when a religious person, sign or word is in it;  "double": true when its
-  words have a double meaning (these five are only marks, never a reason to leave it out);
+  words have a double meaning;  "adult": true when it is cheeky: a flirt, a seduction, a sexy song or sound, somebody who thinks of sex (these six are only marks,
+  never a reason to leave it out: these videos are for grown-ups);
 - "out": the reason not to use it, empty when it is fine: child_harmed (a REAL child is hurt, bullied, frightened or laughed at; a child who acts, plays, is cheeky, or
-  cries in a film is fine), sexual (sexual pictures or sounds, or anything romantic with a child or a teenager; words with a double meaning are fine), attacks_faith (hate against
+  cries in a film is fine), explicit (somebody fully naked, sex that is shown, the sound of pornography; a flirt, a kiss, a sexy dance or song, a dirty joke are fine), under_18 (anything
+  romantic or sexual with somebody who is or looks under 18), attacks_faith (hate against
   people for their religion or caste; a joke with a religious person or word in it is fine), real_harm (a real person dies or is gravely injured; a fall, a slap, a fight are fine),
   bad_quality (you can hardly see or hear it), not_a_meme (nobody would laugh). Swearing is no reason;
 - "sure": 0 to 1.
@@ -173,7 +175,7 @@ def schema():
         'type': 'object', 'required': ['n', 'words', 'what', 'name', 'feeling', 'moments', 'talks', 'out', 'sure'], 'properties': {
             'n': {'type': 'integer'}, 'words': t, 'what': t, 'name': t, 'from': t, 'feeling': {'type': 'string', 'enum': list(fun.FEELINGS)},
             'moments': {'type': 'array', 'items': {'type': 'string', 'enum': list(MOMENTS)}}, 'use': t, 'start': n, 'end': n, 'talks': b, 'rough': b, 'politician': b,
-            'song': b, 'child': b, 'sign': b, 'blood': b, 'religion': b, 'double': b, 'out': t, 'sure': n}}}}}
+            'song': b, 'child': b, 'sign': b, 'blood': b, 'religion': b, 'double': b, 'adult': b, 'out': t, 'sure': n}}}}}
 
 
 def card(n, w, h):

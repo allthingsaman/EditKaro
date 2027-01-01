@@ -4,6 +4,7 @@
     python run.py fun --fill --status           how far it is, and what waits for one look
     python run.py fun --fill --right 1,4,7 --wrong 2,3      your answers to that look (numbers of the sheet; "4=0.5-3.2": only these seconds)
     python run.py fun --fill --wrong <its id>   one that is in the library already is something else
+    python run.py fun --fill --cheeky           EK-053: the cheeky set (by itself when a video's tone is "adult")
     python run.py fun --popular                 takes what the helper found to be popular now (EK-045: funnow.py)
     python run.py library --memes --remove      the files of the gaming part away (it shows the size and asks; --yes: after his yes)
 
@@ -34,6 +35,7 @@ from . import funstart as fs
 from .common import OUTPUT, ROOT, fmt_size, load_json, save_json, settings
 
 LIST = ROOT / 'data' / 'fun_starter.json'
+CHEEKY = ROOT / 'data' / 'fun_cheeky.json'       # EK-053: flirting, double meanings, somebody caught: fetched when a video lives from them
 MOST_MB = 300                 # the first set is never larger
 ABOUT = (125, 60)             # MB and minutes, as measured (docs/research.md; EK-045: nine more pieces of music): said before it starts
 WEEK = 7
@@ -137,6 +139,22 @@ def things():
     """The list, and what the helper found to be popular."""
     now = load_json(fun.home() / 'popular.json', {}) or {}
     return fs.load(LIST) + (now.get('things') or [])
+
+
+def cheeky():
+    """EK-053: the cheeky set, without what this library has already (whoever brought it)."""
+    rows = funlib.rows()
+    ids, have = {r['id'] for r in rows}, {(r['kind'] == 'sound', ''.join(fs.keys(w))) for r in rows if r['kind'] != 'music' for w in (r['name'], r.get('words')) if w}
+
+    def there(t):
+        mine = {k for w in (t['name'], t.get('words')) if w and (k := ''.join(fs.keys(w)))}
+        return any(s == (t['kind'] == 'sound') and 2 * min(len(h), len(k)) > 0.86 * (len(h) + len(k)) and fs.alike(h, k) > 0.86 for s, h in have for k in mine)      # (the lengths first: 72 x 1,000 lines)
+    return [t for t in fs.load(CHEEKY) if t['id'] not in ids and not there(t)]
+
+
+def cheeky_due():
+    """Is the cheeky set worth a start of its own now? (never while something is fetched, never again on the day it was tried)"""
+    return allowed() and settings().get('adult_humour', True) is not False and not running() and _days(state().get('cheeky')) >= WEEK and bool(fs.wanted(cheeky(), state()))
 
 
 def mb():
@@ -593,9 +611,9 @@ def said(s=None):
     """'132 of the first 150 memes, sounds and pieces of music are there, 14 popular ones of now'"""
     s = state() if s is None else s
     first, book = {t['id'] for t in fs.load(LIST)}, s.get('things') or {}
-    here = [k for k, v in book.items() if v.get('is') == 'there']
-    now, waits = sum(k not in first for k in here), sum(v.get('is') == 'look' for v in book.values())
-    return (f'{sum(k in first for k in here)} of the first {len(first)} memes, sounds and pieces of music are in the library' + (f', and {now} that are popular now' if now else '')
+    here, naughty = [k for k, v in book.items() if v.get('is') == 'there'], {t['id'] for t in fs.load(CHEEKY)}
+    now, waits = sum(k not in first and k not in naughty for k in here), sum(v.get('is') == 'look' for v in book.values())
+    return (f'{sum(k in first for k in here)} of the first {len(first)} memes, sounds and pieces of music are in the library' + (f', and {now} that are popular now' if now else '') + (f', and {n} cheeky ones' if (n := sum(k in naughty for k in here)) else '')
             + f' ({mb():.0f} MB)' + (f'; {waits} wait for one look: python run.py fun --fill --status' if waits else ''))
 
 
@@ -815,15 +833,26 @@ def take_clips(rows, say=print):
 
 def fill_popular(say=print):
     """Only what is popular now, for a library that was not begun by the first set (fun_starter.json is never fetched for it by itself). -> the line"""
+    return _some((load_json(fun.home() / 'popular.json', {}) or {}).get('things') or [], 'clips and sounds people use now', 'none of the clips people use now was found this time', say)
+
+
+def fill_cheeky(say=print):
+    """EK-053: the cheeky set. -> the line"""
+    note(cheeky=datetime.date.today().isoformat())
+    return _some(cheeky(), 'cheeky clips, songs and sounds', 'no new cheeky clip was found this time', say)
+
+
+def _some(every, what, nothing, say):
+    """The things of one list, looked for now. -> the line for him"""
     note(pid=os.getpid(), beat=time.time(), starting=None)
-    doc, every = state(), (load_json(fun.home() / 'popular.json', {}) or {}).get('things') or []
+    doc = state()
     doc.setdefault('things', {})
     before = {r['id'] for r in funlib.rows()}
     if fs.wanted(every, doc):
         fs.run(every, doc, tools(doc, say), stop=lambda: mb() > MOST_MB)
         look(every, doc, say)
     new, waiting = [r for r in funlib.rows() if r['id'] not in before], len(waits())
-    line = (f'{len(new)} clips and sounds people use now are in the library' if new else 'none of the clips people use now was found this time') + (f'; {waiting} wait for one look: python run.py fun --fill --status' if waiting else '')
+    line = (f'{len(new)} {what} are in the library' if new else nothing) + (f'; {waiting} wait for one look: python run.py fun --fill --status' if waiting else '')
     note(pid=None, line=line, told=False, mb=round(mb(), 1))
     return line
 
@@ -951,6 +980,9 @@ def command(a):
         print('   ' + x if not x.startswith(('->', 'WHAT', '   ')) else x, flush=True)
     if a.popular and a.fill:                                 # (the process beside the edit)
         print('-> ' + (fill_popular(say) if not running() else 'it is being collected right now'))
+        return
+    if getattr(a, 'cheeky', False):
+        print('-> ' + (fill_cheeky(say) if not running() else 'something is being collected right now: python run.py fun --fill --status'))
         return
     if a.popular:
         from . import funnow

@@ -673,7 +673,9 @@ def lines(pdir=None):
          '"data": {...}}, {"idea": "...", "kind": "freeze", "text": "...", "item": "<its own sound>"}, ...]}: an idea takes what it needs of its own (kind, text, design, data, item, s, where, grey, to, push, why, now), the rest is the moment\'s.']
     if L and stranger():
         L.append('  A JOKE IS FOR THE VIEWER (EK-052): the judge gets what a viewer gets, two pictures and the last words heard, never your "happens", and says "I don\'t get it" to what needs an explanation. So ask of every idea: does somebody who '
-                 'came one minute ago understand it in two seconds, from what he sees and just heard? Out: a play on a name that only the player himself would notice, a word on the screen nobody read, something from an hour ago.')
+                 'came one minute ago understand it in two seconds, from what he sees and just heard? Out: a play on a name that only the player himself would notice, a word on the screen nobody read, something from an hour ago. '
+                 'WEAK too (his review of 1 January 2027): it needs a close look (small words, a date, a name one must remember); it only tells in other words what just happened; two people write each other nice messages on a phone; it hangs on a '
+                 'line of the game nobody could hear; its label says who is meant and nothing says why it is funny. A clip, a song\'s line or a sound everybody knows mostly beats a written line: look there first (fun --find).')
     rows = [r for r in loved() if r['liked'] is not None]
     if rows:
         L.append('  WHAT HE SAID ABOUT EARLIER WRITTEN JOKES (learn the way they were found; the same joke again is no new one):')

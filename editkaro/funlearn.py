@@ -29,7 +29,7 @@ AT_ONCE = 5                   # answered in 40 to 90 seconds and saw the same me
 KINDS = ('meme_full', 'meme_over', 'sticker', 'meme_sound', 'sound_effect', 'music', 'look', 'joke_text', 'viewer_comment', 'freeze', 'silence', 'card')
 MOMENTS = ('fail', 'death', 'betrayal', 'shock', 'fear', 'win', 'money', 'being_poor', 'fake_sad', 'real_sad', 'angry', 'roast', 'chat_attacks', 'awkward_silence',
            'confused', 'wrong_theory', 'suspicious', 'plan_begins', 'plan_goes_wrong', 'chase', 'waiting', 'time_skip', 'flirt', 'cringe', 'boast', 'praise',
-           'cute', 'sneaking', 'montage', 'cold_moment', 'opening', 'ending', 'other')
+           'cute', 'sneaking', 'montage', 'cold_moment', 'opening', 'ending', 'double_meaning', 'caught', 'turned_down', 'other')      # (the last three: EK-053)
 
 PROMPT = """You are an experienced editor of funny Indian (Hindi / Hinglish) gaming videos who knows Indian and worldwide memes, meme sounds and film
 dialogues by name. Watch this whole video WITH ITS SOUND and write down what the EDITOR added after recording: never the game's own sounds,

@@ -56,7 +56,7 @@ class TheList(unittest.TestCase):
             self.assertTrue(t['name'] and t['what'] and t['search'] and t['s'] > 0, t['id'])
             self.assertLessEqual(set(t.get('moments') or []), set(MOMENTS), t['id'])
         for m in MOMENTS:                                       # (a joke can be made at every kind of moment)
-            if m not in ('other', 'opening'):
+            if m not in ('other', 'opening', 'double_meaning', 'caught', 'turned_down'):      # (the last three: data/fun_cheeky.json, test_funtone.py)
                 self.assertGreaterEqual(sum(m in (t.get('moments') or []) for t in things), 2, m)
 
     def test_no_address_and_no_file_in_it(self):

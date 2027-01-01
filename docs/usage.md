@@ -194,6 +194,8 @@ python run.py fun --fill                         the first set now (by itself wi
 python run.py fun <project> --look               what is funny in the picture of this video, seen by a helper who hears nothing (EK-052)
 python run.py fun <project> --quiet              the long stretches of this video without anything, and what is seen in them (EK-052)
 python run.py fun <project> --count              its jokes, memes and music beside your earlier videos (EK-052)
+python run.py fun <project> --tone               what this video lives from, and how many of its jokes are made of it (EK-053)
+python run.py fun --fill --cheeky                the cheeky set now: flirting, double meanings, somebody caught (EK-053; by itself when a video lives from them)
 python run.py fun --music                        how many pieces of music there are of each mood, and how many no video had yet; --music chase: each one of a mood
 python run.py library --memes --remove           the fetched memes, sounds and music away: how big it is first, --yes after your yes
 python run.py stream <stream> --walkthrough      this one is a walkthrough (--fun: back)
@@ -201,8 +203,17 @@ python run.py stream <stream> --chat             the stream's chat again (kept w
 ```
 Memes, sounds and music live in the B-roll library now, each with its words, its source and the videos that used it. What your last three videos had is offered later, and so is what goes
 out of fashion; nothing is deleted. The music is free to use when its maker is named: `post` puts those lines under the description. New ones are fetched slowly, looked at and listened to by
-Gemini (never your own videos; when Gemini has no free time left that day, by Claude helpers). A clip with a child in it, film blood, a religious person or another site's sign is kept and marked (the ones with a sign are offered last), a joke with a double meaning or a hard fall too. EditKaro itself never adds: sexual
-pictures or sounds, a real child who is hurt, bullied or laughed at, a real person's death, hate against people for their religion or caste.
+Gemini (never your own videos; when Gemini has no free time left that day, by Claude helpers). A clip with a child in it, film blood, a religious person or another site's sign is kept and marked (the ones with a sign are offered last), a cheeky joke, a double meaning or a hard fall too. EditKaro itself never
+adds: anybody fully naked, pornography, anybody under 18 in such a way, a real child who is hurt, bullied or laughed at, a real person's death, hate against people for their religion or caste.
+
+**What does this video live from? (EK-053)** Before the first joke is written, Claude writes down the video's tone in one to three words: flirting and double meanings (`adult`), friends who pull each other's leg (`roast`), everything goes wrong
+(`chaos`), anger, fear, politics and society (`controversial`), a story ... Then the jokes are made of that, not of what lies beside it, and the clips that fit are offered first.
+- **Cheeky and double-meaning jokes are jokes like any other.** EditKaro looks for them by itself where the video has them: half a sentence that the viewer finishes, an old advert's line, one line of a film song. Three limits hold in
+  every video: nobody fully naked, nothing pornographic, nobody under 18 in such a way.
+- **A shelf of its own:** the first video that lives from them fetches 72 such clips, songs and sounds, once, beside the edit (about 15 minutes).
+- **You see where they are:** every cheeky place EditKaro added is named on top of the storyboard.
+- **Not in this video:** "no adult jokes in this one". Never: settings `"adult_humour": false`. What you and your friends say stays as it is, always.
+- **A joke that is taken out leaves a hole:** when a clip goes out in a round of repairs, `polish --check` asks for another one at that place, or for one line why it is funnier without.
 
 **The music doesn't repeat itself (EK-045).** One video plays 16 to 29 pieces, so the same ones wore out fast. Now the pieces **no video of yours had yet** are offered first, then those that were in the fewest, and
 what your last three videos played comes last; two versions of one video count as one. Every video begins with other pieces, and two of the same maker don't stand side by side.
@@ -1951,7 +1962,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `gaming_face_moves` | `"auto"` | EK-030: how your face gets large: `"auto"`: the picture glides, jumps or creeps to your webcam, whichever fits; `"large"`: always big in the middle over a blurred game (as before) |
 | `stream_words` | `"auto"` | EK-034: how the words of a whole stream are written down. `"auto"`: on an NVIDIA card a quick listen to all of it for choosing, then a careful one to the chosen scenes; without a card carefully from the start. `"two-pass"`: the same; `"careful"`: everything carefully, as before (about 40 seconds for a minute of stream) |
 | `gaming_fun` | `true` | EK-040: a gaming video gets memes, written jokes, frozen pictures, black cuts and sounds where they fit; `"light"`: no clips, only the rest; `false`: none. One video: "no memes in this one" |
-| `fun_folder` | nothing | EK-040: a folder with your own memes, stickers and sounds, one folder inside per feeling (`fail`, `shock`, `fear`, `win`, `funny`, `confused`, `angry`, `sad`, `awkward`, `sarcasm`, `hype`, `wait`). They come first |
+| `fun_folder` | nothing | EK-040: a folder with your own memes, stickers and sounds, one folder inside per feeling (`fail`, `shock`, `fear`, `win`, `funny`, `confused`, `angry`, `sad`, `awkward`, `sarcasm`, `hype`, `wait`, `cheeky`). They come first |
 | `autopilot` | `"streams"` | EK-042: which videos are made without a question. `"streams"`: a video from a whole stream; `true`: every video; `false`: only when you say "autopilot" (one video: project.json `"autopilot"`) |
 | `stream_videos` | `"auto"` | EK-046: `"auto"`: after a stream's first video EditKaro looks whether there is another one in it, and makes it only when a stranger would click on it too; `"one"`: always one video from a stream. One stream: "only one video from this stream" |
 | `watch_page` | `true` | EK-044: a video made on autopilot ends on a page with the video, its storyboard and boxes for your feedback; `false`: only the message |
@@ -1967,6 +1978,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `gaming_gameplay` | `true` | EK-051: in a video from a stream, good gameplay counts too, also where you say nothing; the story decides what of it comes in. `false`: scenes are rated by what you say, as before |
 | `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |
 | `voice_model` | nothing | EK-047: where the voice model lies when you have it already: a folder with `env`, `code` and `weights` in it, or `{"python": "...", "code": "...", "weights": "..."}`. EditKaro only reads it. Nothing: EditKaro's own cache (`myvoice --get-model`) |
+| `adult_humour` | `true` | EK-053: EditKaro adds cheeky, double-meaning and controversial jokes, clips and sounds where a video has room for them (never anybody fully naked, pornography, or anybody under 18 in such a way). `false`: none; what you say yourself always stays. One video: "no adult jokes in this one" |
 | `fun_starter` | `true` | EK-049: your first gaming video fetches a first set of memes, sounds and music (about 125 MB), once, beside the edit. `false`: only with `fun --fill`, or your own folder |
 | `fun_now` | `true` | EK-045: before a stream is edited, what people in India laugh about now is looked up, and the editor gets the list. `false`: no list, the edit is planned as before |
 | `fun_now_days` | `7` | EK-045: ... again when it is this many days old |

@@ -265,6 +265,8 @@ DEFAULT_SETTINGS = {
     'watch_page': True,           # EK-044: a video made on autopilot ends on a page: the video, a button for every place to look at, a box for your
     #                               feedback; false = only the message, as before
     'claude_app': 'auto',         # EK-044: where "Send my feedback" opens Claude when no window waits: auto, "vscode", "desktop" or "terminal"
+    'adult_humour': True,         # EK-053: cheeky jokes, double meanings and controversial ones are jokes like any other (nobody fully naked, nothing pornographic,
+    #                               nobody under 18 in such a way); false = EditKaro adds none (also per video: project.json)
     'fun_starter': True,          # EK-049: the first gaming video fetches a first set of memes, sounds and music, once, beside the edit;
     #                               false = only with `fun --fill`, or your own folder
     'music_new_first': True,      # EK-045: the music his videos had least often is offered first, a new piece is checked first; false = the order of before, no check

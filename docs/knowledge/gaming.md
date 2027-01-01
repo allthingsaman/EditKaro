@@ -174,7 +174,7 @@ gaming community, not a copy of one channel.
    in two: let the thing happen to its end (he lies there, the car stands), then stop. Just before it only when the joke says "now watch this". A stop while his face is still coming closer freezes the movement (`polish --check` names it). His face large
    where nothing is felt looks made up; code can't tell, so look at the picture: is there really something in his face?
 9. **The rough words stay.** They are how people talk; the title and the thumbnail stay clean. A joke about a religion or a caste, or with a double meaning, stays too: he
-   watches the video before he uploads it, and the storyboard names the place ("Look at this before you upload").
+   watches the video before he uploads it, and the storyboard names the place ("Look at this before you upload"). What EditKaro adds itself: "Cheeky, double meanings, controversial", below.
 10. **Within 20 seconds something happens,** or the stretch goes. A dull minute isn't saved by memes.
 11. **The first 10 seconds have a joke that works by itself,** the last ones too: a card, a last word, a tune cut off.
 
@@ -229,6 +229,29 @@ message of the game nobody saw, a score between two things on the road.
 - **A joke that is a thing is drawn as that thing.** "Blood group: Chai positive" as plain words with a black border "look very low level of editing"; as a lab report with a stamp it is a joke twice.
 - **Don't hold back, and no rule about how close memes may come.** "If the situation requires, use the meme template and funny things", with "a decent amount of balance ... so viewers also have focus on the story".
 
+**First of all, the tone** (EK-053, 1 January 2027). What does this video live from? Nobody asked, and a video about a flirt with the landlord's daughter got jokes about a cigar, an old photo and a rent receipt.
+- Before the first joke the editor writes down one to three words, why, and the lines that show it (`python run.py fun <project> --tone adult --why "..."`): flirting and double meanings (`adult`), somebody is made fun of (`roast`), everything
+  goes wrong (`chaos`), `rage`, `fear`, `absurd`, `controversial`, `skill`, `story`. His input then begins with it, and offers first what fits.
+- The jokes are made of THAT. Of three ideas for a written joke at least one is, and the strongest moments of the theme get the best clip there is. A joke about something beside the theme is weaker, even when it is clever.
+
+**Cheeky, double meanings, controversial** (the whole rule; the editor's input, the polish skill and the helpers point here). The owner, 1 January 2027: "don't treat them different like they are some taboo thing to add. We are not making
+videos for child." So they are jokes like any other: EditKaro looks for them itself, in its own words, in clips, songs and sounds, and the one question is whether it is funny here.
+- **Three limits, in every video:** nobody fully naked, nothing pornographic, nobody under 18 in such a way.
+- What stays out of what EditKaro adds, as before, for other reasons: a real person's death, a real child who is hurt or laughed at, hate against people for their religion or caste.
+- **Hint, don't say it.** The innocent word that stands in the scene already is heard the other way, and the viewer finishes the thought: half a sentence, an old advert's line, one line of a song, a look one second too long, a cut to black. Said out loud it is only
+  dirty; hinted it is funny.
+- A clip, a song's line or a sound everybody knows mostly beats a written line here. The library has a shelf of its own for them (feeling `cheeky`; `data/fun_cheeky.json` is the first set, fetched when a video lives from them).
+- Every cheeky place EditKaro added is named on top of the storyboard. Named, never weakened.
+- Somebody wants none of it: settings `"adult_humour": false`, or "no adult jokes in this one" (the video's project.json).
+
+**What makes a written joke weak** (the owner's review of 1 January 2027: five of a video's 21, and three others like them)
+- **It needs a close look.** Small words, a date, a name one must remember. On a phone the picture is as large as a hand: at a glance, or not at all.
+- **It only tells what happened in other words.** "He threw me out", after he was thrown out.
+- **Two people write each other nice messages.** The phone is the easiest drawing, so it came ten times in one video. It is for the second in which somebody really would write.
+- **It hangs on a line nobody could hear.** The game spoke too quietly and the friends talked over it: then the slap after it makes no sense, whatever lies on it.
+- **A clip with a name on it that doesn't say what he did.** A label explains who is meant, never why it is funny.
+- **Where a joke goes out, something else belongs** (`funmend.py`): three clips were taken out in the rounds of repairs, nothing came instead, and he missed them.
+
 **What to put where.** Three choices for each kind of moment, the most used first. One of them, never all three.
 
 | the moment | what happens | the first choice | the second | the third |
@@ -258,7 +281,10 @@ message of the game nobody saw, a score between two things on the road.
 | waiting | a long walk, a queue, a friend who doesn't come | lift music, quiet, until something happens | a skeleton or a clock, label "Me" | a time card with its voice, and a cut |
 | time skip | minutes or hours are left out | the card "a few moments later" with its voice | a black card with the time and a click | the last word before the cut, contradicted by the first picture after it |
 | sneaking | he hides, steals, tiptoes | plucked strings on tiptoe until he is seen | somebody seen through leaves or a door, label "Me" | a whisper's silence, then one loud sound at the discovery |
-| flirt | a romance in the game, or he says something sweet | a romantic film tune under 5 s, stopped by the answer | pink with hearts or petals, 2 s | a whistle, or a meme that is far too shy |
+| flirt | somebody flirts, or looks one second too long | a film rogue's line or a song's one line that says what he really wants, full picture, 2 to 4 s | a slow saxophone or a whistle while the picture goes slowly to the face that looks, cut dead by the answer | pink with hearts or petals, 2 s, when it is sweet and not hot |
+| double meaning | a word just said, or a thing in the picture, can be heard the other way | a clip of somebody who heard it the other way: "that's what she said", an old advert's line, full picture, 1 to 3 s | the picture stands still on the face that got it, with half a sentence and no more | one short sound (a boing, a whistle, a cleared throat), and on as if nothing was |
+| caught | somebody walks in, sees it, or is about to | the music stops dead, his large face, one second of silence | a clip: "get away from there, quickly", or the strict father of a film | somebody bangs at the door, and a cut to black |
+| turned down | she says no, slaps him, or throws him out | the saddest line of a film song, 3 to 5 s, cut dead when he goes on | a clip that tells him to leave | what it cost him, as the thing itself: a bill, a rating, a lost key |
 | cringe | something so embarrassing that one looks away | "bruh" or a small cough as a sound only | a judging cat over the game, label "Everybody" | an awkward second of silence, then a cut to black |
 | boast | he praises himself | a proud entrance tune for 2 to 4 s, and the fail right after it without a pause | a film hero's line, full picture | golden light on his face, then the picture falls out |
 | praise | somebody says something true or nice | "wah, kya scene hai" and lines like it, 1 to 2 s | applause, short | a proud father from a film, label "Chat" |
