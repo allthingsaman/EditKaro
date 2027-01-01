@@ -2586,3 +2586,19 @@ second picture while it only creeps: all 28 designs of that evening in 69 second
 Hindi. Two letters in one graphic at most.
 
 **Fonts of the first styles.** The presets only name theirs, and some cost money. Bangers (SIL Open Font Licence) and Luckiest Guy (Apache 2.0) look alike and may be given on with a program.
+
+## The game under the room's talk (2027-01-01, EK-053)
+**The need:** a clip answers a line of the game, and the viewer never heard the line: "the game sound is too low", "and we are also talking over it".
+
+**Can the game be taken out of the sound?** Not by left and right: the four streams here are mono (the difference of the two sides lies at -78 to -140 dB, the sound at -23 to -44). A program that separates voices from music doesn't help, because the game's
+characters are voices too. So where nobody in the room talks the game is lifted, and under somebody's words nothing is; those lines are written on the picture.
+
+**How far.** In four finished videos from two streams the characters speak 13 to 28 dB under the room. Lifted to 5 dB under it (films keep 4 to 7 between two voices). 11 dB under was still "too low" to the owner, so more than 9 is called hard to hear.
+
+**Who talks.** The room: the transcript, and every sound of 0.3 seconds or more that is nearly as loud as they are (laughs nobody wrote down). The game: its subtitles, and the speech finder of the transcription. That one was deaf to the quiet game for up
+to a minute after loud talk; given each stretch between the room's words by itself, every stretch brought to the same loudness first, it finds the lines.
+
+**No breathing.** One amount for a whole dialogue, slowly moving; its pauses are lifted as much as its words. Of a bang only the bang itself is held down, or the words beside it are lost.
+
+**Two traps.** ffmpeg makes one channel of decimal samples 3 dB louder than the mean of two: both are read, always. And a WAV of a three-hour stream is 2 GB, nearly all silence: the kept file is FLAC, and Resolve's WAV is written with gaps that take no room
+on the disk (686 MB long, 164 MB there; the same samples).

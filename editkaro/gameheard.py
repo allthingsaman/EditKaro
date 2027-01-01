@@ -161,6 +161,10 @@ class Ear:
         self.project = load_json(self.pdir / 'project.json', {}) or {}
         x, sr = sf.read(str(self.pdir / 'audio16k.wav'), dtype='float32')
         self.pw = power(x, sr)                              # (as it was recorded)
+        for s in self.project.get('sources') or []:         # (the microphone on a track of its own: audio16k.wav is that alone, the video plays the first track, with the game)
+            if s.get('mic_track'):
+                i, got = int(round(float(s.get('offset', 0.0)) * FPS)), power(self.mix(s, 0.0, float(s['duration'])), 16000)
+                self.pw[i:i + len(got)] = got[:max(0, len(self.pw) - i)]
         self.n, self.said = len(self.pw), lines(self.pdir)
         self.played = {}                                    # a part's other sound: the lifted game, the cleaned voice
         for k, s in enumerate(self.project.get('sources') or []):
@@ -180,6 +184,22 @@ class Ear:
             for a, b in zip(edges[::2], edges[1::2]):
                 self.loud[a:b] = b - a >= LOUD_S * FPS       # (a bang is short, and the game's)
         self._usual = False
+
+    def mix(self, s, a, b):
+        """The sound the video plays of one source, 16 kHz, one channel, from a to b seconds after its start."""
+        from .gamevoice import _pcm
+        return np.concatenate([x.mean(1) for x in _pcm(s['path'], float(s.get('in', 0.0)) + a, b - a, 16000)] or [np.zeros(0, np.float32)])
+
+    def heard(self, a, b):
+        """(the recorded sound between two recording seconds, its samples a second)"""
+        import soundfile as sf
+        for s in self.project.get('sources') or []:
+            o = float(s.get('offset', 0.0))
+            if s.get('mic_track') and o <= a < o + float(s['duration']):
+                return self.mix(s, a - o, min(b - o, float(s['duration']))), 16000
+        with sf.SoundFile(str(self.pdir / 'audio16k.wav')) as h:
+            h.seek(min(h.frames, int(a * h.samplerate)))
+            return h.read(int((b - a) * h.samplerate), dtype='float32'), h.samplerate
 
     def recorded(self, spans):
         return self.pw[marks(spans, self.n)]
@@ -238,12 +258,7 @@ def quiet_voices(ear, a, b):
     pw, free = ear.steps(a, b)
     if free.sum() < SHORT * FPS:
         return []
-    import soundfile as sf
-    with sf.SoundFile(str(ear.pdir / 'audio16k.wav')) as h:
-        sr = h.samplerate
-        h.seek(int(a * sr))
-        x = h.read(int((b - a) * sr), dtype='float32')
-    heard = speech(x, sr)[:len(free)]
+    heard = speech(*ear.heard(a, b))[:len(free)]
     on, out = heard & free[:len(heard)], []
     edges = np.flatnonzero(np.diff(np.concatenate([[0], on.astype(int), [0]])))
     for i, j in zip(edges[::2], edges[1::2]):

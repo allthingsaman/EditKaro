@@ -152,6 +152,30 @@ class Heard(Video):
         self.assertEqual(len(gh.room_words(words[:2], said, lambda a, b: -50.0, -25.0)), 2)  # (two words are no proof)
         self.assertEqual(gh.room_words([{**words[0], 'caption': False}], [], None, None), [])
 
+    def test_the_microphone_on_a_track_of_its_own(self):
+        """audio16k.wav is the microphone alone then; what a viewer hears is the first track, with the game in it."""
+        import subprocess
+
+        import soundfile as sf
+        mic, both = self.src.with_name('mic.wav'), self.src.with_name('two.mkv')
+        y = self.x.copy()
+        for a, b, *_ in self.game:
+            y[int((a + FIRST_S) * SR):int((b + FIRST_S) * SR)] = 0
+        for a, b, _ in self.room:
+            y[int((a + FIRST_S) * SR):int((b + FIRST_S) * SR)] = self.x[int((a + FIRST_S) * SR):int((b + FIRST_S) * SR)]
+        sf.write(str(mic), y, SR)
+        sf.write(str(self.p / 'audio16k.wav'), y[int(FIRST_S * SR)::3][:32 * 16000], 16000)
+        before = gh.rows(self.p, self.tl, self.jobs(16.5))[0]
+        self.assertTrue(before['hard'])                         # (the clear line, asked of the microphone alone)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(self.src), '-i', str(mic), '-map', '0:a', '-map', '1:a', '-c:a', 'pcm_s16le', str(both)], check=True)
+        self.project['sources'][0].update(path=str(both), mic_track=1)
+        save_json(self.p / 'project.json', self.project)
+        quiet, clear = gh.rows(self.p, self.tl, self.jobs(7.5, 16.5))
+        self.assertEqual((quiet['hard'], clear['hard']), (True, False))
+        self.assertAlmostEqual(quiet['under'], 25, delta=4)
+        self.scan = {'shows': [], 'sounds': []}                 # (and a quiet voice is looked for there too)
+        self.assertEqual(len(gh.rows(self.p, self.tl, self.jobs(7.5))), 1)
+
     def test_somebody_laughs_and_nobody_wrote_it_down(self):
         t = np.arange(len(self.x)) / SR
         i, j = int((6.0 + FIRST_S) * SR), int((6.8 + FIRST_S) * SR)
