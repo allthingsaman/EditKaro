@@ -3,7 +3,7 @@
 ## Unreleased
 - **The film line a friend would shout at this moment** (EK-054, first part, 1 Jan 2027). Until now a clip was chosen out of one pile of 800; now a moment is first a *kind* of moment (staring, can't wait, hopes crushed ... 38 of them), and each kind has a shelf of lines.
   - **Two helpers choose for each scene.** They see four pictures of it with your faces large, say whose joke it is and at which second, and take a line that says what is there, or none. The same line from both stands; where they differ, the better one stands and the watch page
-    asks "Which film line here?" with small clips to play and one click. Nothing waits for you.
+    asks "Which film line here?" with small clips to play and one click. Nothing waits for you, and a line you named yourself is never asked about.
   - **One scene can carry two lines:** one about who comes in, one about your own faces, each at its second.
   - **Your faces beside the clip** (your idea): a line about you and your friends plays on one half of the picture, your webcam stands large on the other, on the side the one in the clip points to (`"with_faces"`).
   - **A line may last only a second:** a good one of 1.7 seconds was thrown out as "too short" before its words were heard.

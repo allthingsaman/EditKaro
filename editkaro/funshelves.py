@@ -642,7 +642,7 @@ def open_ones(pdir):
     out = []
     for x in chosen(pdir):
         there = plan.get(x['id'])
-        if x['sure'] or x['id'] in answered or not there or str(there.get('id')) not in where:
+        if x['sure'] or x['id'] in answered or not there or there.get('asked') or str(there.get('id')) not in where:      # ("asked": he named this line himself)
             continue
         got = [{'id': i, 'text': ' '.join(str(rows[i].get('words') or rows[i]['name']).split()), 'now': i == there.get('item'), 'file': rows[i]['path']} for i in dict.fromkeys([there.get('item'), x['item'], *x['others']]) if i in rows and Path(rows[i]['path']).exists()]
         if len(got) > 1:

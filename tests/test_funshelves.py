@@ -225,6 +225,10 @@ class HeIsAsked(Shelves):
         self.assertEqual({(s['thing'], s['answer']) for s in sh.said()}, {('depth', 'first'), ('leap', 'no')})
         self.assertEqual(sh.open_ones(self.p), [])
 
+    def test_a_line_he_named_himself_is_no_question(self):
+        self.plan({'id': 'U1', 'kind': 'meme', 'item': 'leap', 'anchor': SCENES[0]['anchor'], 'after': 0.5, 'shelf': 'S1', 'asked': True})
+        self.assertEqual(sh.open_ones(self.p), [])
+
     def test_never_asked_when_he_does_not_want_it(self):
         self.cfg['ask_film_lines'] = False
         self.assertEqual((sh.open_ones(self.p), wp.film_lines({'project': 'x', 'lines': []})), ([], ''))
