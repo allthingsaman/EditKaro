@@ -20,6 +20,8 @@ Models judge humour only modestly well (docs/research.md): this throws out weak 
 
 The praise: loved.json beside the memes on this computer, never part of EditKaro. The writer reads it (lines()), the judge never does. What he writes on the watch page about a
 joke is added by code when Claude reads it (from_page); what code can't tell for sure waits for one look (told_of).
+EK-053: the judge also says whether its own pick really makes it laugh ("laugh"): a best one that leaves it cold is "none" (settings "fun_score": false = the pick alone
+counts, as before). A clip he refused is kept too, with its moment (`fun <project> --said U9 refused --why "..."`, funscore.py).
 Off: settings "joke_versions": 1 = one idea for a joke, written and built as before, letter by letter; "joke_stranger": false = the judge is told what happens,
 as before EK-052.
 """
@@ -48,6 +50,7 @@ LETTERS = 'ABCD'
 JUDGED = ('kind', 'text', 'kicker', 'design', 'look')      # what the judge judges (and "data"): a new place or sound asks nobody again
 LOST = "I don't get it"         # the judge's third answer (EK-052): counts as "none", but the writer hears why
 LOST_SAID = ('i don t get it', 'i dont get it', 'i do not get it', 'don t get it')
+LAUGH = ('laughed', 'smiled', 'nothing')      # EK-053: and does the best one make the judge laugh?
 HABIT = 0.8                     # one letter this often: more a habit than a choice
 SHOWS = 12                      # praised and refused jokes in the writer's input
 
@@ -63,6 +66,11 @@ def wanted(pdir=None):
 def stranger():
     """Does the judge know only what a viewer knows (EK-052, settings "joke_stranger")? false = he is told what happens, as before."""
     return settings().get('joke_stranger', True) is not False
+
+
+def asks_laugh():
+    """EK-053: must the judge's own pick make it smile at least (settings "fun_score")?"""
+    return settings().get('fun_score', True) is not False
 
 
 def norm(text):
@@ -445,11 +453,28 @@ def ask(pdir):
             f'{len(moments)} moments (M1 to M{len(moments)}), in the order of the video. A row of the pictures for each: a second before the joke, and as it comes.']
     if story:
         head.append(f'THE VIDEO: {story}')
+    if asks_laugh() and (often := designs_offered(pdir, items)):
+        head.append(f'THE SAME LOOK AGAIN IN THIS VIDEO: {"; ".join(often)}')
     (d / 'judge-input.txt').write_text('\n'.join(head + L) + '\n', encoding='utf-8')
-    save_json(d / 'asked.json', {'day': datetime.date.today().isoformat(), 'moments': asked})
+    save_json(d / 'asked.json', {'day': datetime.date.today().isoformat(), **({'laugh': True} if asks_laugh() else {}), 'moments': asked})
     n = sum(len(m['x']['versions']) for m in moments)
     return (f'-> {len(moments)} moments with {n} ideas wait for the judge. Start ONE fresh editkaro-joke-judge helper: "Input: {told(pdir, "judge-input.txt")}", and not a word more. '
             f'Then this command again: python run.py fun {pdir.name} --judge')
+
+
+def designs_offered(pdir, items):
+    """EK-053: ["a message on a phone: at 10 moments"]: the drawn looks that stand or are offered at more than a few moments: the tenth message is no surprise any more. A fact, no limit."""
+    from collections import Counter
+
+    from .strangers import AGAIN
+    rows, n = memory(pdir), Counter()
+    for x in items if isinstance(items, list) else ():
+        if not isinstance(x, dict):
+            continue
+        got = judged(rows, x) if has(x) and not wrong(x) else False
+        ideas = [] if got is None else [as_one(x, got)] if got is not False else x['versions'] if has(x) and isinstance(x['versions'], list) else [x]
+        n.update({v.get('design') for v in ideas if isinstance(v, dict) and v.get('design') not in (None, 'plain', 'place')})
+    return [f'{LOOKS.get(d) or d}: at {k} moments' for d, k in n.most_common() if k > AGAIN]
 
 
 def anchors(pdir, timeline, words):
@@ -460,8 +485,8 @@ def anchors(pdir, timeline, words):
 
 # ---------------------------------------------------------------- the judge's answer
 
-def read(answer, asked):
-    """The answer, checked. -> ({'M1': (the place of the idea or None, why, "I don't get it"?)}, [what is wrong])"""
+def read(answer, asked, laugh=False):
+    """The answer, checked. laugh: it was asked whether its pick makes it laugh (EK-053). -> ({'M1': (the place of the idea or None, why, "I don't get it"?)}, [what is wrong])"""
     got = answer.get('moments') if isinstance(answer, dict) else None
     if not isinstance(got, dict):
         return {}, ['the file needs {"moments": {"M1": {"pick": "A", "why": "..."}, ...}}']
@@ -478,7 +503,11 @@ def read(answer, asked):
             bad.append(f"{m}: \"pick\" is one of {', '.join(may)} or \"none\", not \"{a['pick']}\"")
         elif len(norm(a.get('why'))) < 12:
             bad.append(f'{m}: "why" is missing: one sentence')
+        elif laugh and pick != 'NONE' and a.get('laugh') not in LAUGH:
+            bad.append(f'{m}: "laugh" is missing: what did your pick do to you, one of {", ".join(LAUGH)}')
         else:
+            if laugh and a.get('laugh') == 'nothing':        # (the best of the ideas, and it left it cold)
+                pick = 'NONE'
             out[m] = (None if pick == 'NONE' else may.index(pick), ' '.join(str(a['why']).split())[:300], lost)
     bad += [f'{m} is not in the input' for m in got if m not in asked]
     return out, bad
@@ -488,9 +517,11 @@ def take(pdir, say=print):
     """The judge's answer into judged.json. -> True, or False when it goes back"""
     pdir = Path(pdir)
     d, name = folder(pdir), Path(pdir).name
-    asked = (load_json(d / 'asked.json', {}) or {}).get('moments') or {}
+    told_ = load_json(d / 'asked.json', {}) or {}
+    asked, answer = told_.get('moments') or {}, {}
     try:
-        got, bad = read(load_json(d / 'judge.json'), asked)
+        answer = load_json(d / 'judge.json')
+        got, bad = read(answer, asked, bool(told_.get('laugh')) and asks_laugh())
     except ValueError as err:
         got, bad = {}, [f'it is no good JSON ({err})']
     if bad:
@@ -498,12 +529,14 @@ def take(pdir, say=print):
         return False
     rows, day = memory(pdir), datetime.datetime.now().isoformat(timespec='seconds')
     new = [{**{k: q[k] for k in ('id', 't', 'place', 'line', 'after', 'happens', 'signs', 'texts')}, 'pick': None if (p := got[m][0]) is None else q['signs'][p],
-            'chosen': None if p is None else q['texts'][p], 'letter': None if p is None else LETTERS[p], 'why': got[m][1], **({'lost': True} if got[m][2] else {}), 'day': day} for m, q in asked.items()]
+            'chosen': None if p is None else q['texts'][p], 'letter': None if p is None else LETTERS[p], 'why': got[m][1], **({'lost': True} if got[m][2] else {}), **({'laugh': w} if (w := answer['moments'][m].get('laugh')) in LAUGH else {}), 'day': day} for m, q in asked.items()]
     save_json(d / 'judged.json', {'rows': rows + new})
     (d / 'judge.json').replace(d / 'judge-taken.json')
     (d / 'asked.json').unlink(missing_ok=True)
     chosen, none = [r for r in new if r['pick'] is not None], [r for r in new if r['pick'] is None]
     say(f'-> {len(chosen)} of {len(new)} moments have their joke' + (f', {len(none)} stay without one' if none else '') + ':')
+    if cold := [r['id'] for r in none if r.get('laugh') == 'nothing' and not r.get('lost')]:
+        say(f"   the best idea left the judge cold: {', '.join(cold)}")
     for r in new:
         say(f"   {r['id']} {stamp(r['t'])}  " + (f"\"{r['chosen']}\"" if r['pick'] is not None else LOST if r.get('lost') else 'none') + f": {r['why']}")
     if lost := [r['id'] for r in none if r.get('lost')]:
@@ -534,7 +567,8 @@ def keep(text, liked, why, moment='', **more):
     rows = doc.get('jokes') or []
     if any(norm(o['text']) == norm(text) and norm(o['why']) == norm(why) for o in doc.get('out') or []):
         return None
-    old = next((r for r in rows if norm(r['text']) == norm(text)), None)
+    place_ = (more.get('project'), more.get('joke')) if more.get('clip') else None      # (EK-053: a clip is right at one moment and wrong at another: one row for each place)
+    old = next((r for r in rows if (r.get('project'), r.get('joke')) == place_ and r.get('clip')) if place_ else (r for r in rows if norm(r['text']) == norm(text) and not r.get('clip')), None)
     if old and norm(old['why']) == norm(why) and old['liked'] == liked:
         return old
     if old and liked is None and old['liked'] is not None:   # (more about a joke he judged already: his first word stands)
@@ -580,6 +614,24 @@ def tone(text):
     bad, rest = HATES.search(text), HATES.sub(' ', text)
     good = LIKES.search(rest)
     return None if good and (bad or WISHES.search(rest)) else True if good else False if bad else ''
+
+
+def clips(pdir):
+    """EK-053: the clips (memes) that are in the finished video, as `written` has the jokes: what he writes about one of them is kept too."""
+    from . import funscore, strangers
+    from .timeline import later, stops_of
+    pdir, t = Path(pdir), load_json(Path(pdir) / 'timeline.json', {}) or {}
+    if not t.get('fps'):
+        return []
+    stands = {str(s['id']): int(s['len_f']) / float(rate(t['fps'])) for s in stops_of(t, finished=True)}
+    out = []
+    for x in strangers.things(pdir, t):
+        if x['kind'] == 'meme' and x['item']:
+            b = later(t, x['t'])                             # (the moment after a stop: the clip played just before it)
+            a = b - stands[x['id']] if x['id'] in stands else b
+            out.append({'id': x['id'], 'text': funscore.name_of(x)[len('the clip "'):-1], 'kind': 'meme', 'design': None, 'why': None, 'happens': None, 'from': None, 'a': a, 'b': b if x['id'] in stands else b + x['s'],
+                        't': x['t'], 'clip': x['item'], 'tag': x['tag']})
+    return out
 
 
 def written(pdir):
@@ -633,7 +685,7 @@ def from_page(pdir, row):
     if 'jokes' in row:                                       # (read before: as it stands in the list now)
         now = {r['id']: r for r in loved()}
         return [{k: now[i][k] for k in ('id', 'liked', 'text')} for i in row['jokes'] if i in now]
-    jokes, out = written(pdir), []
+    jokes, out = written(pdir) + (clips(pdir) if asks_laugh() else []), []
     words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
     timeline = load_json(Path(pdir) / 'timeline.json', {}) or {}
     for some, text in notes_of(pdir, row, jokes) if jokes else ():
@@ -643,7 +695,7 @@ def from_page(pdir, row):
         for j in some[:1] if len(some) == 1 else some[:3]:
             said = ' '.join(around(words, timeline, j['t'])[0][-25:])
             got = keep(j['text'], t if len(some) == 1 else None, text, moment='; '.join(x for x in (j['happens'], said and f'he said: "{said}"') if x), kind=j['kind'], design=j['design'],
-                       project=Path(pdir).name, joke=j['id'], at=stamp(j['a']), by='the watch page', **({'from': j['from']} if j.get('from') else {}))
+                       project=Path(pdir).name, joke=j['id'], at=stamp(j['a']), by='the watch page', **({'from': j['from']} if j.get('from') else {}), **({'clip': j['clip'], 'tag': j['tag']} if j.get('clip') else {}))
             if got:
                 out.append({k: got[k] for k in ('id', 'liked', 'text')})
     row['jokes'] = [r['id'] for r in out]
@@ -676,9 +728,9 @@ def lines(pdir=None):
                  'came one minute ago understand it in two seconds, from what he sees and just heard? Out: a play on a name that only the player himself would notice, a word on the screen nobody read, something from an hour ago.')
     rows = [r for r in loved() if r['liked'] is not None]
     if rows:
-        L.append('  WHAT HE SAID ABOUT EARLIER WRITTEN JOKES (learn the way they were found; the same joke again is no new one):')
+        L.append(f"  WHAT HE SAID ABOUT EARLIER WRITTEN JOKES{' AND CLIPS' if any(r.get('clip') for r in rows) else ''} (learn the way they were found; the same joke again is no new one):")
         for r in sorted(rows, key=lambda r: r['day'], reverse=True)[:SHOWS]:
-            L.append(f"    {'liked' if r['liked'] else 'REFUSED'}: \"{r['text']}\"" + (f" ({r.get('design') or r['kind']})" if r.get('design') or r.get('kind') else '') + (f" when {r['moment'][:200]}" if r['moment'] else '')
+            L.append(f"    {'liked' if r['liked'] else 'REFUSED'}: {'the clip ' if r.get('clip') else ''}\"{r['text']}\"" + (f" ({r.get('design') or r['kind']})" if r.get('design') or r.get('kind') else '') + (f" when {r['moment'][:200]}" if r['moment'] else '')
                      + f" -> he: \"{r['why'][:220]}\"")
     return L
 
@@ -691,7 +743,7 @@ def show(say=print):
     count = {k: sum(r['liked'] is v for r in rows) for k, v in (('liked', True), ('refused', False), ('not clear', None))}
     say(f"WRITTEN JOKES HE SPOKE ABOUT: {', '.join(f'{n} {k}' for k, n in count.items() if n)}")
     for r in rows:
-        say(f"  {r['id']} {'liked' if r['liked'] else 'refused' if r['liked'] is False else 'not clear (--set ' + r['id'] + ' liked | refused)'}: \"{r['text']}\"" + (f" · {r['project']}, {r['at']}" if r.get('project') and r.get('at') else ''))
+        say(f"  {r['id']} {'liked' if r['liked'] else 'refused' if r['liked'] is False else 'not clear (--set ' + r['id'] + ' liked | refused)'}: {'the clip ' if r.get('clip') else ''}\"{r['text']}\"" + (f" · {r['project']}, {r['at']}" if r.get('project') and r.get('at') else ''))
         if r['moment']:
             say(f"     the moment: {r['moment']}")
         say(f"     he ({r['day']}, {r.get('by') or 'in the chat'}): \"{r['why']}\"")

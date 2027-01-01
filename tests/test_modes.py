@@ -69,10 +69,10 @@ class WhoIsStronger(Made):
 
     def test_each_mode(self):
         self.project(mode='basic')
-        self.assertEqual(self.all(), {'broll_only': 'named', 'research': 'library', 'proof_cards': False, 'critic': False, 'max_fix_rounds': 1, 'viewer_looks': 0, 'joke_versions': 1,
+        self.assertEqual(self.all(), {'broll_only': 'named', 'research': 'library', 'proof_cards': False, 'critic': False, 'max_fix_rounds': 1, 'viewer_looks': 0, 'strangers': 1, 'joke_versions': 1,
                                       'fun_from_picture': False, 'joke_designs': False, 'gaming_music_looks': False})
         self.project(mode='standard')
-        self.assertEqual(self.all(), {**SAME, 'research': 'library', 'max_fix_rounds': 1, 'viewer_looks': 1, 'joke_versions': 1})
+        self.assertEqual(self.all(), {**SAME, 'research': 'library', 'max_fix_rounds': 1, 'viewer_looks': 1, 'strangers': 1, 'joke_versions': 1})
 
     def test_no_mode_and_off_are_every_switch_as_it_was_one_by_one(self):
         for more in ({}, {'mode': 'off'}, {'mode': 'lightning'}):
@@ -218,12 +218,12 @@ class TheFirstMessage(Made):
         self.assertNotIn("the critic's look", modes.line(self.p))
         self.assertIn('more than one round of repairs', modes.line(self.p))
         self.project(mode='standard', research='quick', joke_versions='many', genre='gaming')             # (a strange value stops nothing)
-        self.assertIn('a second stranger', modes.line(self.p))
+        self.assertIn('a second look by strangers', modes.line(self.p))
 
 
 class TheChecksKnowNoMode(Made):
     # the modules that may ask for the mode; a check, the cut or the sound asking for it would be a mistake (EK-048)
-    MAY = {'modes', 'ingest', 'stream', 'alongside', 'timing', 'critic', 'autopilot', 'research', 'libraryfirst', 'broll', 'proof', 'proofpages', 'fun', 'funjokes', 'funseen'}
+    MAY = {'modes', 'ingest', 'stream', 'alongside', 'timing', 'critic', 'autopilot', 'research', 'libraryfirst', 'broll', 'proof', 'proofpages', 'fun', 'funjokes', 'funseen', 'strangers'}
     MEASURED = ('qa', 'timeline', 'takes', 'export', 'render', 'captions', 'fixword', 'lookfirst', 'together', 'screenlook', 'gamecut', 'voice', 'final')
 
     def test_who_asks(self):

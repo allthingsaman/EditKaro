@@ -253,7 +253,7 @@ def facts(pdir):
     w, h = int(t.get('width') or 1920), int(t.get('height') or 1080)
     return {'project': pdir.name, 'title': p.get('video_name') or p.get('title') or pdir.name, 'seconds': duration(pdir), 'film': film(pdir), 'look': places(pdir),
             'done': done_rows(pdir), 'decided': autopilot.rows(pdir), 'unsure': autopilot.unsure(pdir), 'beats': beats(pdir), 'tall': h > w, 'shape': f'{w}/{h}',
-            'fps': float(rate(t['fps'])) if t.get('fps') else 30.0, 'poster': (pdir / 'watch' / 'poster.jpg').exists(), 'good': doc.get('good'), 'draft': draft_of(pdir), 'kin': kin(pdir), 'viewers': viewers.page(pdir),
+            'fps': float(rate(t['fps'])) if t.get('fps') else 30.0, 'poster': (pdir / 'watch' / 'poster.jpg').exists(), 'good': doc.get('good'), 'draft': draft_of(pdir), 'kin': kin(pdir), 'viewers': viewers.page(pdir), 'marks': autopilot.marks(pdir),
             'waits': [r for r in doc.get('feedback') or [] if not r.get('good') and not r.get('handled')]}
 
 
@@ -329,6 +329,9 @@ def section(f):
         side = f'<h3>What your viewers did</h3><p>{e(v["head"])}</p>' + ''.join(f'<p>{said_}</p><ul>' + ''.join(row(r, change=False) for r in v[key]) + '</ul>'
                                                                                for said_, key in (('They went back to:', 'good'), ('They left here:', 'weak')) if v[key])
         side += '<p>No single moment stands out.</p>' if v['read'] and not v['good'] + v['weak'] else ''
+    if m := f['marks']:                                      # EK-053: how clean the edit is, and how much strangers laughed
+        side += f'<h3>The two marks</h3><p>{e(m["line"])}.' + (f' {e(m["agree"])}.' if m['agree'] else '') + '</p>'
+        side += ('<p>It loses most of its fun here:</p><ul>' + ''.join(row(r) for r in m['places']) + '</ul>') if m['places'] else ''
     side += ('<h3>Done from your feedback</h3><ul class="his">' + ''.join(map(row, f['done'])) + '</ul>') if f['done'] else ''
     side += ('<h3>Look at this before you upload</h3><ul>' + ''.join(map(row, f['look'])) + '</ul>') if f['look'] else '<p>Nothing special to look at before you upload.</p>'
     decided = ''.join(f'<li><b>{e(stopped(r["what"]))}</b>' + (f' {e(stopped(r["why"][:1].upper() + r["why"][1:]))}' if r.get('why') else '')

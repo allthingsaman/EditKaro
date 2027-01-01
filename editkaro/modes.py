@@ -38,12 +38,13 @@ TABLE = {
     'critic':                      (False,     True,      True),        # a fresh critic looks at the finished edit
     'max_fix_rounds':              (1,         1,         3),           # ... and so many rounds of repairs
     'viewer_looks':                (0,         1,         2),           # a gaming video: so often a stranger watches it
+    'strangers':                   (1,         1,         3),           # ... and so many of them each time (EK-053)
     'joke_versions':               (1,         1,         3),           # ... so many ideas for each written joke
     'fun_from_picture':            (False,     True,      True),        # ... somebody who hears nothing looks for the fun in the picture (EK-052)
     'joke_designs':                (False,     True,      True),        # ... jokes drawn as real things
     'gaming_music_looks':          (False,     True,      True),        # ... music at a moment, looks over the picture
 }
-GAMING = ('viewer_looks', 'joke_versions', 'fun_from_picture', 'joke_designs', 'gaming_music_looks')
+GAMING = ('viewer_looks', 'strangers', 'joke_versions', 'fun_from_picture', 'joke_designs', 'gaming_music_looks')
 TALKING = ('broll_only', 'research', 'proof_cards')
 FROM = {'video': 'your wish for this video', 'yours': 'your settings.local.json', 'mode': 'the mode', 'default': 'the default'}
 
@@ -126,7 +127,9 @@ def _without(key, v):
     if key == 'max_fix_rounds' and int(v) < 3:
         return 'more than one round of repairs' if int(v) == 1 else f'more than {int(v)} rounds of repairs'
     if key == 'viewer_looks' and int(v) < 2:
-        return 'a stranger who watches it' if int(v) < 1 else 'a second stranger who watches it'
+        return 'a stranger who watches it' if int(v) < 1 else 'a second look by strangers'
+    if key == 'strangers' and int(v) < 3:
+        return 'three different strangers instead of one' if int(v) < 2 else 'a third stranger'
     if key == 'joke_versions' and int(v) < 3:
         return 'three ideas for each joke' if int(v) <= 1 else ''
     if key == 'fun_from_picture' and not v:
@@ -153,7 +156,7 @@ def left_out(pdir=None, project=None, cfg=None):
     other = TALKING if p.get('genre') == 'gaming' else GAMING
     out = []
     for k, v in rows.items():
-        if k in other or k == 'max_fix_rounds' and not rows['critic']:
+        if k in other or k == 'max_fix_rounds' and not rows['critic'] or k == 'strangers' and not rows['viewer_looks']:
             continue
         try:
             text = _without(k, v)

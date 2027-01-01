@@ -169,6 +169,9 @@ DEFAULT_SETTINGS = {
     'min_score': 9.5,            # the critic's score out of 10 an edit must reach; under it, Claude fixes the list and
                                  # the critic looks again (posting warns under it, never blocks)
     'viewer_looks': 2,           # EK-048: how often a stranger may watch a gaming video before you do (0, 1 or 2)
+    'strangers': 3,              # EK-053: so many strangers watch it each time (1 to 3: one from the meme pages, a cheeky one, one who came for the game)
+    'fun_score': True,           # EK-053: what they say makes a second mark, "fun", beside the critic's "clean edit", and both must reach min_score;
+                                 # false = one stranger, no fun mark, the critic's alone decides, as before
     'max_fix_rounds': 3,         # at most this many rounds of fixes after the critic's first look; then it stops with
                                  # the honest score. 1.4.0's way: "min_score": 10, "max_fix_rounds": 1
     # 2.0.0 (learning from your edit in Resolve)

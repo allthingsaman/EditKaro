@@ -461,16 +461,21 @@ def stream_of(pdir):
 def scores(pdir):
     """What a stranger gave each finished video of this stream (the last one who watched it): [{'k', 'title', 'score', 'this', 'weakest'}];
     [] while there is only one."""
-    from . import critic
+    from . import critic, funscore
     whole, me = stream_of(pdir)
     if not whole or not made_lists(whole):
         return []
     out = []
     for k, p in projects(whole).items():
-        seen = [v for v in critic.viewers(p) if isinstance(v.get('score'), (int, float))]
-        if seen:
-            pj = _project(p)
-            out.append({'k': k, 'title': pj.get('video_name') or pj.get('title') or p.name, 'score': float(seen[-1]['score']), 'this': k == me, 'weakest': seen[-1].get('weakest') or {}})
+        seen, fun, pj = [v for v in critic.viewers(p) if isinstance(v.get('score'), (int, float))], funscore.of(p), _project(p)
+        row = {'k': k, 'title': pj.get('video_name') or pj.get('title') or p.name, 'this': k == me}
+        if fun:                                              # (EK-053: a mark added up by code, never beside one a stranger gave himself: two different scales)
+            low = (fun['places'] or [{}])[0]
+            out.append({**row, 'score': fun['total'], 'weakest': {'at': funscore.finished(p, low['t']), 'what': low['what']} if low else {}, 'fun': True})
+        elif seen:
+            out.append({**row, 'score': float(seen[-1]['score']), 'weakest': seen[-1].get('weakest') or {}, 'fun': False})
+    mine = next((r['fun'] for r in out if r['this']), False)
+    out = [{k: v for k, v in r.items() if k != 'fun'} for r in out if r['fun'] == mine]
     return out if len(out) > 1 else []
 
 
