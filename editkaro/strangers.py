@@ -108,6 +108,14 @@ def saved(pdir, rnd=1):
     return [{**r, 'round': None, 'was': r['round']} if (r.get('round') or 0) >= rnd else r for r in looks(pdir)]
 
 
+def pieces(timeline):
+    """[[clean second, second of the recording, length]] of the cut: kept with a look, so that a place they named is found again after another cut."""
+    if not timeline.get('fps'):
+        return []
+    f = float(rate(timeline['fps']))
+    return [[round(x['rec_f'] / f, 3), round(float(x['rec_range'][0]), 3), round(x['len_f'] / f, 3)] for x in (timeline.get('tracks') or {}).get('V1') or [] if x.get('rec_range')]
+
+
 # ---------------------------------------------------------------- the added things, as somebody sees them
 
 def _clip(row, it):
@@ -246,7 +254,7 @@ def write(pdir, timeline, folder, tiles, opening=()):
         f = folder / f'viewer-{p}.txt'
         f.write_text('\n'.join([f'YOU ARE: {p}', *text, '', f"WRITE: {told(folder / f'viewer-{p}.json')}"]) + '\n', encoding='utf-8')
         out.append(f)
-    save_json(folder / 'strangers-asked.json', {'who': people, 'seconds': float(timeline['duration']), 'built': timeline.get('built'), 'things': got})
+    save_json(folder / 'strangers-asked.json', {'who': people, 'seconds': float(timeline['duration']), 'built': timeline.get('built'), 'pieces': pieces(timeline), 'things': got})
     return out
 
 
@@ -325,7 +333,7 @@ def take(pdir, folder, rnd=None):
     known, rows = {x['id'] for x in asked['things']}, looks(pdir)
     old = next((r for r in rows if rnd is not None and r.get('round') == rnd), None)
     look = {'n': old['n'] if old else max([r['n'] for r in rows], default=0) + 1, 'round': rnd, **({'extra': True} if rnd is None else {}),
-            'made': (old or {}).get('made') or datetime.datetime.now().isoformat(timespec='seconds'), 'built': asked.get('built'), 'seconds': asked['seconds'], 'things': asked['things'],
+            'made': (old or {}).get('made') or datetime.datetime.now().isoformat(timespec='seconds'), 'built': asked.get('built'), 'seconds': asked['seconds'], **({'pieces': asked['pieces']} if asked.get('pieces') else {}), 'things': asked['things'],
             'answers': {p: clean(doc, known) for p, doc in waiting(folder).items()}}
     put(pdir, [r for r in rows if r is not old] + [look])
     return look

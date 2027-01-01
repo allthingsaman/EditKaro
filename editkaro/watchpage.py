@@ -331,6 +331,7 @@ def section(f):
         side += '<p>No single moment stands out.</p>' if v['read'] and not v['good'] + v['weak'] else ''
     if m := f['marks']:                                      # EK-053: how clean the edit is, and how much strangers laughed
         side += f'<h3>The two marks</h3><p>{e(m["line"])}.' + (f' {e(m["agree"])}.' if m['agree'] else '') + '</p>'
+        side += f'<p>{e(m["since"])}.</p>' if m['since'] else ''
         side += ('<p>It loses most of its fun here:</p><ul>' + ''.join(row(r) for r in m['places']) + '</ul>') if m['places'] else ''
     side += ('<h3>Done from your feedback</h3><ul class="his">' + ''.join(map(row, f['done'])) + '</ul>') if f['done'] else ''
     side += ('<h3>Look at this before you upload</h3><ul>' + ''.join(map(row, f['look'])) + '</ul>') if f['look'] else '<p>Nothing special to look at before you upload.</p>'

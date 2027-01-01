@@ -127,6 +127,23 @@ class TheSums(unittest.TestCase):
         self.assertEqual({x['id'] for x in got[1:]}, {'A', 'C'})
         self.assertIn('110 seconds of waiting (the sea)', got[0]['what'])
 
+    def test_the_places_of_a_video_that_was_cut_again(self):
+        """1 Jan 2027: the report named a weak place at 5:20 of a video of 5:13. They had watched a longer one."""
+        people = {'memes': answer({'A': 'nothing', 'B': 'nothing'}, waits=[{'a': 190, 'b': 210, 'for': 'the walk'}, {'a': 245, 'b': 275, 'for': 'the sea'}, {'a': 300, 'b': 310, 'for': 'the map'}], leave_at=590.0)}
+        n = {**look([thing('A', 100, 'eins'), thing('B', 320, 'zwei')], people), 'pieces': [[0.0, 1000.0, 300.0], [300.0, 1400.0, 300.0]]}
+        cut = {'fps': 25, 'duration': 480.0, 'tracks': {'V1': [{'rec_f': 0, 'len_f': 5000, 'rec_range': [1000.0, 1200.0]}, {'rec_f': 5000, 'len_f': 7000, 'rec_range': [1400.0, 1680.0]}]}}
+        a, b = n['things']
+        at = fs.still(n, cut, {'A': {**a, 't': 100.0}, 'B': {**b, 'says': 'something better'}})
+        got = {x['what'].split(' (')[0] + f" {x['t']:.0f}" for x in fs.places(n, most=9, at=at)}
+        self.assertEqual(got, {'"eins": nobody laughed 100', '10 seconds of waiting 190', '10 seconds of waiting 200'})                       # (half of the walk, the map earlier)
+        self.assertEqual([x['what'].split(' (')[0] for x in fs.named(n) if at(x) is None], ['"zwei": nobody laughed', 'waiting', 'one of them would leave here'])
+        as_it_was = fs.still(n, {'fps': 25, 'tracks': {'V1': [{'rec_f': 0, 'len_f': 7500, 'rec_range': [1000.0, 1300.0]}, {'rec_f': 7500, 'len_f': 7500, 'rec_range': [1400.0, 1700.0]}]}}, {'A': a, 'B': b})
+        self.assertEqual(fs.places(n, at=as_it_was), fs.places(n))
+        old = {k: v for k, v in n.items() if k != 'pieces'}                                    # (a look of before this was kept: another length = nobody knows where they waited)
+        self.assertEqual([x['id'] for x in fs.places(old, at=fs.still(old, cut, {'A': a}))], ['A'])
+        self.assertIn('5 of the 9 places', fs.since({'since': [5, 9]}))
+        self.assertEqual(fs.since({'since': [0, 9]}), '')
+
     def test_nothing_was_added(self):
         """A video without jokes is measured by what one would tell a friend."""
         minutes = [{'minute': '0', 'stay': True, 'why': '', 'friend': 'the bridge holds'}, {'minute': '1', 'stay': True, 'why': '', 'friend': ''}]
@@ -462,6 +479,8 @@ class WhereHeReadsIt(Watching):
         plan['fun'][0]['text'] = 'Toll: free for monkeys'
         save_json(self.p / 'polish.json', plan)
         self.assertEqual(fs.of(self.p)['changed'], ['U1'])
+        self.assertEqual(fs.of(self.p)['since'], [1, 4])
+        self.assertIn('1 of the 4 places they named are cut out or changed since', autopilot.marks(self.p)['since'])
         self.assertIn('(changed since they watched)', '\n'.join(fs.report(self.p, st.last(self.p))))
 
     def test_autopilot_knows_that_somebody_watched(self):

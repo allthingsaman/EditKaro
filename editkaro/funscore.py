@@ -28,6 +28,7 @@ FULL = 0.7                      # all points of the jokes when they are worth th
 OFTEN = 2.0                     # all points for "often" at this much worth a minute: a real laugh every half minute
 WAIT_ALL = 0.25                 # waited this much of the video: no points for it
 WEAKEST, APART_S = 3, 8.0       # the places that are named, and how far from each other
+CUT_OUT = 0.5         # less than this much of a place they named is left: it is cut out
 PARTS = {'jokes': 'jokes', 'often': 'how often', 'waiting': 'no waiting', 'staying': 'staying', 'sending': 'sending it to a friend'}
 NUMBER = {1: 'one stranger', 2: 'two strangers', 3: 'three strangers'}
 
@@ -112,19 +113,49 @@ def how(x):
     return ', '.join(f'{p}: {w}' for p, w in x['words'].items())
 
 
-def places(look, most=WEAKEST):
-    """Where the video loses most of its fun mark, the worst first: [{'t', 'what', 'lost' (points), 'id'}], some seconds apart from each other."""
+def still(look, timeline, now):
+    """They watched a version, and it may have been cut again since: a function that gives a place they named as it stands in the video now, None when it is cut out or
+    something else stands there. now: the added things as they are, by id."""
+    from .strangers import pieces
+    was, have, said = look.get('pieces') or [], pieces(timeline), {x['id']: x['says'] for x in look['things']}
+    same = was == have if was else abs(float(timeline.get('duration') or look['seconds']) - float(look['seconds'])) < 0.5
+
+    def left(a, b):
+        if same:
+            return [(a, b)]
+        rec = [(max(a, t) - t + r, min(b, t + n) - t + r) for t, r, n in was if min(b, t + n) > max(a, t)]
+        return sorted((max(x, r) - r + t, min(y, r + n) - r + t) for x, y in rec for t, r, n in have if min(y, r + n) > max(x, r))
+
+    def at(x):
+        if x['id']:
+            return {**x, 't': now[x['id']]['t']} if x['id'] in now and now[x['id']]['says'] == said.get(x['id']) else None
+        a, b = (x['t'], x['b']) if x.get('b') else (max(0.0, x['t'] - 0.5), x['t'])
+        got = left(a, b)
+        part = sum(q - p for p, q in got) / max(0.01, b - a)
+        if part < CUT_OUT:
+            return None
+        return x if same else {**x, 't': got[0][0] if x.get('b') else got[-1][1], 'lost': x['lost'] * part, **({'b': got[0][0] + part * (b - a)} if x.get('b') else {})}
+    return at
+
+
+def named(look):
+    """Every place where the video loses some of its fun mark: [{'t', 'what', 'lost' (points), 'id'}], 'b' for a stretch they waited in."""
     n, total, rows = len(look['answers']), max(1.0, float(look['seconds'])), [x for x in met(look) if not x['his']]
     out = [{'t': x['t'], 'id': x['id'], 'lost': POINTS['jokes'] * max(0.0, 1 - x['worth']) / (FULL * len(rows)),
             'what': f"{name_of(x)}: {'nobody laughed' if x['worth'] <= 0 else 'hardly anybody laughed'}" + (f" ({x['why'][0].rstrip('.')})" if x['why'] else '')} for x in rows if x['bad']]
-    out += [{'t': w['a'], 'id': None, 'lost': POINTS['waiting'] * w['each'] / total / WAIT_ALL,
-             'what': f"{w['b'] - w['a']:.0f} seconds of waiting" + (f" ({w['for'].rstrip('.')})" if w['for'] else '')} for w in waits(look)]
-    out += [{'t': a['leave_at'], 'id': None, 'lost': POINTS['staying'] * (1 - min(1.0, a['leave_at'] / total)) / n, 'what': 'one of them would leave here'}
-            for a in look['answers'].values() if a['leave_at'] is not None]
+    out += [{'t': w['a'], 'b': w['b'], 'id': None, 'lost': POINTS['waiting'] * w['each'] / total / WAIT_ALL,
+             'what': 'waiting' + (f" ({w['for'].rstrip('.')})" if w['for'] else '')} for w in waits(look)]
+    return out + [{'t': a['leave_at'], 'id': None, 'lost': POINTS['staying'] * (1 - min(1.0, a['leave_at'] / total)) / n, 'what': 'one of them would leave here'}
+                  for a in look['answers'].values() if a['leave_at'] is not None]
+
+
+def places(look, most=WEAKEST, at=None):
+    """Where the video loses most of its fun mark, the worst first and some seconds apart from each other. at: `still`, for a video that was changed since."""
     got = []
-    for x in sorted(out, key=lambda x: -x['lost']):
+    for x in sorted((y for x in named(look) if (y := at(x) if at else x)), key=lambda x: -x['lost']):
         if len(got) < most and all(abs(x['t'] - y['t']) >= APART_S for y in got):
-            got.append({**x, 'lost': round(x['lost'], 2)})
+            b = x.pop('b', None)
+            got.append({**x, 'lost': round(x['lost'], 2), 'what': (f"{b - x['t']:.0f} seconds of " if b else '') + x['what']})
     return got
 
 
@@ -138,15 +169,18 @@ def line(m):
 
 def of(pdir):
     """The fun mark of a video as everything else tells it, or None (nobody watched, another kind of video, or switched off):
-    {'total', 'min', 'under', 'parts', 'line', 'people', 'places', 'to_go', 'look' (which one), 'again' (may they look once more), 'changed' (ids that are different since)}"""
+    {'total', 'min', 'under', 'parts', 'line', 'people', 'places', 'to_go', 'look' (which one), 'again' (may they look once more), 'changed' (ids that are different since),
+    'since' (how many of the places they named are cut out or changed since, and how many they named)}"""
     from . import critic, strangers
     timeline, look = load_json(Path(pdir) / 'timeline.json', {}) or {}, strangers.last(pdir)
     if not look or not strangers.counts(pdir, timeline):
         return None
     least, m = critic.rounds_cfg(pdir)[0], mark(look)
-    now = {x['id']: x['says'] for x in strangers.things(pdir, timeline)} if timeline.get('fps') else {}
-    return {**m, 'min': least, 'under': m['total'] < least - 1e-9, 'line': line(m), 'people': NUMBER.get(m['of'], f"{m['of']} strangers"), 'places': places(look), 'to_go': to_go(look), 'look': look['n'],
-            'round': look.get('round'), 'again': strangers.seen(pdir) < critic.looks(pdir), 'changed': [x['id'] for x in look['things'] if now.get(x['id']) != x['says']]}
+    now = {x['id']: x for x in strangers.things(pdir, timeline)} if timeline.get('fps') else {}
+    at = still(look, timeline, now)
+    return {**m, 'min': least, 'under': m['total'] < least - 1e-9, 'line': line(m), 'people': NUMBER.get(m['of'], f"{m['of']} strangers"), 'places': places(look, at=at), 'to_go': to_go(look), 'look': look['n'],
+            'round': look.get('round'), 'again': strangers.seen(pdir) < critic.looks(pdir), 'changed': [x['id'] for x in look['things'] if (now.get(x['id']) or {}).get('says') != x['says']],
+            'since': [sum(at(x) is None for x in named(look)), len(named(look))]}
 
 
 def finished(pdir, t):
@@ -160,10 +194,16 @@ def both(fun, clean=None):
     return '' if not fun else (f'clean edit {clean:.1f}, ' if clean is not None else '') + f"fun {fun['total']:.1f}"
 
 
+def since(fun):
+    """"That mark is older than the last changes: 12 of the 19 places they named are cut out or changed since" ('' when nothing is)"""
+    gone, of_all = fun['since']
+    return f'That mark is older than the last changes: {gone} of the {of_all} places they named are cut out or changed since. "Let strangers watch it again" gives a new one' if gone else ''
+
+
 def weakest_lines(pdir, fun=None):
-    """The three weakest places, in the finished video's time; [] when the mark is reached."""
+    """The three weakest places that are still there, in the finished video's time; [] when the mark is reached."""
     fun = fun if fun is not None else of(pdir)
-    return [f"{finished(pdir, x['t'])}: {x['what']}" + (' (changed since they watched)' if x['id'] in fun['changed'] and x['id'] else '') for x in fun['places']] if fun and fun['under'] else []
+    return [f"{finished(pdir, x['t'])}: {x['what']}" for x in fun['places']] if fun and fun['under'] else []
 
 
 def report(pdir, look, fun=None):

@@ -114,7 +114,7 @@ def video_file(pdir):
 
 def marks(pdir):
     """EK-053: the two marks of a video made to entertain, each by its name, and where it loses most while the fun is under the bar: {'line', 'under', 'places':
-    [{'t' (finished video), 'what'}]}; None for every other video."""
+    [{'t' (finished video), 'what'}], 'since': how much of what they named is changed since, in words}; None for every other video."""
     from . import critic, funscore
     from .timeline import later
     fun = funscore.of(pdir)
@@ -123,9 +123,8 @@ def marks(pdir):
     clean, timeline = critic.owner_score(pdir), load_json(Path(pdir) / 'timeline.json') or {}
     line = (f"Clean edit {clean['total']:.1f} of 10, fun {fun['total']:.1f} of 10" if clean else f"Fun {fun['total']:.1f} of 10") + f" ({fun['people']} watched it)"
     under = fun['under'] or bool(clean and clean['under'])
-    gone = lambda x: ' (changed after they watched it)' if x['id'] and x['id'] in fun['changed'] else ''      # noqa: E731
     return {'line': line + (f", and I aim for {fun['min']:g} in both" if under else ''), 'under': fun['under'], 'agree': funscore.told_agreement(pdir),
-            'places': [{'t': later(timeline, x['t']), 'what': x['what'] + gone(x)} for x in fun['places']] if fun['under'] else []}
+            'since': funscore.since(fun) if fun['under'] else '', 'places': [{'t': later(timeline, x['t']), 'what': x['what']} for x in fun['places']] if fun['under'] else []}
 
 
 def unsure(pdir, timeline=None):
@@ -167,6 +166,7 @@ def report(pdir, timeline=None):
            f'The video: {f.resolve()}' if f else 'The video file is not saved yet.']
     if two := marks(pdir):                                  # EK-053
         out.append(two['line'] + '.')
+        out += [two['since'] + '.'] if two['since'] else []
         out += ['It loses most of its fun here:', *(f"- {fmt_ts(x['t']).split('.')[0]}: {x['what']}" for x in two['places'])] if two['places'] else []
         out += [two['agree'] + '.'] if two['agree'] else []
     if said := modes.line(pdir, p):                         # EK-048: how much work went in, and the word for more

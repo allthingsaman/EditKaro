@@ -775,7 +775,7 @@ def critic_score(pdir):
         from . import funscore
         low = funscore.weakest_lines(pdir, fun)
         return (f"clean edit {s['line']}" + (f" (under {s['min']:g} after {rounds} round{'s' if rounds != 1 else ''} of fixes: what needs you is in the list below)" if s['under'] else '')
-                + f"; fun {fun['line']}, from {fun['people']}" + (f", under {fun['min']:g}. It loses most here (times of the finished video): {'; '.join(low)}" if low else ''))
+                + f"; fun {fun['line']}, from {fun['people']}" + (f", under {fun['min']:g}. It loses most here (times of the finished video): {'; '.join(low)}" if low else '') + (f". {funscore.since(fun)}" if fun['under'] and funscore.since(fun) else ''))
     return s['line'] + (f" (under {s['min']:g} after {rounds} round{'s' if rounds != 1 else ''} of fixes: what needs "
                         'you is in the list below)' if s['under'] else '')
 

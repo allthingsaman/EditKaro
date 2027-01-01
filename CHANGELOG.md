@@ -9,6 +9,7 @@
   - **Both marks must reach 9.5.** What most of them got nothing from goes, or something better comes in its place; then fresh strangers look once more. Not reached: you get both marks as they are and the three weakest places, in the message, on the storyboard, on the watch page.
   - **The joke judge has a second question:** does its own pick make it laugh? The best of three weak ones is "none" now. It and the strangers are also told when one way of showing a joke comes very often.
   - **Is their taste yours?** `python run.py fun <project> --said U4 refused --why "..."` keeps your verdict on a joke or a clip (the watch page does it too, now also for clips), and `fun <project> --agree` says how often they met it as you did.
+  - **A video that is changed after they watched it** names only weak places that are still in it, at their time of now, and says how many of the named ones are gone.
   - `fun <project> --watch` lets them watch a finished video again, `--score` shows the sums. The standard mode has one stranger, the basic mode none. Walkthroughs and all other videos are as before. The way back: settings `"fun_score": false`.
 - **Adult jokes, double meanings and controversial things are jokes like any other** (EK-053), with three limits: nobody fully naked, no pornography, nobody under 18 in a sexual way.
   - **First the editor writes down what the video lives from** (`fun <project> --tone`): a flirt, friends who tease each other, bad luck, anger, suspense. `polish --check` counts how many of the jokes are made of it.
