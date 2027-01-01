@@ -2419,6 +2419,7 @@ The first values (jokes 5 with full points at 0.8, waiting 2 with nothing left a
 - **Five jokes he had refused by name:** they met four as he did (three of them with no smile from anybody), without being told. The fifth made all three smile.
 - **They agree with each other where it matters:** 17 of 31 things got nothing from at least two of the three, and the same three or four stretches were named as boring by all of them.
 - **What they can't know:** what this one viewer finds funny. One refused joke of five was missed, so the mark is a help, and the owner decides.
+- **These two looks were made without the lines of the game's characters:** the input said "no words" where only the game spoke. Since the same day the lines are in it, so a later mark can come out a little different for that reason alone. The scale was not turned again.
 
 **A judge must not know the verdict.** Helpers started from a session read its notes: one of them listed which videos the owner had liked. So these strangers were started as a kind of helper that reads no notes and no project page, got only the input's path, and gave their answer as text.
 
