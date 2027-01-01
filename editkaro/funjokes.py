@@ -421,6 +421,8 @@ def ask(pdir):
     (d / 'judge.json').unlink(missing_ok=True)
     pages = sheets(pdir, timeline, moments)
     project, spans, blind = load_json(pdir / 'project.json', {}) or {}, [word_span(timeline, w)[0] for w in words], stranger()
+    from . import gameheard
+    quiet = gameheard.for_entries(pdir, timeline, [(m['x'], m['t']) for m in moments], items)      # EK-053: a line of the game he can't hear is none he heard
     for m, order in zip(moments, orders([len(m['x']['versions']) for m in moments], hashlib.md5(''.join(sign(as_one(m['x'], 0)) for m in moments).encode()).hexdigest())):
         x, (before, after) = m['x'], around(words, timeline, m['t'])
         i = max((k for k, a in enumerate(spans) if a is not None and a <= m['t']), default=-1)
@@ -432,6 +434,8 @@ def ask(pdir):
                 scene = what
             L += ['', f"{m['name']}  {stamp(m['t'])}  what happens: {' '.join(str(x['happens']).split())}", f"    said before: \"{' '.join(before)}\"" if before else '    said before: nothing for a while',
                   f"    said after: \"{' '.join(after)}\"" if after else '    said after: nothing for some seconds']
+        if str(x.get('id')) in quiet:
+            L.append(f"    {quiet[str(x.get('id'))]}")
         ideas = [as_one(x, k) for k in order]
         if len(sounds := {heard(one) for one in ideas}) == 1 and (one_sound := sounds.pop()):
             L.append(f'    the sound with it: {one_sound}')

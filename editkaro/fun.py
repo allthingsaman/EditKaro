@@ -59,6 +59,7 @@ SILENT = ('freeze', 'black', 'joke')       # an entertainment video never leaves
 LENGTH = {'meme': 3.0, 'emoji': 1.3, 'joke': 2.4, 'flash': 0.2, 'freeze': 1.6, 'black': 1.2, 'music': 8.0, 'look': 3.5, 'comment': 3.4, 'endcard': 3.0, 'title': 2.8}      # when an entry names no "s"
 LONGEST = {'meme': 5.0, 'emoji': 3.0, 'joke': 5.0, 'flash': 0.4, 'freeze': 4.0, 'black': 3.0, 'music': 60.0, 'look': 10.0, 'comment': 6.0, 'endcard': 6.0, 'title': 6.0}
 AFTER = (-1.0, 20.0)
+LONGEST_LINE_S = 5.0           # a line of the game that is written out
 APART_S = 4.0                  # two things of the fun layer (words and quiet sounds aside) are this far apart
 MAY_MOVE_S = 1.6               # a stop waits at most this long for the end of what is being said
 PER_MIN = {'meme': 0.8, 'emoji': 0.6, 'joke': 0.6, 'words': 2.0, 'flash': 0.3, 'freeze': 0.5, 'black': 0.4, 'sound': 1.5, 'title': 0.3}        # at most (gaming.md)
@@ -485,7 +486,10 @@ def resolve(pdir, plan, timeline, anchor, words=None):
             if not fs.real_comment(it['text'], ' '.join(x['w'] for x in words[max(0, i0 - 60):i0 + 40]), chat.texts(pdir)):
                 problems.append(f'{name}: "{it["text"][:50]}" is not in the stream\'s chat and he doesn\'t read it out there: a comment is never made up')
                 continue
-        if kind == 'words':
+        if kind == 'words' and str(it.get('text') or '').strip():      # EK-053: words nobody in the room said: a line of the game that is hard to hear
+            job['list'] = spread(it['text'], float(it['s']) if it.get('s') else None)
+            job['s'] = job['list'][-1][1]
+        elif kind == 'words':
             ln = [i for i in range(w[0], w[1] + 1)] if an.get('say') else [i for i in range(w[0], len(words)) if words[i]['e'] <= words[w[0]]['s'] + 6]
             at = [(word_span(timeline, words[i]), words[i]['w']) for i in ln]
             at = [(a, b, x) for (a, b), x in at if a is not None and a >= t - 0.02]
@@ -523,6 +527,23 @@ def resolve(pdir, plan, timeline, anchor, words=None):
         else:
             j['s'] = round(min(LONGEST['music'], total - j['t'], end - j['t']), 3)
     return jobs, problems, notes
+
+
+def spread(text, s=None):
+    """A "words" entry with its own text: two or three short words at a time, each as long as it takes to say: [[from, to, 'JUST TELL'], ...]. s: how long the whole line takes."""
+    some = []
+    for w in str(text).split():
+        if some and len(some[-1]) + 1 + len(w) <= 12 and not re.search(r'[.!?…]$', some[-1]):
+            some[-1] += ' ' + w
+        else:
+            some.append(w)
+    size = [len(x) + 3 for x in some]
+    s = min(LONGEST_LINE_S, s or max(0.8, 0.06 * sum(size)))
+    at, out = 0.0, []
+    for x, n in zip(some, size):
+        out.append([round(at, 3), round(at + s * n / sum(size), 3), re.sub(r'[.,;:]+$', '', x).upper()])
+        at += s * n / sum(size)
+    return out
 
 
 def under_the_join(jobs, ends):
@@ -722,8 +743,9 @@ def _check(pdir, plan, timeline, anchor, words):
     for j in jobs:
         if j['stop'] and any(-0.2 < j['t'] - t < 1.2 for t, _ in lines):
             notes.append(f"{j['id']}: a character of the game is speaking around {fmt_ts(j['t'])}: is the sentence over when the video stops?")
-    from . import funplace, funwho
+    from . import funplace, funwho, gameheard
     notes += funwho.notes(pdir, jobs)
+    notes += gameheard.notes(pdir, timeline, jobs)          # EK-053: a joke about a line of the game nobody can hear
     notes += funplace.notes(pdir, plan, timeline, jobs, place_of(pdir, timeline, words))      # (a stop while his face is still coming closer)
     stops = [j for j in jobs if j['stop']]
     if stops:
@@ -785,6 +807,7 @@ def shape(job, W, H):
         pic = fs.comment_picture(job['text'], W, H)
         return pic.shape[1] / W, pic.shape[0] / H
     if kind in ('joke', 'words', 'title'):
+        job = {**job, 'text': None} if kind == 'words' else job      # (two or three words at a time: the longest of them counts)
         h = {'small': 0.07, 'large': 0.13}.get(job.get('size'), TITLE_H if kind == 'title' else 0.095 if kind == 'joke' else 0.12)
         if tm.moves(job) or kind == 'title':                 # (measured, letter by letter: a comic font is wider, and a title never lies on his webcam)
             return tm.size_of(job.get('text') or max((x[2] for x in job.get('list') or []), key=len, default=''), W, H, h, None if tm.simple() else job.get('style'), job.get('kicker'))
@@ -1567,6 +1590,7 @@ def main():
     ap.add_argument('--popular', action='store_true', help='EK-049, EK-045: takes the answer of the helper that looked up what is popular now')
     ap.add_argument('--now', action='store_true', help='EK-045: what people laugh about now, how it is used, where it was seen, and what is old by now')
     ap.add_argument('--look', action='store_true', help='with a project (EK-052): what is funny in its picture, for a helper who hears nothing; --now: the weekly look at channels, comments and lists, now; --replays: more curves and videos now (--many 12)')
+    ap.add_argument('--heard', action='store_true', help='EK-053, with a project: is the line of the game before each joke loud enough, and does somebody talk over it?')
     ap.add_argument('--quiet', action='store_true', help='EK-052, with a project: the long stretches without anything, and what is seen in them')
     ap.add_argument('--count', action='store_true', help='EK-052, with a project: its memes, jokes and music beside the earlier videos, and how many came from the picture')
     ap.add_argument('--ask', action='store_true', help='--now: the packet for the helper, now (with a project: for its game)')
@@ -1625,6 +1649,10 @@ def main():
     if x.fill or x.popular:
         from . import funfill
         funfill.command(x)
+        return
+    if x.heard:
+        from . import gameheard
+        print('\n'.join(gameheard.report(project_dir(x.project or die('which video? python run.py fun <project> --heard')))))
         return
     if x.quiet or x.count or x.look and x.project:
         from . import funseen

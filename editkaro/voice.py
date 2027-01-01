@@ -203,6 +203,16 @@ def _voiced_rms(x, spans):
 
 
 def prepare(pdir, quiet=False, again=False, only_measure=False):
+    """Everything a recording's sound needs before it is used: a noisy voice cleaned (`clean`), EK-053: the game's voices lifted in a gaming video
+    (gamevoice.py). Both are kept. -> {recording path: cleaned wav}"""
+    done = clean(pdir, quiet, again, only_measure)
+    if not only_measure:
+        from . import gamevoice
+        gamevoice.prepare(pdir, quiet)
+    return done
+
+
+def clean(pdir, quiet=False, again=False, only_measure=False):
     """Measure every recording; clean the noisy ones (cached: a file cleaned with the same settings is not cleaned
     again). -> {recording path: cleaned wav} (empty when nothing needs it or "voice_clean" is "off")."""
     import soundfile as sf
@@ -270,7 +280,17 @@ def prepare(pdir, quiet=False, again=False, only_measure=False):
 
 def sound_of(pdir, media):
     """The sound file to use for a timeline media: its cleaned voice (voice/part-NN.wav) when it has one, else
-    its own file (EK-029: or the sound chosen from two recordings, alongside/together.wav, as long and in the same time)."""
+    its own file (EK-029: or the sound chosen from two recordings, alongside/together.wav, as long and in the same time).
+    EK-053: a gaming video's with the game's voices lifted (gamevoice.py), when that was made from this very sound."""
+    own = base_of(pdir, media)
+    if media.get('kind') in (None, 'raw'):
+        from .gamevoice import lifted
+        return lifted(pdir, media['path'], own) or own
+    return own
+
+
+def base_of(pdir, media):
+    """... before the game is lifted."""
     if media.get('kind') not in (None, 'raw'):
         return media['path']
     own = media['sound'] if media.get('sound') and Path(media['sound']).exists() else media['path']
@@ -298,14 +318,18 @@ def resolve_sound(pdir, media, quiet=True):
         return str(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.stem + '.tmp.wav')
-    r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', str(src), '-ac', '2', '-af',
-                        'alimiter=limit=0.97:level=false:latency=1', '-c:a', 'pcm_s16le', '-ar', str(SR), str(tmp)],
-                       capture_output=True, text=True, encoding='utf-8', errors='replace')
-    if r.returncode != 0:
-        tmp.unlink(missing_ok=True)
-        print(f'   ! the cleaned voice could not be made ready for Resolve ({r.stderr.strip()[-200:]}): Resolve plays '
-              'the recording\'s own sound')
-        return str(out) if out.exists() else None
+    from . import gamevoice
+    if src.suffix == '.flac' and (row := gamevoice.book(pdir).get(media['path'])):      # EK-053: (16 bit and never over full scale: nothing to limit)
+        gamevoice.for_resolve(src, tmp, row['spans'])
+    else:
+        r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', str(src), '-ac', '2', '-af',
+                            'alimiter=limit=0.97:level=false:latency=1', '-c:a', 'pcm_s16le', '-ar', str(SR), str(tmp)],
+                           capture_output=True, text=True, encoding='utf-8', errors='replace')
+        if r.returncode != 0:
+            tmp.unlink(missing_ok=True)
+            print(f'   ! the cleaned voice could not be made ready for Resolve ({r.stderr.strip()[-200:]}): Resolve plays '
+                  'the recording\'s own sound')
+            return str(out) if out.exists() else None
     try:
         os.replace(tmp, out)
     except PermissionError:                             # Windows: Resolve has the earlier one open

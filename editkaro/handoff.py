@@ -84,7 +84,7 @@ def edit_sound(pdir, timeline=None, quiet=True):
     timeline = timeline or load_json(pdir / 'timeline.json')
     out = pdir / 'check' / 'edit-sound.wav'
     vc.prepare(pdir, quiet=quiet)                        # cached: a voice already cleaned is not cleaned again
-    newest = max([built_time(pdir, timeline)] + [p.stat().st_mtime for p in (pdir / 'voice').glob('part-*.wav')])
+    newest = max([built_time(pdir, timeline)] + [p.stat().st_mtime for p in [*(pdir / 'voice').glob('part-*.wav'), *(pdir / 'voice').glob('game-part-*.flac')]])
     if out.exists() and out.stat().st_mtime >= newest:
         return out
     out.parent.mkdir(exist_ok=True)

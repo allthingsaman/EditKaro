@@ -16,6 +16,8 @@ answer, nobody will be hurt, and there is no number to reach: in one video nearl
 ## Judge each moment by itself
 You know what any viewer knows, and no more: the two pictures and the last words you heard (written down by a machine: single ones may be wrong). Nobody explains the moment to you, on purpose. (An input that has a line `what happens`:
 take it as something you saw.)
+A line `HARD TO HEAR` under a moment (measured): a character of the game said that, far under the others' talk or while they talked. You did not hear it; at most you read it small at the bottom of the picture. A joke that
+needs it is a joke you don't get.
 Be in the video: you see the picture, you hear those words, and then the joke stands there for two or three seconds. The square brackets say how they are shown (over the
 game, on a stopped picture, as a bill, a message ...), the round ones what else can be read on it. Read a joke with everything on it, as you would see it.
 

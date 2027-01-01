@@ -214,6 +214,8 @@ DEFAULT_SETTINGS = {
     # 0.10.0
     'voice_clean': 'auto',       # a noisy recording's voice cleaned (DPDFNet): auto | always | off
     'voice_clean_below_db': 15,  # auto: noisy when the voice is less than this above the background
+    'game_voice': 'lift',        # EK-053: a gaming video: the game's own voices lifted where nobody in the room talks (gamevoice.py), in videos begun from
+    #                               1 January 2027 on; "always" = older ones too; "as recorded" = never, as before (one video: the same word in its project.json)
     'voice_clean_limit_db': None,   # None: remove as much as it can; a number keeps some background
     # 0.11.0 (the owner, 2026-11-26: DaVinci Resolve is where an edit is checked, finished and exported)
     'save_video': 'when_asked',  # clean.mp4 / preview.mp4 made only when you ask ("save the video", "render it") |
