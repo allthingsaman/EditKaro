@@ -191,7 +191,7 @@ def _row(x, hard):
     a += [f"name tag: {x['tag']}"] if x['tag'] else []
     a += [f"sound: {x['sound']}"] if x['sound'] else []
     a += [f"heard just before: \"{x['heard']}\"" if x['heard'] else 'heard just before: nothing']
-    return ' | '.join(a) + (f"\n      HARD TO HEAR: {hard[x['id']]}" if hard.get(x['id']) else '')
+    return ' | '.join(a) + (f"\n      {hard[x['id']]}" if hard.get(x['id']) else '')
 
 
 def body(pdir, timeline, got, tiles, sheets, opening=()):

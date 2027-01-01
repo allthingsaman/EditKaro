@@ -233,7 +233,7 @@ class WhatTheyAreGiven(Watching):
     def test_hard_to_hear_has_its_place(self):
         x = thing('U1', 16.0, 'Toll: 40 rupaye')
         self.assertNotIn('HARD', st._row(x, {}))
-        self.assertIn('\n      HARD TO HEAR: the line before it', st._row(x, {'U1': 'the line before it'}))
+        self.assertIn('\n      HARD TO HEAR: the line before it', st._row(x, {'U1': 'HARD TO HEAR: the line before it'}))
 
     def test_the_same_look_again_is_told_as_a_fact(self):
         self.assertEqual(st.same_look(['phone'] * 4 + ['bill'] * 3 + ['plain'] * 9 + [None] * 9), [f"{fj.LOOKS.get('phone')}: 4 times"])
