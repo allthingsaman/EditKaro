@@ -13,6 +13,7 @@
 - **Adult jokes, double meanings and controversial things are jokes like any other** (EK-053), with three limits: nobody fully naked, no pornography, nobody under 18 in a sexual way.
   - **First the editor writes down what the video lives from** (`fun <project> --tone`): a flirt, friends who tease each other, bad luck, anger, suspense. `polish --check` counts how many of the jokes are made of it.
   - **A cheeky set for the gaming library:** 72 clips, songs and sounds (`fun --fill --cheeky`; by itself when a video lives from them). Each is offered only after its pictures were looked at once, and one with a child in it never.
+  - **A clip is no longer put in only because everybody knows it.** Six strangers met a well-known clip with a laugh 8 times out of 126, a written joke 18 times out of 66; the hints for the editor say now what a clip needs (`docs/knowledge/gaming.md`).
   - **A joke that goes out leaves no hole:** the check names the place, and something else is looked for. It also says when a video has far fewer clips than your earlier ones.
   - The way back: settings `"adult_humour": false`.
 - **The game can be heard now** (EK-053).

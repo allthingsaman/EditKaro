@@ -89,7 +89,7 @@ def write(pdir, tones, why, lines=()):
 
 HOW = {'adult': ('  How such a joke is made: the innocent word that stands in the scene already (a pipe, a leak, a tool, "andar", "khol do") is heard the other way, and the joke lets the viewer finish the thought: half a sentence, a film line, '
                  'a song\'s one line, a look, a cut to black. Said out loud it is only dirty; hinted it is funny. Where it is best: a word with two meanings right after it was said; a face that looks one second too long; somebody who walks in; what the '
-                 'neighbour must think; the bill after it. A known clip, song line or sound (feeling "cheeky") mostly beats a written line here.'),
+                 'neighbour must think; the bill after it. A clip, song line or sound (feeling "cheeky") goes in when it says what nobody has said yet, not because everybody knows it.'),
        'controversial': '  How such a joke is made: his own sentence whole, then one famous line or a dry card that says what everybody thinks now. One, and it bites; never explained.',
        'roast': '  How such a joke is made: agree with the insult and take it one step further, in a famous line; the one who is hit gets his name on it.'}
 

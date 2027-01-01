@@ -255,7 +255,13 @@ videos for child." So they are jokes like any other: EditKaro looks for them its
 - What stays out of what EditKaro adds, as before, for other reasons: a real person's death, a real child who is hurt or laughed at, hate against people for their religion or caste.
 - **Hint, don't say it.** The innocent word that stands in the scene already is heard the other way, and the viewer finishes the thought: half a sentence, an old advert's line, one line of a song, a look one second too long, a cut to black. Said out loud it is only
   dirty; hinted it is funny.
-- A clip, a song's line or a sound everybody knows mostly beats a written line here. The library has a shelf of its own for them (feeling `cheeky`; `data/fun_cheeky.json` is the first set, fetched when a video lives from them).
+- The library has a shelf of its own for such clips, songs and sounds (feeling `cheeky`; `data/fun_cheeky.json` is the first set, fetched when a video lives from them).
+- **A clip is not funnier because everybody knows it** (measured 1 January 2027, one video, two versions, six strangers; this line used to say the opposite). Of 126 looks at clips 8 were a laugh, 35 a smile, 75 nothing and 8 "lost"; of 66 looks at
+  written jokes 18 were a laugh, 27 a smile, 19 nothing and 2 "lost". "I saw it coming", "everybody sends this one", "it only says again what she said" was nearly always the reason.
+  - What did get a laugh from a clip: somebody from the talk speaks through it (they talk of modders, and a song asks the modders' question), or the picture shows the words just said, literally, and the video doesn't stop for it.
+  - Before a clip goes in, two questions: does it say something nobody has said yet? Is it the second idea, not the first? A heart that beats after a flirt is the first idea everybody has.
+  - Never in front of the game's own punchline: the answer comes first, then the joke.
+  - Fewer clips are no aim (the owner wants many): another one, or only its last words, is the way.
 - Every cheeky place EditKaro added is named on top of the storyboard. Named, never weakened.
 - Somebody wants none of it: settings `"adult_humour": false`, or "no adult jokes in this one" (the video's project.json).
 

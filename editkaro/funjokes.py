@@ -735,7 +735,7 @@ def lines(pdir=None):
         L.append('  A JOKE IS FOR THE VIEWER (EK-052): the judge gets what a viewer gets, two pictures and the last words heard, never your "happens", and says "I don\'t get it" to what needs an explanation. So ask of every idea: does somebody who '
                  'came one minute ago understand it in two seconds, from what he sees and just heard? Out: a play on a name that only the player himself would notice, a word on the screen nobody read, something from an hour ago. '
                  'WEAK too (his review of 1 January 2027): it needs a close look (small words, a date, a name one must remember); it only tells in other words what just happened; two people write each other nice messages on a phone; it hangs on a '
-                 'line of the game nobody could hear; its label says who is meant and nothing says why it is funny. A clip, a song\'s line or a sound everybody knows mostly beats a written line: look there first (fun --find).')
+                 'line of the game nobody could hear; its label says who is meant and nothing says why it is funny. A clip is not funnier because everybody knows it: it goes in when it says what nobody has said yet, and never in front of the game\'s own punchline (fun --find).')
     rows = [r for r in loved() if r['liked'] is not None]
     if rows:
         L.append(f"  WHAT HE SAID ABOUT EARLIER WRITTEN JOKES{' AND CLIPS' if any(r.get('clip') for r in rows) else ''} (learn the way they were found; the same joke again is no new one):")
