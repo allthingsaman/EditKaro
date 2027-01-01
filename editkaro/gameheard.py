@@ -90,6 +90,26 @@ def lines(pdir):
     return [(round(a, 2), round(b, 2), ln) for a, b, ln, _, _ in out]
 
 
+def spoken(pdir, timeline):
+    """[(from, to, line)] in seconds of the clean video: what the game's characters say in what stays of the recording."""
+    from fractions import Fraction
+    from .common import rate
+    said, fps, out = lines(pdir), rate(timeline['fps']), []
+    for it in (timeline['tracks'].get('V1') or []) if said else []:
+        if not it.get('rec_range'):
+            continue
+        t, (a, b) = float(Fraction(it['rec_f']) / fps), map(float, it['rec_range'][:2])
+        for x, y, ln in said:
+            p, q = max(a, x), min(b, y)
+            if q - p < SHORT:
+                continue
+            if out and out[-1][2] == ln and t + p - a - out[-1][1] < 0.5:         # (a cut inside the line)
+                out[-1] = (out[-1][0], round(t + q - a, 2), ln)
+            else:
+                out.append((round(t + p - a, 2), round(t + q - a, 2), ln))
+    return out
+
+
 def room_words(words, said, loud=None, room_db=None):
     """The words somebody in the room says: [(from, to)]. Left out: "not me" ("caption": false), and a run of words that stands in the game's
     subtitle at that time (the recogniser heard the game; loud(a, b): only when it is as quiet as the game)."""

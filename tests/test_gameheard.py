@@ -132,6 +132,13 @@ class Heard(Video):
         named, = gh.rows(self.p, self.tl, self.jobs(8.8, why='he shouts "tell me where Sita is"'))
         self.assertEqual((last['line'], named['line']), ('I know nothing at all, vanara.', 'Tell me where Sita is!'))
 
+    def test_what_the_game_says_in_what_stays(self):
+        """A cut through a line leaves one line; what was cut out is not there."""
+        import unittest.mock as um
+        tl = {'fps': 60, 'tracks': {'V1': [{'rec_f': 0, 'len_f': 600, 'rec_range': [100.0, 110.0]}, {'rec_f': 600, 'len_f': 600, 'rec_range': [112.0, 122.0]}]}}
+        with um.patch.object(gh, 'lines', lambda p: [(90.0, 95.0, 'Before.'), (102.0, 104.0, 'Who is there?'), (108.0, 114.0, 'It is me, the son of the wind.'), (121.9, 130.0, 'Gone.')]):
+            self.assertEqual(gh.spoken(self.p, tl), [(2.0, 4.0, 'Who is there?'), (8.0, 12.0, 'It is me, the son of the wind.')])
+
     def test_a_shops_sign_is_no_line(self):
         self.scan['shows'].append((26.0, {}, {'sub': ['Lanka Sweets and Snacks'], 'at': [[0.1, 0.73, 0.3, 0.8]]}))
         self.assertNotIn('Lanka Sweets and Snacks', [ln for _, _, ln in gh.lines(self.p)])

@@ -26,6 +26,7 @@ WORDS = ('laughed', 'smiled', 'nothing', 'lost')
 MODEL = {}
 JOKES = ('meme', 'flash', 'joke', 'freeze', 'black', 'endcard', 'comment')      # what is there to make somebody laugh; the rest helps (music, a place's name, his words on the screen)
 HEARD_S, HEARD_W = 8.0, 16      # the last words before a thing: seconds, and words at most
+GAME_S = 6.0                                # a line of the game that ended at most this long before a thing was heard just before it
 AGAIN = 3                       # the same drawn look more often than this is told, as a fact
 WHAT = {'emoji': 'an emoji', 'words': 'what is being said, word by word on the picture', 'sound': 'a sound', 'look': 'the whole picture looks different for a moment', 'flash': 'a picture for a blink',
         'freeze': 'the picture stops', 'black': 'the picture goes black'}
@@ -129,7 +130,7 @@ def _sound(it, row, other):
 def things(pdir, timeline):
     """What EditKaro put into this video, in its order: [{'id', 't' (clean), 's', 'kind', 'stop', 'joke', 'says', 'tag', 'sound', 'heard', 'his', 'item', 'design', 'text'}].
     Never why it is there."""
-    from . import fun, funjokes
+    from . import fun, funjokes, gameheard
     from .polish import word_span
     plan, f = load_json(Path(pdir) / 'polish.json', {}) or {}, float(rate(timeline['fps']))
     tr, at = timeline.get('tracks') or {}, {}
@@ -145,6 +146,7 @@ def things(pdir, timeline):
         at[str(s['id'])] = (s['f'] / f, s['len_f'] / f, True)
     words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
     said = [(a, b, w['w']) for w in words for a, b in [word_span(timeline, w)] if a is not None]
+    game = gameheard.spoken(pdir, timeline)
     shelf = {r['id']: r for r in fun.shelf()}
     raw = {str(x.get('id')): x for x in plan.get('fun') or [] if isinstance(x, dict)}
     out = []
@@ -168,6 +170,7 @@ def things(pdir, timeline):
         out.append({'id': i, 't': round(t, 2), 's': round(s, 2), 'kind': kind, 'stop': stop, 'joke': joke, 'says': says,
                     'tag': ', '.join(str(x.get('text') if isinstance(x, dict) else x) for x in tags) if kind not in funjokes.HOW else '',
                     'sound': _sound(it, row, other) if kind != 'music' else '', 'heard': ' '.join([w for a, b, w in said if t - HEARD_S < b <= t + 0.3][-HEARD_W:]),
+                    'game': ' / '.join([ln for a, b, ln in game if t - GAME_S < b and a < t - 0.3][-2:]),
                     'his': bool(it.get('asked')), 'item': it.get('item'), 'design': it.get('design'), 'text': it.get('text')})
     return sorted(out, key=lambda x: x['t'])
 
@@ -190,7 +193,8 @@ def _row(x, hard):
     a = [f"{x['id']:<4} {fmt_ts(x['t'])}  {'STOP ' if x['stop'] else ''}{x['s']:.1f} s  {x['says']}"]
     a += [f"name tag: {x['tag']}"] if x['tag'] else []
     a += [f"sound: {x['sound']}"] if x['sound'] else []
-    a += [f"heard just before: \"{x['heard']}\"" if x['heard'] else 'heard just before: nothing']
+    a += [f"heard just before: \"{x['heard']}\"" if x['heard'] else 'heard just before: nothing' + (' from him and his friends' if x.get('game') else '')]
+    a += [f"in the game just before: \"{x['game']}\""] if x.get('game') else []
     return ' | '.join(a) + (f"\n      {hard[x['id']]}" if hard.get(x['id']) else '')
 
 
@@ -200,6 +204,7 @@ def body(pdir, timeline, got, tiles, sheets, opening=()):
     from .critic import lines_rows
     from .timeline import later
     from . import gameheard
+    game = gameheard.spoken(pdir, timeline)                  # [(from, to, what a character of the game says)]: without it a whole quarrel reads "no words"
     hard = gameheard.hard(pdir)                              # {id: what of the game can't be heard just before it}
     jokes, rest = [x for x in got if x['joke']], [x for x in got if not x['joke']]
     total = float(timeline['duration'])
@@ -217,7 +222,8 @@ def body(pdir, timeline, got, tiles, sheets, opening=()):
     out += ['', 'PICTURES (#number, time, the words said there; then what is on the screen beside the game and his small webcam):']
     for tl in tiles:
         more = [x for x in tl['screen'] if not x.startswith('the game, his small webcam')]
-        out.append(f"#{tl['n']:<4} {fmt_ts(tl['t'])}" + (f'  "{tl["said"]}"' if tl.get('said') else '  (no words)') + (f"  [{' | '.join(more)}]" if more else ''))
+        says = next((ln for a, b, ln in game if a <= tl['t'] < b), '')
+        out.append(f"#{tl['n']:<4} {fmt_ts(tl['t'])}" + (f'  "{tl["said"]}"' if tl.get('said') else '' if says else '  (no words)') + (f'  in the game: "{says}"' if says else '') + (f"  [{' | '.join(more)}]" if more else ''))
     out += ['', 'WHAT IS SAID (written down by a machine: single words may be wrong):'] + [re.sub(r'  \{\w+\}', '', r) for r in lines_rows(pdir, timeline)]
     return out
 

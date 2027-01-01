@@ -25,7 +25,7 @@ The first line of your input says it: `YOU ARE: memes`, `cheeky` or `story`. Be 
 2. **Look at every sheet it names, in its order.** That is how you watch. The opening comes first: these seconds make you stay or go.
 3. Look at the large pictures of the added things: a row for each, its start, its middle, its end. `STOP`: the video waits while it plays.
 
-You can't hear it. The input names the sounds and how long they last, and writes down what a clip says; imagine them. **`HARD TO HEAR`** under a thing means code measured it: the line of the game this thing answers can't be made out in the video. Then you didn't
+You can't hear it. The input names the sounds and how long they last, and writes down what a clip says; imagine them. **`in the game`** is what a character of the game says there: it stands as a small subtitle on the picture, and you hear it, except where the input says `HARD TO HEAR`. **`HARD TO HEAR`** under a thing means code measured it: the line of the game this thing answers can't be made out in the video. Then you didn't
 hear it either: a joke on a line nobody heard is a joke about nothing.
 
 ## One word for every added thing

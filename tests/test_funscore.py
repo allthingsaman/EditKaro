@@ -234,6 +234,19 @@ class WhatTheyAreGiven(Watching):
         self.assertRegex(rest, r'M1 .*funny music')
         self.assertNotIn('M1 ', jokes)
 
+    def test_what_the_game_says_is_told_too(self):
+        """Without it a whole quarrel between two characters read "no words", and a stranger waited through the best scene."""
+        from editkaro import gameheard
+        with mock.patch.object(gameheard, 'spoken', lambda *a: [(11.0, 15.5, 'Who set my garden on fire?'), (19.0, 22.0, 'Who set my garden on fire?'), (40.0, 44.0, 'Much later.')]):
+            self.critic()
+            t = self.read('viewer-story.txt')
+        row = next(x for x in t.splitlines() if x.startswith('U1 '))
+        self.assertIn('in the game just before: "Who set my garden on fire?"', row)
+        self.assertNotIn('Much later', row)
+        pictures = t.split('PICTURES (#number')[1]
+        self.assertIn('  in the game: "Who set my garden on fire?"', pictures)
+        self.assertNotIn('in the game', self.read('critic-input.txt'))
+
     def test_hard_to_hear_has_its_place(self):
         x = thing('U1', 16.0, 'Toll: 40 rupaye')
         self.assertNotIn('HARD', st._row(x, {}))
