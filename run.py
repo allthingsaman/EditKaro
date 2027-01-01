@@ -41,6 +41,7 @@
     python run.py studio <project>             the review studio: approve, swap, remove (Phase 5)
     python run.py look <project>               contact sheets of the footage (0.9.0)
     python run.py voice <project>              a noisy recording's voice cleaned (export and qa do it by themselves)
+    python run.py gamevoice <project>          a gaming video: the game's own voices loud enough to be understood (--check, --undo; EK-053)
     python run.py myvoice "<recording>"        your own voice, once: 11 lines you read (docs/your-voice.md; --sample, --forget; EK-047)
     python run.py say <lines.json>             written lines spoken in your voice, or by the ready voice Jahnavi (EK-047)
     python run.py blur <project>               the background behind you blurred, you sharp (only after your yes: --offer first;

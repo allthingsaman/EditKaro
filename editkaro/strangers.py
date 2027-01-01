@@ -230,7 +230,9 @@ def write(pdir, timeline, folder, tiles, opening=()):
     for old in [*folder.glob('viewer-*.json'), *folder.glob('viewer-*.txt')]:
         old.unlink()
     plain = [{**tl, 'mark': None, 'line': None, 'strip': ''} for tl in tiles]
-    names = {**(write_sheets(pdir, timeline, opening, folder, 'watch-opening') if opening else {}), **write_sheets(pdir, timeline, plain, folder, 'watch')}
+    names = write_sheets(pdir, timeline, plain, folder, 'watch')          # (first: it clears every watch-*.jpg, the opening's too)
+    if opening:
+        names = {**write_sheets(pdir, timeline, opening, folder, 'watch-opening'), **names}
     got = things(pdir, timeline)
     text = body(pdir, timeline, got, tiles, [f"{told(folder / k)} (#{v[0]} to #{v[-1]})" for k, v in names.items()], opening)
     out, people = [], who(pdir)

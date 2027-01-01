@@ -25,7 +25,7 @@ from editkaro import funjokes as fj  # noqa: E402
 from editkaro.common import CACHE, load_json, save_json  # noqa: E402
 from tests import test_funjokes, test_gaming_cut, test_morevideos  # noqa: E402
 
-BACK = {'stream_teaser': 'words', 'teaser_words': False, 'joke_stranger': False, 'fun_from_picture': False}
+BACK = {'stream_teaser': 'words', 'teaser_words': False, 'joke_stranger': False, 'fun_from_picture': False, 'fun_score': False}      # (the last one: EK-053)
 DATA = ROOT / 'tests' / 'data' / 'before-ek052.json'
 
 

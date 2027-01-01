@@ -9,8 +9,9 @@ The critic's mark (critic.score) says how clean the edit is: a bad cut, a black 
 found weak. So a video made to make people laugh has two marks, and both must reach "min_score". The strangers (strangers.py) give words, never a number: models asked for a
 mark out of ten are mild and lie far from what people say, small answers that code adds up can be followed (docs/research.md, "Is it funny?").
 
-The mark, 10 points in four parts (POINTS):
-  jokes    every added joke is worth what the strangers did there (WORTH); their average, never their sum, so more of the mild ones never helps. All points at FULL.
+The mark, 10 points in five parts (POINTS):
+  jokes    every added joke is worth what the strangers did there (WORTH); their average: a weak one pulls it down. All points at FULL.
+  often    how much of that there is in a minute, all points at OFTEN. Three good jokes in ten minutes are not a funny video.
   waiting  the seconds they waited for something to happen; no points left when that is WAIT_ALL of the video.
   staying  how much of the video they saw before they left.
   sending  how many of them would send it to a friend.
@@ -22,11 +23,12 @@ from pathlib import Path
 from .common import die, fmt_ts, load_json, project_dir
 
 WORTH = {'laughed': 1.0, 'smiled': 0.6, 'nothing': 0.0, 'lost': -0.3}       # (a joke nobody gets costs more than one nobody laughs at: it takes the viewer out of the video)
-POINTS = {'jokes': 5.0, 'waiting': 2.0, 'staying': 1.5, 'sending': 1.5}
-FULL = 0.8                      # all points of the jokes when they are worth this on average: between a smile and a laugh, every time
-WAIT_ALL = 0.15                 # waited this much of the video: no points for it
+POINTS = {'jokes': 3.5, 'often': 2.0, 'waiting': 2.0, 'staying': 2.0, 'sending': 0.5}
+FULL = 0.7                      # all points of the jokes when they are worth this on average: a bit more than a smile, every time
+OFTEN = 2.0                     # all points for "often" at this much worth a minute: a real laugh every half minute
+WAIT_ALL = 0.25                 # waited this much of the video: no points for it
 WEAKEST, APART_S = 3, 8.0       # the places that are named, and how far from each other
-PARTS = {'jokes': 'jokes', 'waiting': 'no waiting', 'staying': 'staying', 'sending': 'sending it to a friend'}
+PARTS = {'jokes': 'jokes', 'often': 'how often', 'waiting': 'no waiting', 'staying': 'staying', 'sending': 'sending it to a friend'}
 NUMBER = {1: 'one stranger', 2: 'two strangers', 3: 'three strangers'}
 
 
@@ -65,21 +67,23 @@ def waits(look):
     return [{'a': w['a'], 'b': w['b'], 'for': w['for'], 'each': w['sum'] / max(1, len(look['answers']))} for w in out]
 
 
-def mark(look, worth=None, points=None, full=None, wait_all=None):
+def mark(look, worth=None, points=None, full=None, wait_all=None, often=None):
     """The fun mark of one look: {'total', 'parts': {part: points}, 'average' (of the jokes), 'counts': {word: how often}, 'jokes', 'waited' (seconds), 'send', 'of'}.
     What he asked for himself is not scored. The weights can be given, to try others on answers that are there."""
-    worth, points, full, wait_all = worth or WORTH, points or POINTS, full or FULL, wait_all or WAIT_ALL
+    worth, points, full, wait_all, often = worth or WORTH, points or POINTS, full or FULL, wait_all or WAIT_ALL, often or OFTEN
     people, total = list(look['answers'].values()), max(1.0, float(look['seconds']))
     rows = [x for x in met(look) if not x['his']]
     average = _mean(_mean(worth[w] for w in x['words'].values()) for x in rows)
+    minute = average * len(rows) / (total / 60)
     if not rows:                                             # nothing was added: the minutes with something worth telling a friend take its place
-        average = _mean(_mean(bool(m['friend']) for m in a['minutes']) for a in people) * full
+        told = _mean(_mean(bool(m['friend']) for m in a['minutes']) for a in people)
+        average, minute = told * full, told * often
     waited = sum(w['each'] for w in waits(look))
-    part = {'jokes': min(1.0, max(0.0, average) / full), 'waiting': max(0.0, 1 - waited / total / wait_all),
+    part = {'jokes': min(1.0, max(0.0, average) / full), 'often': min(1.0, max(0.0, minute) / often), 'waiting': max(0.0, 1 - waited / total / wait_all),
             'staying': _mean(1.0 if a['leave_at'] is None else min(1.0, a['leave_at'] / total) for a in people), 'sending': _mean(float(a['would_send']) for a in people)}
     got = {k: points[k] * v for k, v in part.items()}
     words = [w for x in rows for w in x['words'].values()]
-    return {'total': _tenth(10 * sum(got.values()) / sum(points.values())), 'parts': {k: round(v, 2) for k, v in got.items()}, 'average': round(average, 3),
+    return {'total': _tenth(10 * sum(got.values()) / sum(points.values())), 'parts': {k: round(v, 2) for k, v in got.items()}, 'average': round(average, 3), 'a_minute': round(minute, 2),
             'counts': {w: words.count(w) for w in WORTH}, 'jokes': len(rows), 'waited': round(waited, 1), 'send': sum(a['would_send'] for a in people), 'of': len(people)}
 
 

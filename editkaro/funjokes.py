@@ -525,7 +525,8 @@ def take(pdir, say=print):
     asked, answer = told_.get('moments') or {}, {}
     try:
         answer = load_json(d / 'judge.json')
-        got, bad = read(answer, asked, bool(told_.get('laugh')) and asks_laugh())
+        laughs = bool(told_.get('laugh')) and asks_laugh()
+        got, bad = read(answer, asked, laughs)
     except ValueError as err:
         got, bad = {}, [f'it is no good JSON ({err})']
     if bad:
@@ -533,7 +534,7 @@ def take(pdir, say=print):
         return False
     rows, day = memory(pdir), datetime.datetime.now().isoformat(timespec='seconds')
     new = [{**{k: q[k] for k in ('id', 't', 'place', 'line', 'after', 'happens', 'signs', 'texts')}, 'pick': None if (p := got[m][0]) is None else q['signs'][p],
-            'chosen': None if p is None else q['texts'][p], 'letter': None if p is None else LETTERS[p], 'why': got[m][1], **({'lost': True} if got[m][2] else {}), **({'laugh': w} if (w := answer['moments'][m].get('laugh')) in LAUGH else {}), 'day': day} for m, q in asked.items()]
+            'chosen': None if p is None else q['texts'][p], 'letter': None if p is None else LETTERS[p], 'why': got[m][1], **({'lost': True} if got[m][2] else {}), **({'laugh': w} if laughs and (w := answer['moments'][m].get('laugh')) in LAUGH else {}), 'day': day} for m, q in asked.items()]
     save_json(d / 'judged.json', {'rows': rows + new})
     (d / 'judge.json').replace(d / 'judge-taken.json')
     (d / 'asked.json').unlink(missing_ok=True)

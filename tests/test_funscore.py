@@ -61,24 +61,28 @@ class TheSums(unittest.TestCase):
                              'cheeky': answer(dict(zip('ABCD', 'laughed laughed nothing nothing'.split())), leave_at=300.0, would_send=False)})
         m = fs.mark(n)
         self.assertAlmostEqual(m['average'], (1.0 + 0.8 + 0.0 - 0.15) / 4, places=3)
-        self.assertEqual(m['parts'], {'jokes': round(5 * (1.65 / 4) / 0.8, 2), 'waiting': round(2 * (1 - 15 / 600 / 0.15), 2), 'staying': round(1.5 * (1 + 0.5) / 2, 2), 'sending': 0.75})
+        self.assertEqual(m['parts'], {'jokes': round(3.5 * (1.65 / 4) / 0.7, 2), 'often': 0.17, 'waiting': round(2 * (1 - 15 / 600 / 0.25), 2), 'staying': round(2 * (1 + 0.5) / 2, 2), 'sending': 0.25})
         self.assertEqual((m['counts'], m['jokes'], m['waited'], m['send'], m['of']), ({'laughed': 3, 'smiled': 1, 'nothing': 3, 'lost': 1}, 4, 15.0, 1, 2))
-        self.assertEqual(m['total'], 6.1)                            # (2.578 + 1.667 + 1.125 + 0.75 = 6.12: rounded down)
+        self.assertEqual(m['total'], 5.7)                            # (2.063 + 0.165 + 1.8 + 1.5 + 0.25 = 5.78: rounded down)
 
     def test_friendly_everywhere_is_not_enough(self):
         """Everything smiled at, nobody waits, all stay and would send it: a nice video, and under the bar."""
         mild = self.of(*['smiled smiled smiled smiled'] * 3)
         self.assertLess(fs.mark(mild)['total'], 9.5)
         good = self.of('laughed laughed smiled laughed', 'laughed smiled laughed smiled', 'smiled laughed laughed smiled')
-        self.assertGreaterEqual(fs.mark(good)['total'], 9.5)
-        self.assertEqual(fs.mark(self.of(*['laughed laughed laughed laughed'] * 3))['total'], 10.0)
+        self.assertGreaterEqual(fs.mark({**good, 'seconds': 90.0})['total'], 9.5)
+        self.assertLess(fs.mark(good)['total'], 9.0)                                           # (the same four in ten minutes: good ones, and far too seldom)
+        self.assertEqual(fs.mark({**self.of(*['laughed laughed laughed laughed'] * 3), 'seconds': 90.0})['total'], 10.0)
         self.assertEqual(fs.mark(look([], {'memes': answer({})}))['parts']['jokes'], 0.0)
 
-    def test_more_mild_ones_never_help(self):
-        few = look(self.FOUR[:2], {'memes': answer({'A': 'laughed', 'B': 'laughed'})})
-        more = look(self.FOUR, {'memes': answer({'A': 'laughed', 'B': 'laughed', 'C': 'smiled', 'D': 'smiled'})})
-        self.assertLess(fs.mark(more, full=1.0)['total'], fs.mark(few, full=1.0)['total'])
-        self.assertLessEqual(fs.mark(more)['total'], fs.mark(few)['total'])
+    def test_more_weak_ones_never_help(self):
+        few = look(self.FOUR[:2], {'memes': answer({'A': 'laughed', 'B': 'smiled'})})
+        for word in ('nothing', 'lost'):
+            more = look(self.FOUR, {'memes': answer({'A': 'laughed', 'B': 'smiled', 'C': word, 'D': word})})
+            self.assertLess(fs.mark(more)['total'], fs.mark(few)['total'])
+        mild = look(self.FOUR, {'memes': answer({'A': 'laughed', 'B': 'smiled', 'C': 'smiled', 'D': 'smiled'})})
+        self.assertLess(fs.mark(mild)['parts']['jokes'], fs.mark(few)['parts']['jokes'] + 0.01)          # (they pull the average down ...)
+        self.assertGreater(fs.mark(mild)['parts']['often'], fs.mark(few)['parts']['often'])              # (... and somebody smiles more often)
 
     def test_lost_costs_more_than_nothing(self):
         a, b = self.of('laughed smiled nothing nothing'), self.of('laughed smiled lost lost')
@@ -106,7 +110,7 @@ class TheSums(unittest.TestCase):
 
     def test_what_he_asked_for_himself_is_not_scored(self):
         his = [self.FOUR[0], {**self.FOUR[1], 'his': True}]
-        n = look(his, {p: answer({'A': 'laughed', 'B': 'lost'}) for p in ALL})
+        n = look(his, {p: answer({'A': 'laughed', 'B': 'lost'}) for p in ALL}, seconds=30.0)
         self.assertEqual(fs.mark(n)['total'], 10.0)
         self.assertEqual((fs.to_go(n), fs.places(n)), ([], []))
 
@@ -116,18 +120,18 @@ class TheSums(unittest.TestCase):
 
     def test_the_three_weakest_places_are_apart(self):
         near = [thing('A', 100, 'eins'), thing('B', 104, 'zwei'), thing('C', 300, 'drei'), thing('D', 400, 'vier')]
-        n = look(near, {'memes': answer(dict.fromkeys('ABCD', 'nothing'), waits=[{'a': 500, 'b': 590, 'for': 'the sea'}])})
+        n = look(near, {'memes': answer(dict.fromkeys('ABCD', 'nothing'), waits=[{'a': 480, 'b': 590, 'for': 'the sea'}])})
         got = fs.places(n)
         self.assertEqual(len(got), 3)
-        self.assertEqual(got[0]['t'], 500)                                                     # (nearly everything he would wait: the largest loss)
+        self.assertEqual(got[0]['t'], 480)                                                     # (nearly everything he would wait: the largest loss)
         self.assertEqual({x['id'] for x in got[1:]}, {'A', 'C'})
-        self.assertIn('90 seconds of waiting (the sea)', got[0]['what'])
+        self.assertIn('110 seconds of waiting (the sea)', got[0]['what'])
 
     def test_nothing_was_added(self):
         """A video without jokes is measured by what one would tell a friend."""
         minutes = [{'minute': '0', 'stay': True, 'why': '', 'friend': 'the bridge holds'}, {'minute': '1', 'stay': True, 'why': '', 'friend': ''}]
         m = fs.mark(look([], {'memes': answer({}, minutes=minutes)}))
-        self.assertEqual(m['parts']['jokes'], 2.5)
+        self.assertEqual((m['parts']['jokes'], m['parts']['often']), (1.75, 1.0))
 
     def test_other_weights_can_be_tried(self):
         n = self.of('smiled smiled smiled smiled')
@@ -309,7 +313,7 @@ class TheRounds(Watching):
         self.review()
         self.answers(word='nothing')
         said = self.critic('--check')
-        self.assertTrue(said.index('clean edit 10.0, fun 5.0') < said.index('the critic, round 1'), said)
+        self.assertTrue(said.index('clean edit 10.0, fun 4.5') < said.index('the critic, round 1'), said)
         self.assertIn('OUT, OR SOMETHING BETTER IN ITS PLACE', said)
         self.assertIn("wanted instead: the crocodile's face", said)
         self.assertIn('the edit is clean, and not funny enough yet', said)
@@ -367,7 +371,7 @@ class TheRounds(Watching):
         self.review()
         self.answers(word='smiled')
         self.critic('--check')
-        self.assertIn('clean edit 10.0, fun 8.7', self.critic('--stop', '--why', 'he said: show me'))
+        self.assertIn('clean edit 10.0, fun 9.3', self.critic('--stop', '--why', 'he said: show me'))
         self.assertTrue(self.fixes()['final'])
 
 
@@ -487,10 +491,10 @@ class OutsideTheRounds(Watching):
         self.assertIn('Input: ', said)
         self.assertIn('not taken yet', self.watch())
         self.answers(folder=d, word='smiled')
-        self.assertIn('FUN 8.7 / 10', self.watch())
+        self.assertIn('FUN 9.3 / 10', self.watch())
         self.assertEqual((st.seen(self.p), len(st.looks(self.p))), (0, 1))                     # (it costs none of the two looks of the rounds)
-        self.assertIn('fun 8.7', self.command(self.p.name, '--score'))
-        self.assertIn('8.7 / 10', self.command('--score', '--videos', self.p.name))
+        self.assertIn('fun 9.3', self.command(self.p.name, '--score'))
+        self.assertIn('9.3 / 10', self.command('--score', '--videos', self.p.name))
         self.assertIn('3 strangers watch it', self.watch())                                    # (and now new ones)
         self.assertEqual(list(d.glob('viewer-*.json')), [])
 
@@ -515,7 +519,7 @@ class OutsideTheRounds(Watching):
         self.project(mode='standard', critic=False, viewer_looks=1)
         self.critic()
         self.answers(who=('memes',), word='smiled')
-        self.assertIn('fun 8.7', self.command(self.p.name, '--score'))
+        self.assertIn('fun 9.3', self.command(self.p.name, '--score'))
         self.assertEqual(st.seen(self.p), 1)
 
 
