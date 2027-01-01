@@ -668,7 +668,8 @@ def take_off(pdir, got, rows):
     for x in got:
         r, p = rows[x['part'] - 1], old[x['part'] - 1]
         a, b, line, out = r['a'], r['b'], r['how'] == 'line', x.get('out') or []
-        stay = [(a, b)] if r['how'] == 'asked' else trimmed(a, b, out, words, line or bool(p.get('words')), his) if x['happens'] or line else []
+        theirs = line and not any(w['e'] > a + 0.05 and w['s'] < b - 0.05 for w in words)      # (somebody in the game says it: no word of it is in the transcript, so nothing here knows where it ends)
+        stay = [(a, b)] if r['how'] == 'asked' or theirs else trimmed(a, b, out, words, line or bool(p.get('words')), his) if x['happens'] or line else []
         if x['happens'] and not stay or line and not stay:
             stay = [(a, b)]
         named, gone = ('; '.join(f'{float(q[0]):.1f}-{float(q[1]):.1f}' + (f' {q[2]}' if len(q) > 2 else '') for q in some)
@@ -678,7 +679,7 @@ def take_off(pdir, got, rows):
             new.append(p)
             eyes.append({**x, 'part': len(new)})
             if out:
-                told.append(f"part {x['part']} stays whole (named were {named}): " + ('his own wish' if r['how'] == 'asked' else 'it is there for its line' if line else 'too little to cut, or his words lie over it'))
+                told.append(f"part {x['part']} stays whole (named were {named}): " + ('his own wish' if r['how'] == 'asked' else 'it is there for a line somebody in the game says' if theirs else 'it is there for its line' if line else 'too little to cut, or his words lie over it'))
             continue
         changed = True
         for s, e in stay:

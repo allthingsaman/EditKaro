@@ -297,6 +297,13 @@ class EverySecondEarnsIt(OpeningOfAVideo):
         self.assertEqual(self.ranges(), [(117.85, 120.15)])                                  # (his words, and nothing around them)
         self.assertEqual(self.parts()[0]['say'], 'are pul dekho yaar kitna')
 
+    def test_a_line_of_the_game_stays_whole(self):
+        """1 Jan 2027: a woman's shouted line was cut off after a second: no word of the game is in the transcript."""
+        self.cut([[126.0, 129.0]], line=True)
+        self.look()
+        self.assertIn('for a line somebody in the game says', self.named((False, [[1.0, 3.0, 'she only talks']])))
+        self.assertEqual(self.ranges(), [(126.0, 129.0)])
+
     def test_his_own_wish_is_never_touched(self):
         self.cut([[117.0, 124.0]], asked=True)
         self.look()

@@ -146,7 +146,7 @@ Then it says what comes next, one step at a time:
    - Then it makes pictures of every part, two a second: ONE fresh `editkaro-video-judge` helper **with the `Input:` line and not one word more**, and the command again. A part in which it sees only somebody who talks or waits gets another
      moment once; the second time it leaves by itself. It also names the seconds in which nothing new is seen: code takes them off and writes cut.json, never into a word (then `cut`; it is not looked at again). It says which words went with
      them: read that line.
-   - **It hears nothing.** A part that is there for its line, over a plain picture: `"line": true`: his words stay whole, only the seconds around them go. Set it when a stranger would laugh at the line or must know what comes next, not to
+   - **It hears nothing.** A part that is there for its line, over a plain picture: `"line": true`: his words stay whole, only the seconds around them go (somebody in the game says it: the whole part stays, so set its range tight by ear). Set it when a stranger would laugh at the line or must know what comes next, not to
      save a part. A part he asked for himself: `"asked": true`, not a second of it is touched.
    - **His words over it:** `cut` and `polish` say which lines stand on screen (hard to hear, or his strongest one) and which words the machine was unsure of. Read them: the right words, or none, go into that part, `"words":
      "Arre yaar, pul gir gaya!"`, `true` or `false`. They come sentence by sentence, each when it is said: write whole sentences with their full stops. When they lie over the very thing the line is about,

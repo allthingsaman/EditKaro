@@ -451,7 +451,7 @@ python run.py stream <video> --opening --move 2,4  these parts onto the nearest 
   `--opening` does this for a video that is made already. The way back: settings `"stream_teaser": "words"`. Film reviews and other talking videos keep their opening exactly as it was.
 - **Every second of the opening earns its place (31 December 2026).** There is no number any more, neither the "10 to 25 seconds" of before nor another one: a good movement stays, a good line stays, and the walk there, a pause, the dust
   after it or the same thing once more goes. The fresh helper gets a picture every half second and names the seconds in which nothing new is seen; they are taken off, never in the middle of a word and never from a part you asked for. It hears
-  nothing, so a part that is there for a line of yours (`"line": true` in `cut.json`) keeps the whole line, whatever the picture shows. EditKaro says how long the opening is and what went, and never complains about a length. The way back:
+  nothing, so a part that is there for a line of yours (`"line": true` in `cut.json`) keeps the whole line, whatever the picture shows; one that is there for a line of somebody in the game stays whole as it is. EditKaro says how long the opening is and what went, and never complains about a length. The way back:
   settings `"teaser_trim": false`.
 - **Words in the opening (EK-052).** A line of yours that is hard to hear (the game is loud, or the words were hard to catch) stands on the picture, and so does your strongest line of the opening. One line at a time, and never what
   somebody in the game says. Not wanted: settings `"teaser_words": false`; one part: `"words": false` on it in `cut.json`, or `"words": "your text"`.

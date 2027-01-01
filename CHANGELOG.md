@@ -21,6 +21,7 @@
     By itself for gaming videos begun from today on (`python run.py gamevoice <project>` for an older one, `--undo` back). The saved video, the checks and DaVinci Resolve all play it. The way back: settings `"game_voice": "as recorded"`.
   - **A joke about a line nobody can hear is named before you see it.** `polish --check` says `HARD TO HEAR` when the game's line just before a joke lies too far under you, or you talk over it, and offers the line as words on the picture, ready to take over.
     `python run.py fun <project> --heard` shows it for every joke. The helper that judges the jokes is told too.
+  - **A line of the game in the opening stays whole.** The look at the opening's seconds cut a shouted line off after one second, because it only knew your own words.
   - **A line of the game can be written on the picture** two or three words at a time, like your own big words (`"kind": "words", "who": "game", "text": ...`).
   - **The strangers and the joke judge read what the game's characters say,** beside what the room says. Without it a whole quarrel was "no words" to them, and they could not know what a clip answers.
 - **A clip can play only its last words** (`"begin": 3.5`), when its first seconds hold the video up, and somebody cut out at the waist stands on the lower edge of the picture (`"where": "edge-left"`), no longer in the air (EK-053).
