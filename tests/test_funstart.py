@@ -86,6 +86,13 @@ class IsItTheThing(unittest.TestCase):
         self.assertEqual(fs.check(thing(), hit(fit=1.0), FACTS, [said('arre lanka lag gayi')])[0], 'right')
         self.assertEqual(fs.check(thing(), hit(fit=1.0), FACTS, [[]])[0], 'look')              # (its name is right, nothing was understood: one look)
 
+    def test_a_line_can_be_said_in_a_second(self):
+        """Found on 1 January 2027: his first choice for a moment was thrown out, 1.7 seconds long where 4 were expected."""
+        line = thing(words='seh lenge thoda', s=4.0)
+        self.assertEqual(fs.check(line, hit(fit=1.0, s=1.7), {**FACTS, 's': 1.7}, [said('seh lenge thoda')])[0], 'right')
+        self.assertEqual(fs.check(line, hit(fit=1.0, s=0.6), {**FACTS, 's': 0.6}, [said('seh lenge thoda', each=0.1)])[0], 'wrong')
+        self.assertEqual(fs.check({**line, 'words': ''}, hit(fit=1.0, s=1.7), {**FACTS, 's': 1.7}, [[]])[0], 'wrong')      # (nothing is said in it: as before)
+
     def test_a_very_short_line_must_be_clear(self):
         self.assertEqual(fs.check(thing(words='ae chup be'), hit(fit=0.67), FACTS, [said('arre chup ho jao')])[0], 'look')
         self.assertEqual(fs.check(thing(words='ae chup be'), hit(fit=0.67), FACTS, [said('ae chup be')])[0], 'right')

@@ -443,6 +443,12 @@ def resolve(pdir, plan, timeline, anchor, words=None):
                 continue
         if kind == 'meme' and bright:                        # (from its first bright picture on)
             row = funbright.begun(row, other)
+        if it.get('with_faces') is not None and (it['with_faces'] not in ('left', 'right') or kind != 'meme' or row['kind'] != 'full' or not (timeline.get('gaming') or {}).get('webcam')):
+            problems.append(f'{name}: "with_faces" is "right" or "left" (the side the one in the clip looks or points to), on a meme that fills the picture, in a video with a webcam')
+            continue
+        if it.get('faces_at') is not None and (not isinstance(it['faces_at'], (int, float)) or not -30 <= it['faces_at'] <= 5):
+            problems.append(f'{name}: "faces_at" is where their faces are taken from, in seconds from the stop (-30 to 5; left out: the seconds just before it)')
+            continue
         if kind == 'look' and it.get('look') not in fs.LOOKS:
             problems.append(f"{name}: \"look\" must be one of {', '.join(fs.LOOKS)}")
             continue
@@ -915,6 +921,36 @@ def picked(job):
     return row, max(0.0, at), float(row.get('in') or 0.0) + max(0.0, -at)
 
 
+def faces_beside(job, timeline):
+    """A clip with their faces beside it ("with_faces": "right" or "left" = the side the one in the clip looks or points to; EK-054, his idea of 1 January 2027:
+    "number ek ka kamina hai, dekho shakal se, with 3 of our faces"). -> {'side', 'path', 'from' (a second of the recording), 'cam'}, or None (no webcam, a sticker,
+    the picture is no piece of the recording there)."""
+    cam, side, row = (timeline.get('gaming') or {}).get('webcam'), job.get('with_faces'), job.get('row') or {}
+    if side not in ('left', 'right') or not cam or job.get('kind') != 'meme' or row.get('kind') != 'full':
+        return None
+    fps = float(rate(timeline['fps']))
+    f = int(round(max(0.0, job['t'] + float(job.get('faces_at') or 0.0) - 1.0 / fps) * fps))
+    it = next((i for i in timeline['tracks']['V1'] if i['rec_f'] <= f < i['rec_f'] + i['len_f']), None)
+    if not it:
+        return None
+    # The seconds just before the stop: what they looked like while they saw it. ("faces_at": other ones, in seconds from the stop.)
+    at = float(it['src_in']) + (f - it['rec_f']) / fps - (0.0 if job.get('faces_at') is not None else job['s'])
+    return {'side': side, 'path': timeline['media'][it['media']]['path'], 'from': round(max(0.0, at), 3), 'cam': {k: int(cam[k]) for k in ('x', 'y', 'w', 'h')}}
+
+
+def beside_filter(vf, wide, cut, him, W, H):
+    """The filter for that: the clip blurred behind both, the clip on one side, their faces a little larger on the other."""
+    fw, cw, gap = int(W * 0.50) // 2 * 2, int(W * 0.445) // 2 * 2, int(W * 0.018)
+    fh, ch = int(fw * him['cam']['h'] / him['cam']['w']) // 2 * 2, int(cw / wide) // 2 * 2
+    ch, x0 = (fh if fh / 1.25 <= ch < fh else min(ch, int(H * 0.9) // 2 * 2)), (W - fw - cw - gap) // 2      # (the same height when that costs the clip only its edges)
+    fx, cx = (x0 + cw + gap, x0) if him['side'] == 'right' else (x0, x0 + fw + gap)
+    c, line = him['cam'], max(2, H // 270)
+    return (f'[0:v]{cut}split[x][y];[x]scale={W // 8}:{H // 8}:force_original_aspect_ratio=increase,crop={W // 8}:{H // 8},boxblur={min(6, min(W, H) // 36)},scale={W}:{H},eq=brightness=-0.16[b];'
+            f'[y]scale={cw}:{ch}:force_original_aspect_ratio=increase,crop={cw}:{ch},setsar=1[c];[1:v]crop={c["w"]}:{c["h"]}:{c["x"]}:{c["y"]},scale={fw}:{fh}:flags=lanczos,unsharp=7:7:0.6:7:7:0.0,setsar=1,'
+            f'pad={fw + 2 * line}:{fh + 2 * line}:{line}:{line}:white,tpad=stop_mode=clone:stop_duration=6[h];'
+            f'[b][c]overlay={cx}:{(H - ch) // 2}[bc];[bc][h]overlay={fx - line}:{(H - fh) // 2 - line}')
+
+
 def stop_clip(job, timeline, out_dir, story=()):
     """The mp4 a stop plays: a meme that fills the picture (its sides blurred when it is narrower), a frozen picture that creeps closer (in
     black and white unless "grey": false), or a black card; words on it when it has any; its sound at its level. A sticker or a clip without its
@@ -952,6 +988,9 @@ def stop_clip(job, timeline, out_dir, story=()):
     if hold:
         look |= {'hold': hold}
     clip = kind == 'meme' and not over and row['kind'] != 'sound'                      # (it fills the picture itself)
+    him = faces_beside(job, timeline) if clip else None
+    if him:
+        look |= {'him': him}
     still = None if clip or kind in ('black', 'endcard') else picture_at(timeline, max(0.0, job['t'] - 1.5 / float(fps)))
     sig = hashlib.md5(json.dumps([4, look, row and [row['id'], row.get('in'), row.get('out'), src.stat().st_size, loudness(row, True) if row.get('sound') else 0],
                                   W, H, str(fps), hashlib.md5(still.tobytes()).hexdigest() if still is not None else ''], sort_keys=True, default=str).encode()).hexdigest()[:8]
@@ -970,7 +1009,10 @@ def stop_clip(job, timeline, out_dir, story=()):
         ins = ['-ss', f'{a + hold:.3f}', '-t', f'{d + 0.2:.3f}', '-i', str(src)]
         wide = box[2] / box[3] if box else (row.get('w') or 16) / max(1, row.get('h') or 9)
         cut = f'crop={box[2]}:{box[3]}:{box[0]}:{box[1]},' if box else ''
-        if abs(wide - W / H) < 0.12 * W / H:
+        if him:
+            ins += ['-ss', f"{him['from']:.3f}", '-t', f'{d + 0.2:.3f}', '-i', him['path']]
+            vf = beside_filter(vf, wide, cut, him, W, H)
+        elif abs(wide - W / H) < 0.12 * W / H:
             vf = f'[0:v]{cut}scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}'
         else:
             vf = (f'[0:v]{cut}split[x][y];[x]scale={W // 8}:{H // 8}:force_original_aspect_ratio=increase,crop={W // 8}:{H // 8},boxblur={min(6, min(W, H) // 36)},scale={W}:{H},eq=brightness=-0.12[b];'
@@ -1028,6 +1070,7 @@ def stop_clip(job, timeline, out_dir, story=()):
     if not over:                                            # EK-041: who the meme stands for
         pages += [(fd.name_tag(text, W, H, 0.085, 0.6), at) for text, at in fs.labels_of(job)]
     from PIL import Image
+    first = 1 if him else 0                                 # (their faces are input 1)
     for k, (pic, (cx, cy)) in enumerate(pages, 1):
         png = Path(out_dir) / f"{job['id']}-{sig}{'' if k == 1 else f'-{k}'}.png"
         Image.fromarray(pic).save(png)
@@ -1035,10 +1078,10 @@ def stop_clip(job, timeline, out_dir, story=()):
         x, y = min(max(0, int(cx * W - pic.shape[1] / 2)), max(0, W - pic.shape[1])), min(max(0, int(cy * H - pic.shape[0] / 2)), max(0, H - pic.shape[0]))
         if k > still_pages and not tm.simple():             # (a name slides in, one after the other)
             x = f"'{x}-{int(0.12 * W)}*pow(1-min(max(t-{0.08 * (k - still_pages):.2f},0)/0.22,1),4)':{y}:enable='gte(t,{0.08 * (k - still_pages):.2f})'"
-            vf += f'[p{k}];[p{k}][{k}:v]overlay={x}'
+            vf += f'[p{k}];[p{k}][{k + first}:v]overlay={x}'
         else:
-            vf += f'[p{k}];[p{k}][{k}:v]overlay={x}:{y}'
-    k_in = 1 + len(pages)
+            vf += f'[p{k}];[p{k}][{k + first}:v]overlay={x}:{y}'
+    k_in = 1 + first + len(pages)
     if sound:
         late, skip = falls(job, heard)
         late = max(0.0, late)
@@ -1470,7 +1513,9 @@ def _lines_free(pdir, timeline, want):
          'most 6 words) · "words" · "title" (big, in the middle: the name after the beep, a place, "Thodi der baad"; "kicker" = a small line above, "bars": true = the picture closes behind it; "item") · "emoji" · "flash" · "endcard" (the last picture: "text", "item"; its place is the end).',
          *(jokes.lines() if jokes.on() and drawn else jokes.letters() if jokes.on() else tm.lines()),
          '{"id": "U1", "kind": "meme", "item": "<shelf id>", "label": "Chat", "anchor": {"line": "L12", "say": "his word"} or {"event": "F03"}, "after": 0.4, "why": "..."}; more: "s", "size", "where" '
-         'left/right/top/... or "fill", "sound": false, "running": true (the same joke again on purpose).',
+         'left/right/top/... or "fill", "sound": false, "running": true (the same joke again on purpose).'
+         + (' A film line about THEM who play (not about what is on the screen): "with_faces": "right" or "left" puts their faces from the webcam, large, beside the clip, on the side the one in the clip looks or '
+            'points to ("faces_at": -2.0 = their faces from that second; left out: the seconds just before). The line says it, the faces prove it; once or twice in a video.' if (timeline.get('gaming') or {}).get('webcam') else ''),
          *([f'MUSIC belongs to a moment, never under the whole video: these {m:.0f} minutes usually have 5 to 12 pieces of 3 to 40 s (a chase, a wait, a sad fail, sneaking, a win), and it stops with the moment. Silence after music is a joke too. '
             'A film song: under 5 s, once or twice, where nothing else says it.'] if tunes else [
              'NO MUSIC AND NO EFFECTS OVER THE PICTURE in this video: no "music", no "look". Where a choice below names one, take one of the other two, or nothing.']),

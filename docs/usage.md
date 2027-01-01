@@ -252,6 +252,7 @@ entertain Claude names the funny scenes, and two helpers who see the pictures, y
 - **"Not in this scene" is not "never".** A clip can be right for that kind of moment and wrong here. It stays on its shelf. Only "never" takes it off.
 - **You have a line in mind?** "At 2:10 the line from <film>: <the words>". It is looked for by its words, put there, and kept as your first choice for scenes like it.
 - **"This video is 18+":** project.json `"adult_humour": "18+"` (settings: for all). At a flirt or a double meaning the bolder line is looked at first. Nobody naked, no pornography, nobody under 18 in such a way: that holds here too.
+- **Your faces beside the clip:** a line about you and your friends can play with your webcam large beside it ("with our faces"): polish.json `"with_faces": "right"` or `"left"`, the side the one in the clip looks to; `"faces_at": -2.0` takes the faces of two seconds earlier.
 - **Nothing is searched while your video is edited.** The shelves fill beside it, at most once a week, slowly, and every new clip is heard and looked at once before it is offered.
 - **Not wanted:** settings `"film_shelves": false` (the editor chooses from the library alone, as before); never asked: `"ask_film_lines": false`. The basic mode leaves it out.
 

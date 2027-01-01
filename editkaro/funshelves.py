@@ -585,7 +585,7 @@ def result(pdir):
                 L.append(f'      or {o}: {line_of(rows[o])}')
     if doc.get('none'):
         L.append(f"  no line fits: {', '.join(doc['none'])}: a written joke, his face, or nothing")
-    L.append('Each goes into "fun" with an id of its own ("shelf" stays on it). A line about "us" stands on his face: when it is large there ("faces"), the line comes right after it. A scene with a line gets no written joke beside it. '
+    L.append('Each goes into "fun" with an id of its own ("shelf" stays on it). A line about "us" stands on his face: when it is large there ("faces"), the line comes right after it; the strongest one or two can have the faces beside the clip ("with_faces": "right" or "left" = the side the one in the clip looks or points to). A scene with a line gets no written joke beside it. '
              'Two lines in one scene stand at two different seconds.')
     return L
 

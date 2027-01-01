@@ -21,6 +21,7 @@ from pathlib import Path
 ROUNDS = 3                    # so many search results of one thing are fetched, at most
 BATCH = 12                    # things fetched before they are listened to together: the first ones are there after a few minutes
 LONGEST_S = 75.0              # a longer result is no clip of a meme
+SHORT_LINE_S = 0.8                 # a film line may be this short
 SURE, MAYBE = 0.74, 0.56      # how much of the line is heard (measured on 220 known clips: docs/research.md)
 TITLE, CLEAR_TITLE = 0.7, 0.85     # so much of its name stands in the result's title (clear: words that were half heard are believed)
 SEEN_DAYS = 60                # popular "now": seen in the last ... days
@@ -176,7 +177,8 @@ def check(thing, hit, facts, heard):
         return 'wrong', 'it can not be read', None
     if thing['kind'] == 'music':
         return ('right', 'the title and the length', None) if fit >= TITLE and abs(dur - float(thing['s'])) <= 4 else ('wrong', f'{dur:.0f} s long, not {thing["s"]:.0f}', None)
-    if dur > LONGEST_S or dur < 0.45 * float(thing.get('s') or 1):
+    least = 0.45 * float(thing.get('s') or 1)
+    if dur > LONGEST_S or dur < (min(least, SHORT_LINE_S) if thing['kind'] == 'meme' and thing.get('words') else least):      # (a line can be said in a second: its words are heard below)
         return 'wrong', f'{dur:.1f} s long', None
     if thing['kind'] == 'sound' and not facts.get('sound'):
         return 'wrong', 'no sound in it', None

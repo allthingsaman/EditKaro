@@ -207,7 +207,8 @@ these numbers, code keeps them; "without the card in this video" = project.json 
       - The same command again takes both answers and prints each chosen line as an entry for `"fun"`, ready to copy (`"shelf": "S3"` stays on it: that is how he is asked later). Both took the same: it stands. Not the same: **open**, the better one stands there and he is asked on the watch page; nothing waits.
         `no line fits`: a written joke, his large face, or nothing.
       - **One scene can hold two lines** when they are about different people and stand on different seconds: one on who comes in, one on the faces of those who see it. Beside a line stands no written joke of yours about the same thing.
-      - A line about his own face wants his face: a `faces` entry first, the line right after it.
+      - A line about his own face wants his face: a `faces` entry first, the line right after it. The strongest one or two of a video can have the faces **beside the clip**: `"with_faces": "right"` or `"left"`, the side the
+        one in the clip looks or points to (`"faces_at": -2.0` = their faces from two seconds before the stop; left out: the seconds just before it). Look at the built picture: it works when the faces do what the line says.
       - Look at every chosen line once yourself when the video is built. One that only belongs to the mood, not to the scene, goes out with its reason: `"taken_out": {"S4": "why"}`.
       - Nothing is searched on the internet now. What the shelves miss is fetched beside the edit. Only a line **he** names is looked for at once: `python run.py fun <project> --pick S3 "<film>, <the line>"`.
   2. For each: funny by itself? His large face, at most one short sound. Needs help? **One** of the three choices. Look for the clip whose words answer **his** words:

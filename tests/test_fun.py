@@ -95,8 +95,8 @@ class TheShelf(Work):
 class TheRules(Work):
     WORDS = [{'w': w, 's': 10 + 0.5 * k, 'e': 10.45 + 0.5 * k} for k, w in enumerate('Hanuman jump over the big blue sea today.'.split())]
 
-    def check(self, *items, dur=600.0, story=(), want=True):
-        tl = {'duration': dur, 'fps': '25/1', 'frames': int(dur * 25), 'width': W, 'height': H, 'gaming': {'webcam': None}, 'tracks': {'V1': [], 'V2': []}}
+    def check(self, *items, dur=600.0, story=(), want=True, cam=None):
+        tl = {'duration': dur, 'fps': '25/1', 'frames': int(dur * 25), 'width': W, 'height': H, 'gaming': {'webcam': cam}, 'tracks': {'V1': [], 'V2': []}}
 
         def anchor(an):
             if an.get('line') != 'L1':
@@ -174,6 +174,18 @@ class TheRules(Work):
         it = {'id': 'U1', 'kind': 'meme', 'item': 'line', 'anchor': {'line': 'L1', 'say': 'jump'}}
         self.assertIn('talks and so do you', self.check(it)[1][0])
         self.assertEqual(self.check({**it, 'sound': False})[1], [])
+
+    def test_their_faces_beside_a_clip_only_where_it_can_be(self):      # EK-054
+        self.row('line', kind='full')
+        self.row('sticker')
+        cam = {'x': 250, 'y': 60, 'w': 60, 'h': 40}
+        it = {'id': 'U1', 'kind': 'meme', 'item': 'line', 'anchor': {'event': 'F01'}, 'with_faces': 'right'}
+        self.assertEqual(self.check(it, cam=cam)[1], [])
+        self.assertEqual(self.check({**it, 'faces_at': -2.0}, cam=cam)[1], [])
+        for wrong, c in (({}, None), ({'with_faces': 'up'}, cam), ({'with_faces': True}, cam), ({'item': 'sticker'}, cam), ({'kind': 'freeze'}, cam)):
+            self.assertIn('"with_faces" is', ' '.join(self.check({**it, **wrong}, cam=c)[1]), wrong)
+        for at in (-31, 6, 'before'):
+            self.assertIn('"faces_at" is', ' '.join(self.check({**it, 'faces_at': at}, cam=cam)[1]), at)
 
     def test_words_one_by_one(self):
         jobs, problems, _ = self.check({'id': 'U1', 'kind': 'words', 'anchor': {'line': 'L1', 'say': 'big'}})
@@ -290,6 +302,37 @@ class OnTheTimeline(Work):
         red = (last[..., 0] > 150) & (last[..., 1] < 90)
         self.assertAlmostEqual(np.argwhere(red)[:, 1].mean(), cam['x'] + cam['w'] / 2, delta=3)
         self.assertAlmostEqual(int(red.sum()) / (np.pi * (cam['w'] / 2) ** 2), 1.0, delta=0.12)              # one of him, whole, his size
+
+    def test_their_faces_stand_beside_the_clip(self):
+        """EK-054, his idea of 1 January 2027: a film line about the ones who play, and their faces beside it."""
+        rec, line = self.dir / 'rec.mp4', self.dir / 'line.mp4'
+        cam = {'x': 240, 'y': 100, 'w': 60, 'h': 40}
+        # (the webcam is red, and green from second 6 on: which seconds of it are shown can be seen)
+        ff('-f', 'lavfi', '-i', f'color=0x202020:s={W}x{H}:r=25:d=12', '-vf', "drawbox=240:100:60:40:red:fill,drawbox=240:100:60:40:green:fill:enable='gte(t,6)'", '-pix_fmt', 'yuv420p', rec)
+        ff('-f', 'lavfi', '-i', f'color=0x2030C0:s={W}x{H}:r=25:d=2', '-pix_fmt', 'yuv420p', line)
+        row = fun.add(line, 'a film line', 'cheeky', quiet=True)
+        tl = {'fps': '25/1', 'width': W, 'height': H, 'gaming': {'webcam': cam}, 'media': {'m1': {'path': str(rec)}},
+              'tracks': {'V1': [{'rec_f': 0, 'len_f': 50, 'src_in': 1.0, 'media': 'm1'}, {'rec_f': 50, 'len_f': 100, 'src_in': 6.0, 'media': 'm1'}], 'V2': []}}
+        job = {'id': 'U1', 'kind': 'meme', 't': 2.0, 's': 1.2, 'stop': True, 'item': row['id'], 'row': {**row, 'kind': 'full'}, 'with_faces': 'right'}
+        him = fun.faces_beside(job, tl)
+        self.assertEqual((him['side'], him['cam'], him['path']), ('right', cam, str(rec)))
+        self.assertAlmostEqual(him['from'], 1.0 + 49 / 25 - 1.2, places=2)           # (what they looked like just before, on this side of the cut)
+        self.assertAlmostEqual(fun.faces_beside({**job, 't': 3.0, 'faces_at': -0.5}, tl)['from'], 6.0 + 11 / 25, delta=0.05)
+        for none in ({'with_faces': None}, {'row': {**row, 'kind': 'clip'}}, {'t': 9.0}):
+            self.assertIsNone(fun.faces_beside({**job, **none}, tl), none)
+        self.assertIsNone(fun.faces_beside(job, {**tl, 'gaming': {}}))
+
+        def half(path, x, n=12):
+            raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+            return np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)[n][H // 2, x].astype(int)
+        out, n = fun.stop_clip(job, tl, self.dir / 'stops')
+        self.assertEqual((n, frames_of(out)), (30, 30))
+        self.assertTrue(half(out, int(0.75 * W))[0] > 150 and half(out, int(0.2 * W))[2] > 120, (half(out, int(0.75 * W)), half(out, int(0.2 * W))))      # the faces right, the clip left
+        other, _ = fun.stop_clip({**job, 'with_faces': 'left', 'label': 'Hum'}, tl, self.dir / 'stops')
+        self.assertTrue(half(other, int(0.12 * W))[0] > 150 and half(other, int(0.85 * W))[2] > 120)
+        later, _ = fun.stop_clip({**job, 't': 3.5}, {**tl, 'tracks': {'V1': tl['tracks']['V1'], 'V2': []}}, self.dir / 'stops')
+        self.assertNotEqual(later.name, out.name)                                     # (other seconds of them: another file)
+        self.assertGreater(half(later, int(0.75 * W))[1], 90)
 
     def test_a_joke_a_black_cut_a_freeze_and_a_sound(self):
         beep = self.dir / 'beep.wav'

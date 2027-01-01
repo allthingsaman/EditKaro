@@ -275,6 +275,7 @@ Measured with 38 clips and 10 scenes the owner had answered: with a shelf, a hel
 - **Two questions, never one.** All lines of a shelf are good for that kind of moment, and one is best for this scene. His "not here" is about the scene, never about the clip.
 - **Whose joke is it?** The first idea is about the one everybody looks at. The line he liked most was about the ones who look. So the faces are looked at first.
 - **Two lines in one scene** are fine when they are about different people and come at different seconds.
+- **The line and the faces on one picture** (`"with_faces"`, the owner's idea): "look at his face" says the man in the film, and their faces stand beside him, large, on the side he points to. The line says it, the faces prove it. Once or twice in a video, and only when the faces do what the line says.
 - **Meme pages know it better than an idea does:** 7 of 13 clips from pages that only publish such lines were right, 4 of 20 that were thought up first and searched for afterwards.
 - **A helper finds something for every scene.** Where he wanted nothing, all four still named a line. That is why the helper says for each whether it says what is *here*, or only belongs to the mood (`near` counts as none).
 - "This video is 18+" (`"adult_humour": "18+"`): at a flirt the bolder line is looked at first; the three limits stay.

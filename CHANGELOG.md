@@ -5,6 +5,8 @@
   - **Two helpers choose for each scene.** They see four pictures of it with your faces large, say whose joke it is and at which second, and take a line that says what is there, or none. The same line from both stands; where they differ, the better one stands and the watch page
     asks "Which film line here?" with small clips to play and one click. Nothing waits for you.
   - **One scene can carry two lines:** one about who comes in, one about your own faces, each at its second.
+  - **Your faces beside the clip** (your idea): a line about you and your friends plays on one half of the picture, your webcam stands large on the other, on the side the one in the clip points to (`"with_faces"`).
+  - **A line may last only a second:** a good one of 1.7 seconds was thrown out as "too short" before its words were heard.
   - **"Not here" is not "never":** your answer is kept for that scene and the clip stays on its shelf; what you picked is offered first the next time.
   - **Your whole gaming library is sorted** (796 clips read once; 415 suit a kind of moment), and the shelves fill beside an edit, never during it: every new clip is heard and looked at before it is offered.
   - **"This video is 18+"** (`"adult_humour": "18+"`): bolder lines first at a flirt, with the same three limits.
