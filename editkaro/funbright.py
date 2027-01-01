@@ -83,6 +83,21 @@ def begun(row, other=None):
     return out
 
 
+def later(row, begin):
+    """The same clip from a later second on ("begin"): only its last words, when the rest holds the video up (two strangers, 1 January 2027:
+    "five seconds are too long in front of a door that is just opening"). None: less than half a second would be left."""
+    begin = round(float(begin), 2)
+    left = round(float(row.get('s') or 0.0) - begin, 2)
+    if begin <= 0:
+        return row
+    if left < 0.5:
+        return None
+    a = float(row.get('in') or 0.0)
+    out = {**row, 'in': round(a + begin, 2), 's': left, 'out': round(float(row.get('out') or a + float(row['s'])), 2)}
+    out.update({k: round(max(0.0, float(row[k]) - begin), 3) for k in ('from_s', 'peak_s', 'bright_s') if row.get(k) is not None and not isinstance(row[k], bool)})
+    return out
+
+
 def command(dry=False, say=print):
     """`fun --bright`: the clips that were in the library before this was measured. -> how many come up out of black"""
     from . import fun, funlib

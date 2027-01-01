@@ -434,6 +434,11 @@ def resolve(pdir, plan, timeline, anchor, words=None):
         if it.get('then') and (it.get('design') != 'choice' or (pick or {}).get('kind') != 'sound'):       # (1 Jan 2027: the sound of the pick)
             problems.append(f"{name}: \"then\" is the short sound of a \"choice\" when the option is taken: " + (f"\"{it['then']}\" is not a sound on the shelf (python run.py fun --find ...)" if it.get('design') == 'choice' else 'this entry has none'))
             continue
+        if it.get('begin') is not None:                      # (only the clip's last words: from this second of it on)
+            row = funbright.later(row, it['begin']) if kind in ('meme', 'sound') and isinstance(it['begin'], (int, float)) and 0 <= it['begin'] else None
+            if not row:
+                problems.append(f'{name}: "begin" is the second of the clip it starts at, with half a second left at least (memes and sounds only)')
+                continue
         if kind == 'meme' and bright:                        # (from its first bright picture on)
             row = funbright.begun(row, other)
         if kind == 'look' and it.get('look') not in fs.LOOKS:

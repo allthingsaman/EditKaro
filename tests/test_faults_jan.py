@@ -522,6 +522,18 @@ class OutOfTheBlack(Rules):
             jobs, problems, _ = self.check(item)
             self.assertEqual((problems, float(jobs[0]['row'].get('in') or 0.0)), ([], want))
 
+    def test_only_its_last_words(self):
+        row = {'id': 'x', 'path': 'x', 'kind': 'full', 'in': 1.0, 'out': 7.0, 's': 6.0, 'sound': True, 'from_s': 0.2, 'peak_s': 4.0}
+        self.assertEqual({k: funbright.later(row, 3.5).get(k) for k in ('in', 's', 'out', 'from_s', 'peak_s')}, {'in': 4.5, 's': 2.5, 'out': 7.0, 'from_s': 0.0, 'peak_s': 0.5})
+        self.assertIs(funbright.later(row, 0), row)
+        self.assertIsNone(funbright.later(row, 5.8))                                               # (nothing would be left of it)
+        self.row(id='jai', kind='full', s=6.0, sound=True, from_s=0.2, bright_s=0.0)
+        item = {'id': 'U1', 'kind': 'meme', 'item': 'jai', 'anchor': {'event': 'F01'}}
+        jobs, problems, _ = self.check({**item, 'begin': 3.5})
+        self.assertEqual((problems, jobs[0]['row']['in'], jobs[0]['s']), ([], 3.5, 2.5))
+        for wrong in (5.8, -1, 'late'):
+            self.assertIn('"begin"', ' '.join(self.check({**item, 'begin': wrong})[1]))
+
     def test_the_library_is_looked_at_once(self):
         f = self.clip('late', 0.8)
         self.row(id='jai', kind='full', s=3.0, path=str(f), sound=True, from_s=0.8)
