@@ -8,6 +8,7 @@ edited gaming videos place them (measured: docs/knowledge/gaming.md, "The fun").
     python run.py fun --fresh                  what is new and what India plays now (EK-041; by itself every week, funfresh.py)
     python run.py fun --now                    what people in India laugh about now, how it is used, and what is old by now (EK-045, funnow.py)
     python run.py fun --fill [--status]        the first set, for an empty shelf (EK-049; by itself with the first gaming video, funfill.py)
+    python run.py fun <project> --watch        strangers watch it as it is now: the fun mark (EK-053, strangers.py and funscore.py; --score, --agree, --said)
     python run.py fun --replays                which moments viewers of other gaming videos watch again (EK-045, funreplay.py)
     python run.py fun <project> --judge        three ideas for a written joke, a fresh judge picks one (EK-045, funjokes.py)
     python run.py fun <project> --look         what is funny in the picture, seen by a helper who hears nothing (EK-052, funseen.py)
@@ -1491,10 +1492,11 @@ def _lines_free(pdir, timeline, want):
     return L
 
 
-def story_rows(timeline, now=True):
-    """The storyboard's rows: [(clean seconds, what, [id])]. now: with why a trend of now stands there (EK-045; the critic judges without it)."""
+def story_rows(timeline, now=True, why=True):
+    """The storyboard's rows: [(clean seconds, what, [id])]. now: with why a trend of now stands there (EK-045; the critic judges without it). why: with the
+    writer's reason for it."""
     f = float(rate(timeline['fps']))
-    out = [(s['f'] / f, f"The video stops {s['len_f'] / f:.1f} s: {s['label'].split(' ', 1)[1]}" + (f" ({s['why']})" if s.get('why') else ''), [f"fun-{s['id']}"])
+    out = [(s['f'] / f, f"The video stops {s['len_f'] / f:.1f} s: {s['label'].split(' ', 1)[1]}" + (f" ({s['why']})" if why and s.get('why') else ''), [f"fun-{s['id']}"])
            for s in timeline.get('stops') or []]
     out += [(it['rec_f'] / f, f"Over the game: {it['label'].split(' ', 1)[1]}", [f"fun-{it['id']}"])
             for it in timeline['tracks'].get('V6') or [] if it.get('graphic') == 'fun']
@@ -1562,8 +1564,10 @@ def sheet(pdir, timeline):
 
 
 def critic_lines(pdir, timeline):
-    """What the critic and the viewer are told about it."""
-    rows = story_rows(timeline, now=False)
+    """What the critic (and, without a fun mark, the viewer) is told about it. EK-053: where the fun is judged, never why a thing is there: who reads
+    the writer's reason finds the joke good."""
+    from . import strangers
+    rows = story_rows(timeline, now=False, why=not strangers.counts(pdir, timeline))
     if not rows:
         return []
     kind = ['This video is made for entertainment: its number of memes, sounds and looks is no fault; judge each one by whether it fits what was just said or happened. Rough words '
@@ -1624,7 +1628,11 @@ def main():
     ap.add_argument('--loved', action='store_true', help='EK-045: the written jokes he praised or refused; with --add "<the joke>" --why "<his words>" [--refused] [--moment ...], --set J4 liked, --out J4')
     ap.add_argument('--tone', nargs='*', metavar='WORD', help='EK-053, with a project: what this video lives from (adult, roast, chaos ...), with --why and --lines; alone: what is written down')
     ap.add_argument('--lines', nargs='+', metavar='L12', help='--tone: the lines that show it')
-    ap.add_argument('--why', help='--loved --add: his own words about the joke; --tone: what the video lives from, in one sentence')
+    ap.add_argument('--why', help='--loved --add, --said: his own words about the joke; --tone: what the video lives from, in one sentence')
+    ap.add_argument('--watch', action='store_true', help='EK-053, with a project: strangers watch the video as it is now; the same command again takes what they said (--again: new ones)')
+    ap.add_argument('--score', action='store_true', help='EK-053, with a project: the fun mark of their last look, what nobody laughed at, the weakest places; with --videos: a line for each of these')
+    ap.add_argument('--said', nargs=2, metavar=('U4', 'liked|refused'), help='EK-053, with a project: his own verdict on a joke or a clip of this video, with --why "<his words>"')
+    ap.add_argument('--agree', action='store_true', help='EK-053, with a project: did the strangers meet the jokes he praised or refused as he did?')
     ap.add_argument('--moment', help='--loved --add: what happened there')
     ap.add_argument('--refused', action='store_true', help='--loved --add: he did not like it')
     ap.add_argument('--set', nargs=2, metavar=('J4', 'liked|refused'), help='--loved: what code could not tell')
@@ -1647,6 +1655,10 @@ def main():
     if x.loved or x.judge:
         from . import funjokes
         funjokes.command(x)
+        return
+    if x.watch or x.score or x.said or x.agree:
+        from . import funscore
+        funscore.command(x)
         return
     if x.bright:
         funbright.command(x.dry)

@@ -91,7 +91,7 @@ finished streams strong scenes were hardly ever left over: 1.7 minutes in one, 0
    Models that judge like what stands first and what is longer (measured by others in 2025 and 2026: turning A and B round changed 87 of 300 answers in one test). So it doesn't pick a winner: each idea gets its own yes, no or unsure, "unsure" is allowed, the order is
    mixed, and the text says that length is no quality.
 4. Would click, would stay, would still want it after the first one: **made**. Anything unsure: **offered**. A no: **no**. No other rule: not how many scenes are shared, not how many are strong, not how long it is.
-5. After the edit the stranger's scores (`editkaro-viewer`) stand side by side. Two people who see the same video differ by about half a point (7.3, 7.3, 7.8 for one of his), so only half a point less than the first or more is called weaker.
+5. After the edit the strangers' marks (`editkaro-viewer`; EK-053: the fun mark) stand side by side. Two people who see the same video differ by about half a point (7.3, 7.3, 7.8 for one of his), so only half a point less than the first or more is called weaker.
 
 ## The cut
 - His silence is not dead air while something happens in the game (`gamecut.py`, EK-028).
@@ -198,6 +198,7 @@ gaming community, not a copy of one channel.
 - **The judge is a stranger (EK-052, 31 December 2026):** it has the two pictures and the last words heard, nothing else. When it could read the writer's explanation of the moment it kept 27 jokes of 27, and the owner, who only saw the video,
   didn't get one of them. A joke that needs an explanation is out ("I don't get it"), and so is one that only the player himself could get.
 - What the owner praised or refused is kept in his own words (`python run.py fun --loved`), and the writer reads it. The judge never does: it would only repeat it.
+- **The best of three can still be nothing (EK-053):** the judge also says what its pick did to it, and "nothing" leaves the moment without a joke.
 - The judge is a filter, not a proof: what is measured about models and humour stands in `docs/research.md`.
 
 **Jokes from the picture** (EK-052, 31 December 2026). Whoever plans a video from its transcript finds what is talked about. The jokes the owner liked best came from something else: somebody in the game who did nothing and comes back three times, a small
@@ -219,6 +220,14 @@ message of the game nobody saw, a score between two things on the road.
 - The mood says what the scene needs, the words behind the name say its colour: a silly chase with car horns is another joke than an orchestra at a run. Take the one that makes the scene funnier, not the one that fits "chase".
 - An Indian colour where the joke is Indian: a giant three-note sting for a shock like in an evening serial, sitar over a hard beat for an entrance.
 - Nothing fits? No music. `python run.py fun --music <mood>` shows all of a mood, `--find` looks for a word.
+
+**Strangers, and the fun mark** (EK-053, 1 January 2027; `strangers.py`, `funscore.py`). The critic says how clean an edit is. Whether anybody laughs is another question, and it gets another mark.
+- **Whoever reads why a joke is there finds it good.** The one stranger of before read the editor's reason behind every clip and said "fits" nearly every time. So a stranger gets what a viewer has: the picture, the words, the sound's name. Never a reason.
+- **"Does it fit?" is the wrong question.** A clip can fit word for word and nobody laughs. The question is what it did to you: laughed, smiled, nothing, lost.
+- **Three kinds of people,** because one joke is for one of them: who knows every meme, who loves a double meaning, who wants to know what happens next. Out goes what two of three got nothing from; what only one of them liked may stay.
+- **An average, never a sum.** A tenth joke that is only all right makes the video weaker, not better.
+- **Waiting costs as much as a bad joke.** Each of them says from where to where nothing happened.
+- Their taste is checked against the owner's: `python run.py fun <project> --agree`.
 
 **What strangers said about EditKaro's own first ones** (27 December 2026, a fresh viewer for each video)
 - **They leave where the player has no goal:** a phone call, a menu, walking, a plan told in words. Cut that before you put a joke on it.

@@ -128,6 +128,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_funstart.py', top_level_dir=str(ROOT)))   # EK-049
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_funnow.py', top_level_dir=str(ROOT)))   # EK-045
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_funjokes.py', top_level_dir=str(ROOT)))   # EK-045
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_funscore.py', top_level_dir=str(ROOT)))   # EK-053
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_funseen.py', top_level_dir=str(ROOT)))   # EK-052
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_funtone.py', top_level_dir=str(ROOT)))   # EK-053
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_gameheard.py', top_level_dir=str(ROOT)))   # EK-053

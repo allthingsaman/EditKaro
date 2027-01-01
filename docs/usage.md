@@ -22,6 +22,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "basic, but with the critic" / "B-roll only for the films and people I name" | EK-048: one thing more or less than the mode has: your wish is stronger |
 | "no plan, just edit" | 1.3.0: no plan for this video: 3 directions and 3 openings to pick, as before |
 | "no critic" | 1.4.0: no critic for this video: straight from polish to the storyboard |
+| "let strangers watch it again" / "how funny is it?" / "U4 is not funny, the clip doesn't match" | EK-053: the fun mark of a video made to entertain (`fun <project> --watch`, `--score`) / your own verdict on one joke or clip, kept in your words and compared with theirs (`--said`, `--agree`) |
 | "quick B-roll" · "research deeply" | 1.5.0: the plain B-roll search for this video, no researchers · the researchers (the default) |
 | "no Gemini" · "set up Gemini" | 1.5.0: Gemini doesn't map this video's B-roll sources · Claude tells you where keys.json is, and you paste your Gemini key into it yourself |
 | "no motion graphics" | 2.0.0: no moving graphics in this video (no subscribe button, title cards, words behind you ...); the plain text pop-ups stay |
@@ -214,6 +215,10 @@ python run.py fun <project> --count              its jokes, memes and music besi
 python run.py fun <project> --tone               what this video lives from, and how many of its jokes are made of it (EK-053)
 python run.py fun --fill --cheeky                the cheeky set now: flirting, double meanings, somebody caught (EK-053; by itself when a video lives from them). Its clips wait until their pictures were looked at once: never anybody under 18
 python run.py fun <project> --heard              the game's line before each joke: can it be heard, or do you talk over it? (EK-053)
+python run.py fun <project> --watch              strangers watch it as it is now: the fun mark (EK-053); the same command again takes what they said
+python run.py fun <project> --score              their last look: what nobody laughed at, the three weakest places (--score --videos <a> <b>: a line each)
+python run.py fun <project> --said U4 refused --why "the clip does not match"     your own verdict on a joke or a clip (or: liked)
+python run.py fun <project> --agree              how often the strangers met a joke the way you did
 python run.py fun --music                        how many pieces of music there are of each mood, and how many no video had yet; --music chase: each one of a mood
 python run.py library --memes --remove           the fetched memes, sounds and music away: how big it is first, --yes after your yes
 python run.py stream <stream> --walkthrough      this one is a walkthrough (--fun: back)
@@ -272,6 +277,7 @@ video** starts it, once, beside the edit:
 - **It remembers what you like.** Write on the watch page what you think of a joke ("4:12 haha, very good", "not funny"): EditKaro keeps it with your own words and the moment, and the next jokes are written with that in mind. When it is not sure
   whether you praise or refuse, Claude looks at it once.
 - **Look at it, or take one out:** `python run.py fun --loved`, `python run.py fun --loved --out J3`. The list is on this computer only.
+- **The best of three weak ones is no joke (EK-053):** the judge also says what its own pick did to it: laughed, smiled or nothing. "Nothing" counts as "none". And it is told when one way of showing a joke (a message on a phone ...) comes very often; that is a fact for it, no limit.
 - It is a filter, not a proof: an AI judges humour only fairly well. You are the one who knows.
 - **Test it on yourself:** "make me a page with old and new jokes". Moments of your finished videos come up twice, with two different jokes, and nothing says which one is new. You choose with the arrow keys, and Claude tells you which way of writing won
   (`python run.py fun --proof <folder> --videos <project> ...`; the same command again is always the next step).
@@ -317,7 +323,7 @@ basic mode: (path)"). **Not sure? Say nothing: that is standard.** The first mes
 | Where it looks | your library first, then the search | your library first, then the search | your library first, then what the helpers found, then the search |
 | Proof cards for facts | only for a link you give | yes | yes |
 | A gaming video | memes, sounds, your large face; written jokes as plain letters | also jokes drawn as real things, jokes found in the picture, music, effects over the picture | also three ideas for each joke, and a judge picks |
-| Before you see it | the automatic checks | also a critic who looks at the finished edit, and one round of repairs; a gaming video: one stranger who watches it | up to three rounds of repairs, until 9.5 of 10; two strangers |
+| Before you see it | the automatic checks | also a critic who looks at the finished edit, and one round of repairs; a gaming video: one stranger who watches it | up to three rounds of repairs, until 9.5 of 10; a gaming video: three different strangers, twice at most, and 9.5 for the fun too |
 
 **The same in every mode:** the clean cut, good sound, private things out, all automatic checks, the plan and the storyboard for your yes, DaVinci Resolve. Autopilot works with all three. "Just remove the
 mistakes" is no mode: it is the clean cut, and always the cheapest.
@@ -1732,6 +1738,17 @@ storyboard and in `critic --status`; `post` reminds you in one line when it was 
 in Resolve), and posts anyway. Settings `"min_score"` and `"max_fix_rounds"` (project.json for one video); 1.4.0's
 way, one round of fixes whatever the score: `"min_score": 10, "max_fix_rounds": 1`.
 
+**Two marks for a video made to entertain: "clean edit" and "fun" (EK-053).** The score above says how clean the edit is. It says nothing about whether anybody laughs, so a weak video could get 9.8. A gaming
+video that is made to entertain now has a second mark, and **both must reach 9.5**:
+- **Three strangers watch it,** each a fresh helper of its own: one who lives in meme pages, one with a cheeky group chat, one who came for the game and its story. They get the pictures, what is said, and every joke, clip and sound with its time.
+  They are never told why something is there: who reads the editor's reason finds the joke good.
+- **They give no mark, they give words.** For every joke and clip: laughed, smiled, nothing, or lost ("I don't get it"), and for the last two what they would have wanted there. Then where they waited, where they would leave, and whether they would send it to a friend.
+- **Code adds it up, always the same way:** the jokes count 5 of 10 points (the average of what the strangers did, so many weak ones never add up to a good mark), no waiting 2, staying to the end 1.5, sending it to a friend 1.5. When everybody only smiles and stays, that is 8.7: nice, and not enough.
+- **What most of them got nothing from goes, or something better comes in its place,** with what they wanted beside it. Then the edit is built again and three fresh strangers look, twice in the whole edit at most.
+- **Not reached?** You get both marks as they are, and the three weakest places, in the message, on the storyboard and on the watch page. Nothing stops you from posting.
+- **Is their taste yours?** Say what you think of a joke or a clip, on the watch page ("3:12 wrong clip, it doesn't match") or in the chat. It is kept with your words, and the message tells you how often the strangers agreed with you. It is a help, not a proof: you are the one who knows.
+- **Not wanted:** settings `"fun_score": false`: one stranger, no second mark, as before. How many of them: `"strangers"` (the standard mode has one). Walkthroughs and all other videos are as before.
+
 ### storyboard: choose the direction and the opening, see the edit before rendering (0.7.0)
 ```
 python run.py storyboard <project> --choices     # the input for Claude's 3 directions and 3 openings
@@ -2079,6 +2096,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `still_note_s` | `45` | 2.0.0: `polish --check` notes a stretch this long with nothing new on screen; `0`: never |
 | `min_score` | `9.5` | 2.0.0: the critic's score out of 10 an edit must reach; under it, Claude fixes the list and the critic looks again (at most `max_fix_rounds` times). `post` warns under it, never stops. project.json `"min_score"`: this video only |
 | `viewer_looks` | `2` | EK-048 (mode): how often a stranger (a fresh helper) may watch a gaming video that is made to entertain before you do: `2`, `1` or `0` |
+| `strangers` | `3` | (mode) EK-053: so many different strangers each time: `3` (one from the meme pages, a cheeky one, one who came for the game), `2`, or `1` (the first of them) |
+| `fun_score` | `true` | EK-053: what the strangers say makes a second mark, "fun", beside the critic's "clean edit", and both must reach `min_score`; the joke judge also says whether its pick makes it laugh. `false`: one stranger, no fun mark, the critic's score alone decides, as before. project.json `"fun_score"`: this video only |
 | `max_fix_rounds` | `3` | (mode) 2.0.0: rounds of fixes after the critic's first look; then it stops with the honest score. After each round the critic looks again, but only at the pictures that changed. `0`: the first look only (everything goes to your list). 1.4.0's way: `"min_score": 10, "max_fix_rounds": 1` |
 | `screen_text` | `""` | 2.0.0: the language of the words on screen: `"english"`, `"hinglish"` (Roman letters) or `"hindi"` (Devanagari). `""`: not asked yet (a full edit asks once and keeps your answer in `settings.local.json`); until then a guess from the recording |
 | `captions_respell` | `true` | 1.0.0: captions of a video the Hinglish model wrote down use the common spelling ("nahi", "accha", "kyunki"); `false`: the model's own ("nahin", "achchha", "kyonki") |

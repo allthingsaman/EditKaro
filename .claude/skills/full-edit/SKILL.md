@@ -59,7 +59,7 @@ no mode (only the row in the table below), and "only the mistakes out" isn't one
 - **The commands know the mode: do what they print and ask for,** not what you remember from a bigger edit. "No researchers in this video": start none. A block that is not in an input (three ideas for a joke,
   music, looks): it is not part of this video. `mode <project>` says `critic no`: leave step 4.3 out.
 - **A wish is stronger than the mode:** "basic, but with the critic" = basic and project.json `"critic": true`; the same for `"proof_cards"`, `"research": "deep"`, `"broll_only": "all"`, `"joke_versions": 3`,
-  `"viewer_looks": 1`, `"fun_from_picture"`, `"joke_designs"`, `"gaming_music_looks"`. One single thing he asks for in a mode without it (a clip where nobody is named, one song): make it, with `"asked": true` on that entry.
+  `"viewer_looks": 1`, `"strangers": 3`, `"fun_from_picture"`, `"joke_designs"`, `"gaming_music_looks"`. One single thing he asks for in a mode without it (a clip where nobody is named, one song): make it, with `"asked": true` on that entry.
 - **Changed in the middle:** only the steps still to come follow the new word; what is done stays, and nothing is searched or built again because of it. `mode` prints what is half done.
 - **The same in every mode:** the clean cut, the sound and its loudness, private things out, the automatic checks (`qa`, captions), the plan and the storyboards for his yes, Resolve.
 
@@ -135,8 +135,8 @@ stays the same path, with these differences:
 - **The critic** gets four more kinds (a made-up reaction, a missed one, a cut inside a fight or a line of the game, a long empty stretch).
   When it calls a large face made up: that face goes back to `"no"`, without a second opinion.
 - **The fun (EK-040),** polish.json `"fun"` (the polish skill, "2b", its part about the fun): memes, written jokes, words, freezes in grey, black cuts and sounds, from the shelf (`python run.py fun`); after the build
-  look at `polish/fun/sheet.jpg`. Before the critic, one `editkaro-viewer` helper watches the edit as somebody who doesn't know him; repair what it finds boring or not
-  funny, at most two rounds. "No memes in this one": project.json `"gaming_fun": false`.
+  look at `polish/fun/sheet.jpg`. Beside the critic, strangers watch the edit (the `editkaro-viewer` helpers whose `Input:` lines `critic <project>` prints): a video made to entertain has two marks, "clean edit" and "fun",
+  and both must reach 9.5 (EK-053; the polish skill, 2b); repair what nobody laughed at and where they waited. "No memes in this one": project.json `"gaming_fun": false`.
 - **Made to entertain (EK-041):** a video from a stream has no number of memes: the moment decides, and it has music at its moments, labels, looks, viewers' comments and
   an ending card (the polish skill, 2b, "A video made to entertain"); besides his words, one helper who hears nothing looks for the fun in the picture (`fun <project> --look`), and the long
   quiet stretches get a second look (`--quiet`; both EK-052). He says "walkthrough": project.json `"gaming_kind": "walkthrough"` (`stream <stream> --walkthrough`

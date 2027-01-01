@@ -40,6 +40,9 @@ isn't sure, or only one critic saw a must), taste nothing; in a video longer tha
 The critic itself never sees the score (it would pull its opinion). 1.4.0's way back (one round of fixes, whatever the
 score): "min_score": 10, "max_fix_rounds": 1.
 
+EK-053: that score says how clean the edit is, and nothing about fun. A gaming video made to entertain has a second mark, from
+strangers who watch it beside the critic (strangers.py, funscore.py); its rounds end when both reach "min_score", or with both told.
+
 The switch: settings "critic": false (or "no critic" in your message) skips it.
 """
 import argparse
@@ -52,7 +55,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from pathlib import Path
 
-from . import gameviews, modes, oldsources, twoviews, voiceonly
+from . import funscore, gameviews, modes, oldsources, strangers, twoviews, voiceonly
 from .common import die, film_of, fmt_ts, load_json, named_by_content, project_dir, rate, save_json, within
 from .pictures import rule_lines, share_rule
 
@@ -1033,9 +1036,10 @@ def make(pdir, rnd=1, quiet=False):
     from .firstboard import refuse_sketch
     refuse_sketch(timeline, pdir, 'critic')             # 2.1.0: the critic looks at the real clips only
     name = Path(pdir).name
-    watched = viewers(pdir, rnd)
+    watched, known = viewers(pdir, rnd), strangers.saved(pdir, rnd)
     if rnd == 1:
         shutil.rmtree(Path(pdir) / 'critic', ignore_errors=True)
+    strangers.put(pdir, known)
     for later in (Path(pdir) / 'critic').glob('r*'):     # a round made again: the rounds after it are gone
         if later.is_dir() and later.name[1:].isdigit() and int(later.name[1:]) > rnd:
             shutil.rmtree(later, ignore_errors=True)
@@ -1094,6 +1098,7 @@ def make(pdir, rnd=1, quiet=False):
                          '(20 s over each edge, for context)', opening=opening if k == 0 else ())
             packets[f'parts/review-{k + 1:02d}.json'] = {'tiles': [tl['n'] for tl in mine], 'facts': [fc['id'] for fc in fs], **_named_there(opening if k == 0 else ())}
     save_json(d / 'packets.json', packets)
+    asked, why_not = strangers_watch(pdir, timeline, d, tiles, opening)
     if not quiet:
         n_sheets = len(list(d.glob('sheet-*.jpg'))) + len(list((d / 'parts').glob('*.jpg'))) if (d / 'parts').exists() \
             else len(list(d.glob('sheet-*.jpg')))
@@ -1104,9 +1109,24 @@ def make(pdir, rnd=1, quiet=False):
         what = d / 'critic-input.txt' if 'review.json' in packets else d / 'parts'
         print(f'-> the critic\'s input: {what} ({len(packets)} part(s))')
         print(f'next: one editkaro-critic helper per part (fresh, all at once), then  python run.py critic {name} --check')
-        if said := stranger_line(pdir, timeline, len(watched)):
+        if asked:
+            print('\n'.join([f'and the strangers (look {strangers.seen(pdir) + 1} of at most {looks(pdir)} in the whole edit; the polish skill, 2b); `--check` takes their answers too:', *strangers.start_line(asked)]))
+        elif said := why_not or stranger_line(pdir, timeline, len(watched)):
             print(said)
     return len(packets)
+
+
+def strangers_watch(pdir, timeline, folder, tiles, opening=()):
+    """EK-053: a gaming video made to entertain: the strangers' inputs of this round, when a look is due: (the files, or [] and why not). ([], '') = another
+    kind of video, or settings "fun_score": false."""
+    if not strangers.counts(pdir, timeline):
+        return [], ''
+    most, seen, fun = looks(pdir), strangers.seen(pdir), funscore.of(pdir)
+    if seen >= most:
+        return [], 'no stranger watches it in this round: ' + (f'they watched it {seen} time(s), at most {most}' if most else modes.why(pdir, 'viewer_looks'))
+    if fun and not fun['under']:
+        return [], f"no stranger watches it in this round: fun {fun['total']:.1f}, at least {fun['min']:g}"
+    return strangers.write(pdir, timeline, folder, tiles, opening or opening_tiles(pdir, timeline, tiles)), ''
 
 
 def looks(pdir):
@@ -1197,6 +1217,7 @@ def settle(doc, seconds, rnd, last, least):
     sc = score(fix + pend + mine, seconds)
     reached = sc['total'] >= least - 1e-9 and not sc['must_left']
     final = not (pend and not last) and (not (fix or pend) or reached or last)
+    final = final and (last or not more_fun(doc))         # EK-053: clean is not enough in a video made to entertain
     if final and (fix or pend):
         for f in fix:
             n = f.get('note')
@@ -1216,6 +1237,12 @@ def settle(doc, seconds, rnd, last, least):
     return doc
 
 
+def more_fun(doc):
+    """EK-053: is the fun mark of the last look under the bar, and may the strangers look once more?"""
+    fun = doc.get('fun')
+    return bool(fun and fun['under'] and fun['again'])
+
+
 def _seconds(pdir):
     return float((load_json(Path(pdir) / 'timeline.json', {}) or {}).get('duration') or 0.0)
 
@@ -1229,12 +1256,15 @@ def owner_score(pdir):
         return None
     least = float(sc.get('min', MIN_SCORE))
     return {'line': score_line(sc, rules='your rules'), 'total': sc['total'], 'min': least,
-            'under': sc['total'] < least - 1e-9, 'round': doc.get('round'), 'final': bool(doc.get('final'))}
+            'under': sc['total'] < least - 1e-9, 'round': doc.get('round'), 'final': bool(doc.get('final')), 'fun': funscore.of(pdir)}
 
 
 def score_warning(pdir):
     """posting: one line when the critic's score was under the bar (a warning, never a stop), or None."""
     s = owner_score(pdir)
+    if s and s['fun'] and s['fun']['under']:              # EK-053
+        return (f"{funscore.both(s['fun'], s['total'])} of 10, under the {s['min']:g} EditKaro aims for (the weakest places were in its report): if you like it as it is, "
+                'post away; this never stops posting')
     if not s or not s['under']:
         return None
     return (f"the critic scored EditKaro's edit {s['total']:.1f} / 10, under {s['min']:g} (its list was on the "
@@ -1338,6 +1368,7 @@ def merge(pdir, quiet=False):
                 doc['problems'] = [x for x in doc.get('problems') or [] if x.get('kind') != 'face_gone']
     if second is not None:
         probs += _check_review(in_the_opening(second, looked), looked, 'second.json')
+    probs += strangers.wrong(d)                            # EK-053: the strangers of this round
     if probs:
         for p in probs:
             print('PROBLEM', p)
@@ -1456,6 +1487,9 @@ def merge(pdir, quiet=False):
     if rnd > 1:
         out['seen'] = (old.get('seen') or []) + out['seen']
         out['good'] = (old.get('good') or []) + out['good']
+    strangers.take(pdir, d, rnd)
+    if fun := funscore.of(pdir):                          # EK-053: the second mark of a video made to entertain
+        out['fun'] = fun
     settle(out, float(timeline.get('duration') or 0.0), rnd, last, least)
     for it in out['fix'] + out['pending'] + out['for_you']:                  # (where it is in his recording: a later cut moves it)
         if 'rec' not in it and (rec := _recorded_at(timeline, it['t'])) is not None:
@@ -1574,6 +1608,9 @@ def report(pdir, doc):
     n_must = sum(1 for f in fix if f['how_bad'] == 'must')
     least, most = rounds_cfg(pdir)
     rnd = doc.get('round') or 1
+    fun = funscore.of(pdir)                               # EK-053: both marks first, each by its name
+    if fun:
+        print(f"-> {funscore.both(fun, (doc.get('score') or {}).get('total'))}  (both have to reach {least:g})")
     print(f"-> the critic, round {rnd} of at most {1 + most}: {len(fix)} to fix ({n_must} must, {len(fix) - n_must} "
           f"should), {len(pend)} waiting for a second look, {len(mine)} for the owner to look at"
           + (f", {len(doc.get('done') or [])} fixed" if doc.get('done') else ''))
@@ -1589,20 +1626,29 @@ def report(pdir, doc):
                 print(f"   {f['id']:<4} {f['how_bad']:<6} B{f.get('beat')} {f['at']}  {f['what']}"
                       + (f"  -> {f['fix']}" if f.get('fix') else '') + (f"  ({f['note']})" if f.get('note') else '')
                       + (f"  [{', '.join(f['ids'])}]" if f.get('ids') else ''))
-    name = Path(pdir).name
+    name, more = Path(pdir).name, bool(fun) and more_fun({'fun': fun}) and not doc.get('final')
+    if fun:
+        print('\n'.join('   ' + ln for ln in funscore.report(pdir, strangers.last(pdir), fun)))
     if pend:
         print(f'next: python run.py critic {name} --second  (a fresh helper), then --check again'
               '\n      (changed already since the critic saw it: no second look, --again sees it as it is now)')
     elif fix:
         print(f"next: {'under ' + format(least, 'g') + ': ' if sc else ''}fix them (plan.json, the picks, polish.json; "
               f'then broll --place and polish --build), --skip what goes against the plan or his words, then  python '
-              f'run.py critic {name} --again  (round {rnd + 1} of at most {1 + most})')
+              f'run.py critic {name} --again  (round {rnd + 1} of at most {1 + most})'
+              + ('; what nobody laughed at goes too, or something better comes in its place' if fun and fun['to_go'] else ''))
+    elif more:
+        print(f"next: the edit is clean, and not funny enough yet (fun {fun['total']:.1f}, under {least:g}): take out what nobody laughed at, or put something better in its place (what they wanted stands "
+              f'beside it), shorten where they waited; polish --build, then  python run.py critic {name} --again  (round {rnd + 1} of at most {1 + most}; fresh strangers)')
     else:
         if sc and sc['total'] < float(sc.get('min', least)) - 1e-9:
             print(f"-> the rounds are over at {sc['total']:.1f}, under {float(sc.get('min', least)):g}: tell him the "
                   'honest score and what needs him (his list, on the storyboard)')
         elif sc:
             print(f"-> {sc['total']:.1f}: at least {float(sc.get('min', least)):g}, the rounds are over")
+        if fun and fun['under']:
+            print(f"-> fun {fun['total']:.1f}, under {fun['min']:g}" + (': no stranger looks again in this edit' if not fun['again'] else '') + '. What most of them got nothing from may still go '
+                  '(say so: the mark stays as they gave it). Tell him both marks and the three weakest places, as they are')
         print(f'next: the storyboard (python run.py storyboard {name}): it shows the score and his list')
 
 

@@ -76,7 +76,7 @@ class Jokes(Work):
     def answer(self, **picks):
         """The judge's answer: the text of the idea it takes, or 'none'. -> what take() says"""
         asked, out = load_json(fj.folder(self.p) / 'asked.json')['moments'], []
-        save_json(fj.folder(self.p) / 'judge.json', {'moments': {m: {'pick': 'none' if (t := picks[q['id']]) == 'none' else fj.LETTERS[q['texts'].index(t)], 'why': 'because the sea is so big there'}
+        save_json(fj.folder(self.p) / 'judge.json', {'moments': {m: {'pick': 'none' if (t := picks[q['id']]) == 'none' else fj.LETTERS[q['texts'].index(t)], 'why': 'because the sea is so big there', 'laugh': 'smiled'}
                                                                  for m, q in asked.items()}})
         self.assertTrue(fj.take(self.p, out.append), out)
         return '\n'.join(out)
@@ -320,7 +320,7 @@ class TheAnswer(Jokes):
     def test_a_habit_is_told(self):
         asked = {f'M{n}': {'id': f'U{n}', 't': n, 'place': f'w{n}', 'line': 'L1', 'after': 0.0, 'happens': 'x', 'signs': ['a', 'b'], 'texts': ['a', 'b']} for n in range(1, 11)}
         save_json(fj.folder(self.p) / 'asked.json', {'moments': asked})
-        save_json(fj.folder(self.p) / 'judge.json', {'moments': {m: {'pick': 'A', 'why': 'this one is the funniest'} for m in asked}})
+        save_json(fj.folder(self.p) / 'judge.json', {'moments': {m: {'pick': 'A', 'why': 'this one is the funniest', 'laugh': 'laughed'} for m in asked}})
         said = []
         fj.take(self.p, said.append)
         self.assertIn('more a habit than a choice', '\n'.join(said))
@@ -329,7 +329,7 @@ class TheAnswer(Jokes):
         self.plan(entry())
         self.assertIn('Start ONE fresh editkaro-joke-judge', self.command(self.p.name, '--judge'))
         q = load_json(fj.folder(self.p) / 'asked.json')['moments']['M1']
-        save_json(fj.folder(self.p) / 'judge.json', {'moments': {'M1': {'pick': fj.LETTERS[q['texts'].index('Toll: 40 rupaye')], 'why': 'the sea as a toll road'}}})
+        save_json(fj.folder(self.p) / 'judge.json', {'moments': {'M1': {'pick': fj.LETTERS[q['texts'].index('Toll: 40 rupaye')], 'why': 'the sea as a toll road', 'laugh': 'laughed'}}})
         self.assertIn('Toll: 40 rupaye', self.command(self.p.name, '--judge'))
         self.assertIn('nothing to judge', self.command(self.p.name, '--judge'))
 
@@ -383,7 +383,8 @@ class HisWords(Jokes):
 
     def test_a_line_with_its_time(self):
         said = self.send('0:15 haha this is very good\n0:26 not funny, remove it\n0:32 I love this duck')
-        self.assertEqual(self.liked(), {'Toll: 40 rupaye': True, 'Lanka ka bijli bill': False})      # (the duck is no written joke)
+        self.assertEqual(self.liked(), {'Toll: 40 rupaye': True, 'Lanka ka bijli bill': False, 'duck': True})      # (EK-053: a clip too)
+        self.assertEqual([r.get('clip') for r in fj.loved()], [None, None, 'duck'])
         got = fj.loved()[0]
         self.assertEqual((got['why'], got['project'], got['at'], got['joke'], got['by']), ('haha this is very good', self.p.name, '0:14', 'U1', 'the watch page'))
         self.assertIn('Hanuman leaps over the sea; he said: "Hanuman jumps', got['moment'])

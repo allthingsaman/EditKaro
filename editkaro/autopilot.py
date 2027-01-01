@@ -72,7 +72,7 @@ def sign(pdir, note):
 
 def missing(pdir, timeline=None):
     """What has to happen before the finished video may be saved ([] = ready)."""
-    from . import critic, fun, modes, opening, storyboard
+    from . import critic, fun, modes, opening, storyboard, strangers
     pdir = Path(pdir)
     timeline = timeline or load_json(pdir / 'timeline.json')
     if not timeline:
@@ -83,8 +83,8 @@ def missing(pdir, timeline=None):
     if looked and not (load_json(pdir / 'critic' / 'fixes.json', {}) or {}).get('final'):
         out.append(f'the critic has not finished: python run.py critic {name}')
     if full and critic.looks(pdir) and (looked or modes.decided(pdir, 'viewer_looks')[1] == 'video'):
-        if fun.entertaining(pdir) and timeline.get('gaming') and not any(list((pdir / 'critic').glob(g)) for g in ('r*/viewer.json', 'viewer-*.json')):
-            out.append('nobody watched it as a stranger: one editkaro-viewer helper (the polish skill, 2b)')
+        if fun.entertaining(pdir) and timeline.get('gaming') and not strangers.watched(pdir):
+            out.append('nobody watched it as a stranger: ' + (f'python run.py critic {name} writes what the editkaro-viewer helpers read' if strangers.on(pdir) else 'one editkaro-viewer helper') + ' (the polish skill, 2b)')
     if full and opening.waits(pdir):                        # EK-052
         out.append(f'nobody looked whether something is seen in every part of its opening: python run.py stream {name} --opening')
     qa = load_json(pdir / 'qa.json', {}) or {}
@@ -112,6 +112,22 @@ def video_file(pdir):
     return next((p for p in (Path(pdir) / 'preview.mp4', Path(pdir) / 'clean.mp4') if p.is_file()), None)
 
 
+def marks(pdir):
+    """EK-053: the two marks of a video made to entertain, each by its name, and where it loses most while the fun is under the bar: {'line', 'under', 'places':
+    [{'t' (finished video), 'what'}]}; None for every other video."""
+    from . import critic, funscore
+    from .timeline import later
+    fun = funscore.of(pdir)
+    if not fun:
+        return None
+    clean, timeline = critic.owner_score(pdir), load_json(Path(pdir) / 'timeline.json') or {}
+    line = (f"Clean edit {clean['total']:.1f} of 10, fun {fun['total']:.1f} of 10" if clean else f"Fun {fun['total']:.1f} of 10") + f" ({fun['people']} watched it)"
+    under = fun['under'] or bool(clean and clean['under'])
+    gone = lambda x: ' (changed after they watched it)' if x['id'] and x['id'] in fun['changed'] else ''      # noqa: E731
+    return {'line': line + (f", and I aim for {fun['min']:g} in both" if under else ''), 'under': fun['under'], 'agree': funscore.told_agreement(pdir),
+            'places': [{'t': later(timeline, x['t']), 'what': x['what'] + gone(x)} for x in fun['places']] if fun['under'] else []}
+
+
 def unsure(pdir, timeline=None):
     """What EditKaro is not sure about, a line each (the message and the watch page say the same)."""
     from . import bgblur, critic, storyboard, unclear
@@ -120,7 +136,7 @@ def unsure(pdir, timeline=None):
     timeline, more = timeline or load_json(pdir / 'timeline.json') or {}, []
     if not timeline:
         return more
-    if s := critic.owner_score(pdir):
+    if (s := critic.owner_score(pdir)) and not s['fun']:      # (EK-053: with a fun mark both stand at the top: marks())
         more.append(f"The critic gives it {s['total']:.1f} of 10" + (f", under the {s['min']:g} I aim for" if s['under'] else ''))
     if storyboard.full_edit(timeline):
         listed = critic.owner_list(pdir)
@@ -149,6 +165,10 @@ def report(pdir, timeline=None):
     f = video_file(pdir)
     out = [f"**{title}** is {'ready' if f else 'edited'}: {fmt_ts(later(timeline, float(timeline['duration'])))}{source}.",
            f'The video: {f.resolve()}' if f else 'The video file is not saved yet.']
+    if two := marks(pdir):                                  # EK-053
+        out.append(two['line'] + '.')
+        out += ['It loses most of its fun here:', *(f"- {fmt_ts(x['t']).split('.')[0]}: {x['what']}" for x in two['places'])] if two['places'] else []
+        out += [two['agree'] + '.'] if two['agree'] else []
     if said := modes.line(pdir, p):                         # EK-048: how much work went in, and the word for more
         out.append(said)
     left = missing(pdir, timeline)

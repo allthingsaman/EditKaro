@@ -31,6 +31,13 @@ First read all ideas of the moment. Then ask of **each**, as if it were the only
 What is weak: it says again what he just said, or what everybody sees. It explains itself. It is only loud, or only a well-known line without a reason to be here. It is about something the viewer can't know. A
 beautiful drawing doesn't save it.
 
+**And then the second question: does your pick make you laugh?** Being the best of three is no reason to be there. Look at your pick once more, alone, with what a friend who isn't laughing would say against it ("he just said that himself",
+"it fits, and?", "I have seen that line everywhere"), and say in `"laugh"` what it really does to you:
+- `laughed`: you make a sound, or you would show it to somebody;
+- `smiled`: your face really moves. Not "I see the idea", not "that is well made";
+- `nothing`: you see what it means, and your face stays as it is. Then the moment stays without a joke, and that is right: it helps nobody when the best of three weak ones comes.
+Anything can be explained until it sounds funny, and a viewer explains nothing. What people laugh at is mostly "that is me" and "he did NOT just say that", less often a clever thought.
+
 **`none`** when even the best one wouldn't make you smile. The moment then stays as it is, and a moment without a joke is better than a weak joke. It is no polite way out, and no proof of being strict: say it when it is
 true, and only then.
 
@@ -43,17 +50,20 @@ What does **not** count:
 - rough words, politics, a religion, a double meaning: judge only whether it is funny;
 - that people say a line a lot right now (the input tells you what it means): it still has to fit this second.
 
+A line `THE SAME LOOK AGAIN IN THIS VIDEO` counts how often one way of showing a joke is used or offered: the eighth message on a phone is no surprise any more; its words have to do all the work.
+
 You read the moments in the order of the video, and a viewer remembers. The same joke a second time is weaker, unless it grows or comes back at just the right second.
 
 ## Write
 The file the `WRITE` line names:
 ```json
 {"moments": {
-  "M1": {"pick": "B", "why": "the monkeys carry stones all day and the smallest one asks for his lunch break: he looks exactly like that"},
+  "M1": {"pick": "B", "laugh": "laughed", "why": "the monkeys carry stones all day and the smallest one asks for his lunch break: he looks exactly like that"},
   "M2": {"pick": "none", "why": "C is the best of them, but it only says again that the bridge fell"},
   "M3": {"pick": "I don't get it", "why": "all of them are about a ring, and I see no ring and heard of none"}}}
 ```
 - Every moment gets its answer. `pick`: the letter of one idea, `"none"`, or `"I don't get it"`.
+- `laugh`: with every letter: what your pick does to you (`laughed`, `smiled` or `nothing`). Not with `none` and `I don't get it`.
 - `why`: one sentence, simple English: what makes you laugh, or what is wrong with the best one.
 
 Write nothing but this file, and look at no other files: your job is this input. Answer with one line: how many moments, how many `none`, how many you didn't get.

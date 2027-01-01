@@ -771,6 +771,11 @@ def critic_score(pdir):
     if not s:
         return None
     rounds = max(0, int(s.get('round') or 1) - 1)
+    if fun := s['fun']:                                   # EK-053: two marks, each by its name
+        from . import funscore
+        low = funscore.weakest_lines(pdir, fun)
+        return (f"clean edit {s['line']}" + (f" (under {s['min']:g} after {rounds} round{'s' if rounds != 1 else ''} of fixes: what needs you is in the list below)" if s['under'] else '')
+                + f"; fun {fun['line']}, from {fun['people']}" + (f", under {fun['min']:g}. It loses most here (times of the finished video): {'; '.join(low)}" if low else ''))
     return s['line'] + (f" (under {s['min']:g} after {rounds} round{'s' if rounds != 1 else ''} of fixes: what needs "
                         'you is in the list below)' if s['under'] else '')
 
