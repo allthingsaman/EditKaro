@@ -72,7 +72,7 @@ def looks(pdir, extra=True):
 
 def last(pdir):
     got = looks(pdir)
-    return max(got, key=lambda r: str(r.get('made'))) if got else None
+    return max(got, key=lambda r: (str(r.get('made')), r['n'])) if got else None
 
 
 def seen(pdir):
@@ -336,7 +336,7 @@ def habits(look):
 # ---------------------------------------------------------------- outside the rounds
 
 def watch_folder(pdir):
-    return Path(pdir) / 'polish' / 'fun' / 'watch'
+    return Path(pdir) / 'polish' / 'strangers'           # (not in polish/fun: a build clears what it did not make there)
 
 
 def watch(pdir, again=False, say=print):
