@@ -193,6 +193,14 @@ class TheInput(Jokes):
         self.assertIn('    HARD TO HEAR: the game\'s line just before this ("Come back!")', text)
         self.assertEqual('\n'.join(ln for ln in text.splitlines() if 'HARD TO HEAR' not in ln).split(), before.split())
 
+    def test_what_a_character_of_the_game_said_just_before(self):
+        before = self.ask(entry())[1]
+        with mock.patch('editkaro.gameheard.spoken', lambda p, tl: [(1.0, 3.0, 'Long ago.'), (10.5, 13.0, 'Who let the monkey in?')]):
+            text = self.ask(entry())[1]
+        self.assertIn('    in the game just before: "Who let the monkey in?"', text)
+        self.assertNotIn('Long ago', text)
+        self.assertEqual('\n'.join(ln for ln in text.splitlines() if 'in the game just before' not in ln).split(), before.split())
+
     def test_the_writer_hears_whom_the_judge_is(self):
         with mock.patch.object(fj, 'stranger', lambda: False):
             before = fj.lines(self.p)
