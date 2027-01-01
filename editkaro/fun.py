@@ -13,6 +13,8 @@ edited gaming videos place them (measured: docs/knowledge/gaming.md, "The fun").
     python run.py fun <project> --judge        three ideas for a written joke, a fresh judge picks one (EK-045, funjokes.py)
     python run.py fun <project> --look         what is funny in the picture, seen by a helper who hears nothing (EK-052, funseen.py)
     python run.py fun <project> --quiet        the long stretches without anything;  --count: how much there is, beside earlier videos (EK-052)
+    python run.py fun --shelf ["can't wait"]   the film lines for a kind of moment (EK-054, funshelves.py; --sort, --fill)
+    python run.py fun <project> --shelves      which film line suits which scene: two fresh helpers choose;  --pick S3 "<film>, <the line>": one he names
     python run.py fun --loved                  the written jokes the owner praised or refused, in his words (EK-045)
     python run.py fun --proof <folder>         old jokes beside new ones, and he doesn't know which is which (EK-045, jokeproof.py)
     python run.py fun --out <id>               off the shelf (the file stays, it is never offered again)
@@ -720,6 +722,8 @@ def _check(pdir, plan, timeline, anchor, words):
         more_problems, more_notes = _free_check(pdir, jobs)
         problems, notes, big = problems + more_problems, notes + more_notes, []
         from . import funseen
+        from . import funshelves
+        notes += funshelves.check(pdir, plan)              # EK-054: the film lines that were chosen, and are they in it?
         notes += funseen.check(pdir, plan, timeline)        # EK-052: did somebody look for the fun in the picture, and at the quiet stretches?
     for a, b in zip(big, big[1:]):
         end = a['t'] + (0 if a['stop'] else a['s'])
@@ -1481,6 +1485,8 @@ def _lines_free(pdir, timeline, want):
     from . import funnow
     L += funnow.lines(pdir)                                 # EK-045: what people laugh about now ([] when it is switched off)
     from . import funjokes, funseen
+    from . import funshelves
+    L += funshelves.lines_for(pdir)                         # EK-054: the film lines two choosers picked for its scenes, or how to ask them ([] when it is switched off)
     L += funseen.lines(pdir, timeline)                      # EK-052: what somebody who heard nothing saw in the pictures ([] when it is switched off)
     L += funjokes.lines(pdir)                               # EK-045: three ideas for a written joke, and what he said about earlier ones (the same)
     if not rows:
@@ -1616,6 +1622,11 @@ def main():
     ap.add_argument('--again', nargs='*', metavar='U7', help='--fresh: also when it was done today; --fill: also when the library has something already; --judge: judged once more, all of them or these; --look: a new look')
     ap.add_argument('--fill', action='store_true', help='EK-049: the first set of memes, sounds and music, for an empty shelf (by itself with the first gaming video)')
     ap.add_argument('--cheeky', action='store_true', help='--fill: the cheeky set (EK-053): flirting, double meanings, somebody caught; by itself when a video lives from such jokes')
+    ap.add_argument('--shelf', nargs='?', const='', metavar='KIND', help='EK-054: the shelves of film lines, one for each kind of moment; with a kind: its lines; --sort: clips nobody sorted yet; --fill: fetch what is missing')
+    ap.add_argument('--sort', action='store_true', help='--shelf: packets for the helpers that put clips on their shelves, or their answers')
+    ap.add_argument('--shelves', action='store_true', help='EK-054, with a project: the input for the two who choose a film line for each scene, or (when they answered) what they chose; --again: anew')
+    ap.add_argument('--pick', nargs=2, metavar=('S3', 'FILM, LINE'), help='EK-054, with a project: a film line he names for a scene (or a kind of moment): looked for by its words, kept as his')
+    ap.add_argument('--scene', nargs=3, metavar=('S3', 'first|no|never', 'ID'), help='EK-054, with a project: what he said about a clip for that scene')
     ap.add_argument('--status', action='store_true', help='--fill: how far it is, and what waits for one look')
     ap.add_argument('--right', metavar='1,4,7', help='--fill: these of the sheet are what they should be ("4=0.5-3.2": only these seconds)')
     ap.add_argument('--wrong', metavar='2,3', help='--fill: these are something else (numbers of the sheet, or the id of one in the library)')
@@ -1655,6 +1666,10 @@ def main():
     if x.proof:
         from . import jokeproof
         jokeproof.command(x)
+        return
+    if x.shelf is not None or x.shelves or x.pick or x.scene:
+        from . import funshelves
+        funshelves.command(x)
         return
     if x.tone is not None:
         from . import funtone

@@ -198,6 +198,18 @@ these numbers, code keeps them; "without the card in this video" = project.json 
      - Every entry says `"from": "picture"` or `"words"` (with several ideas: each idea says it), one from the look also `"seen": "P34"`. He sees later which kind he likes.
      - `comes back`: a running joke (`"running": true`) when the thing is there three times or more and each time adds something: first a name, then a voice, last a place on the end card.
      - No line `JOKES FROM THE PICTURE` in the input: switched off (mode "basic", or his setting); go on without it.
+  1c. **Then the film lines (EK-054; the input has the block `FILM LINES`; not there: switched off, go on).** At some moments a friend on the sofa would shout a line from a film. Which one is not chosen out of the long list: a moment is first a **kind** of moment
+      (staring, can't wait, hopes crushed ...), every kind has a shelf of lines, and two fresh helpers who see the scene take the one that says what is there.
+      - Write `polish/shelves/scenes.json` from your list and the finder's: **every** moment that is funny or could be, each with its anchor, one plain sentence of what is to be seen and who feels what (no joke, no wish), and one to three kinds. The input shows the format and all kinds.
+        Name what happens, also the quiet side of it: who looks, who waits, who swallows.
+      - `python run.py fun <project> --shelves` makes the pictures and prints two lines. Start **two fresh `editkaro-line-chooser` helpers, both at once,** each with its own `Input:` line and not one word more (type not available yet: a general helper with "You are the EditKaro line chooser: read
+        .claude/agents/editkaro-line-chooser.md and do exactly that", then the same line; the rule about what they may not know, below at the strangers, holds here too).
+      - The same command again takes both answers and prints each chosen line as an entry for `"fun"`, ready to copy (`"shelf": "S3"` stays on it: that is how he is asked later). Both took the same: it stands. Not the same: **open**, the better one stands there and he is asked on the watch page; nothing waits.
+        `no line fits`: a written joke, his large face, or nothing.
+      - **One scene can hold two lines** when they are about different people and stand on different seconds: one on who comes in, one on the faces of those who see it. Beside a line stands no written joke of yours about the same thing.
+      - A line about his own face wants his face: a `faces` entry first, the line right after it.
+      - Look at every chosen line once yourself when the video is built. One that only belongs to the mood, not to the scene, goes out with its reason: `"taken_out": {"S4": "why"}`.
+      - Nothing is searched on the internet now. What the shelves miss is fetched beside the edit. Only a line **he** names is looked for at once: `python run.py fun <project> --pick S3 "<film>, <the line>"`.
   2. For each: funny by itself? His large face, at most one short sound. Needs help? **One** of the three choices. Look for the clip whose words answer **his** words:
      `python run.py fun --find "<two or three of his words, a feeling, or a kind of moment>"`; the lists in the input are only the first of each feeling.
   3. Then the music: every chase, wait, sneaking part, sad fail and win gets its piece (`"kind": "music", "mood": "chase", "until": ...`), stopped with the moment, dead

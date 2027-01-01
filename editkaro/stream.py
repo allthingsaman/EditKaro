@@ -227,10 +227,11 @@ def start(what, to=None, name=None, lang=None, words=None):
     after_ingest(pdir)
     chat.ensure(pdir)
     if entertains(p):                                       # EK-041: the memes are fresh before the edit needs them
-        from . import funfill, funfresh, funlook
+        from . import funfill, funfresh, funlook, funshelves
         funlook.beside()                                    # EK-045: ... and so is what people laugh about now
         if not funfill.beside(pdir):                        # EK-049: an empty library gets its first set
             funfresh.beside()
+            funshelves.beside()                            # EK-054: film lines the shelves still miss
     return pdir
 
 

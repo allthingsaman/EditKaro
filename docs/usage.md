@@ -22,6 +22,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "basic, but with the critic" / "B-roll only for the films and people I name" | EK-048: one thing more or less than the mode has: your wish is stronger |
 | "no plan, just edit" | 1.3.0: no plan for this video: 3 directions and 3 openings to pick, as before |
 | "no critic" | 1.4.0: no critic for this video: straight from polish to the storyboard |
+| "this line from <film> at 2:10" / "not that clip here" / "this video is 18+" | EK-054: the film line for a moment (`fun <project> --pick`, `--scene`; `"adult_humour": "18+"`) |
 | "let strangers watch it again" / "how funny is it?" / "U4 is not funny, the clip doesn't match" | EK-053: the fun mark of a video made to entertain (`fun <project> --watch`, `--score`) / your own verdict on one joke or clip, kept in your words and compared with theirs (`--said`, `--agree`) |
 | "quick B-roll" · "research deeply" | 1.5.0: the plain B-roll search for this video, no researchers · the researchers (the default) |
 | "no Gemini" · "set up Gemini" | 1.5.0: Gemini doesn't map this video's B-roll sources · Claude tells you where keys.json is, and you paste your Gemini key into it yourself |
@@ -216,6 +217,12 @@ python run.py fun <project> --tone               what this video lives from, and
 python run.py fun --fill --cheeky                the cheeky set now: flirting, double meanings, somebody caught (EK-053; by itself when a video lives from them). Its clips wait until their pictures were looked at once: never anybody under 18
 python run.py fun <project> --heard              the game's line before each joke: can it be heard, or do you talk over it? (EK-053)
 python run.py fun <project> --watch              strangers watch it as it is now: the fun mark (EK-053); the same command again takes what they said
+python run.py fun --shelf                        the kinds of moments and how many film lines stand on each (--shelf "can't wait": one of them, his own picks first) (EK-054)
+python run.py fun --shelf --fill                 film lines that are known and not there yet are fetched, heard, and wait for one look (by itself beside a gaming video, once a week at most)
+python run.py fun --shelf --sort                 clips nobody sorted yet, as packets for helpers; again: their answers
+python run.py fun <project> --shelves            two helpers choose the film line for each funny scene of this video; again: what they chose (EK-054)
+python run.py fun <project> --pick S3 "<film>, <the line>"      a line you name: found by its words, and kept for scenes like it
+python run.py fun <project> --scene S3 first <clip>      what you say about a clip for one scene: first, no (not in this scene), never
 python run.py fun <project> --score              their last look: what nobody laughed at, the three weakest places (--score --videos <a> <b>: a line each)
 python run.py fun <project> --said U4 refused --why "the clip does not match"     your own verdict on a joke or a clip (or: liked)
 python run.py fun <project> --agree              how often the strangers met a joke the way you did
@@ -237,6 +244,16 @@ adds: anybody fully naked, pornography, anybody under 18 in such a way, a real c
 - **You see where they are:** every cheeky place EditKaro added is named on top of the storyboard.
 - **Not in this video:** "no adult jokes in this one". Never: settings `"adult_humour": false`. What you and your friends say stays as it is, always.
 - **A joke that is taken out leaves a hole:** when a clip goes out in a round of repairs, `polish --check` asks for another one at that place, or for one line why it is funnier without.
+
+**Which film line would a friend shout here? (EK-054)** A moment is first a *kind* of moment: staring at somebody, can't wait, hopes crushed, caught ... 38 of them. Each kind has a shelf of short film lines in your gaming library. For a video made to
+entertain Claude names the funny scenes, and two helpers who see the pictures, your faces large, each choose the line that says what is happening there, or none.
+- **Both choose the same:** that line stands in the video. **They don't agree:** the better one stands there, and on the watch page you find "Which film line here?": two to four small clips to play, and one click. Nothing waits for your answer; a changed line goes in when
+  you send your notes. Without autopilot the question comes with the storyboard.
+- **"Not in this scene" is not "never".** A clip can be right for that kind of moment and wrong here. It stays on its shelf. Only "never" takes it off.
+- **You have a line in mind?** "At 2:10 the line from <film>: <the words>". It is looked for by its words, put there, and kept as your first choice for scenes like it.
+- **"This video is 18+":** project.json `"adult_humour": "18+"` (settings: for all). At a flirt or a double meaning the bolder line is looked at first. Nobody naked, no pornography, nobody under 18 in such a way: that holds here too.
+- **Nothing is searched while your video is edited.** The shelves fill beside it, at most once a week, slowly, and every new clip is heard and looked at once before it is offered.
+- **Not wanted:** settings `"film_shelves": false` (the editor chooses from the library alone, as before); never asked: `"ask_film_lines": false`. The basic mode leaves it out.
 
 **The music doesn't repeat itself (EK-045).** One video plays 16 to 29 pieces, so the same ones wore out fast. Now the pieces **no video of yours had yet** are offered first, then those that were in the fewest, and
 what your last three videos played comes last; two versions of one video count as one. Every video begins with other pieces, and two of the same maker don't stand side by side.
@@ -2014,7 +2031,9 @@ never put on GitHub, and stays when you update EditKaro.
 | `gaming_gameplay` | `true` | EK-051: in a video from a stream, good gameplay counts too, also where you say nothing; the story decides what of it comes in. `false`: scenes are rated by what you say, as before |
 | `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |
 | `voice_model` | nothing | EK-047: where the voice model lies when you have it already: a folder with `env`, `code` and `weights` in it, or `{"python": "...", "code": "...", "weights": "..."}`. EditKaro only reads it. Nothing: EditKaro's own cache (`myvoice --get-model`) |
-| `adult_humour` | `true` | EK-053: EditKaro adds cheeky, double-meaning and controversial jokes, clips and sounds where a video has room for them (never anybody fully naked, pornography, or anybody under 18 in such a way). `false`: none; what you say yourself always stays. One video: "no adult jokes in this one" |
+| `film_shelves` | `"new"` | (mode) EK-054: film lines come from a shelf for each kind of moment, and two helpers who see the scene choose one. `"new"`: in videos begun from 1 January 2027 on; `true`: all; `false`: as before |
+| `ask_film_lines` | `true` | EK-054: where the two helpers don't agree you find the question on the watch page; `false`: never |
+| `adult_humour` | `true` | EK-053: EditKaro adds cheeky, double-meaning and controversial jokes, clips and sounds where a video has room for them (never anybody fully naked, pornography, or anybody under 18 in such a way). `"18+"` (EK-054): this video is for adults, at a flirt the bolder line first; the same limits. `false`: none; what you say yourself always stays. One video: "no adult jokes in this one" |
 | `fun_starter` | `true` | EK-049: your first gaming video fetches a first set of memes, sounds and music (about 125 MB), once, beside the edit. `false`: only with `fun --fill`, or your own folder |
 | `fun_now` | `true` | EK-045: before a stream is edited, what people in India laugh about now is looked up, and the editor gets the list. `false`: no list, the edit is planned as before |
 | `fun_now_days` | `7` | EK-045: ... again when it is this many days old |

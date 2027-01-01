@@ -121,6 +121,10 @@ def put_on(pdirs):
         save_json(path_of(pdir), doc)
         poster(pdir)
         card_pictures(pdir)
+        from . import funshelves
+        for x in funshelves.open_ones(pdir):                 # (the clips of a question play on the page that opens by a double click too)
+            for c in x['lines']:
+                funshelves.small(pdir, c['id'], c['file'])
 
 
 def listed():
@@ -246,14 +250,14 @@ def draft_of(pdir):
 
 def facts(pdir):
     """Everything the page says about one video."""
-    from . import autopilot, viewers
+    from . import autopilot, funshelves, viewers
     from .timeline import rate
     pdir = Path(pdir)
     p, doc, t = load_json(pdir / 'project.json', {}) or {}, load_json(path_of(pdir), {}) or {}, load_json(pdir / 'timeline.json', {}) or {}
     w, h = int(t.get('width') or 1920), int(t.get('height') or 1080)
     return {'project': pdir.name, 'title': p.get('video_name') or p.get('title') or pdir.name, 'seconds': duration(pdir), 'film': film(pdir), 'look': places(pdir),
             'done': done_rows(pdir), 'decided': autopilot.rows(pdir), 'unsure': autopilot.unsure(pdir), 'beats': beats(pdir), 'tall': h > w, 'shape': f'{w}/{h}',
-            'fps': float(rate(t['fps'])) if t.get('fps') else 30.0, 'poster': (pdir / 'watch' / 'poster.jpg').exists(), 'good': doc.get('good'), 'draft': draft_of(pdir), 'kin': kin(pdir), 'viewers': viewers.page(pdir), 'marks': autopilot.marks(pdir),
+            'fps': float(rate(t['fps'])) if t.get('fps') else 30.0, 'poster': (pdir / 'watch' / 'poster.jpg').exists(), 'good': doc.get('good'), 'draft': draft_of(pdir), 'kin': kin(pdir), 'viewers': viewers.page(pdir), 'lines': funshelves.open_ones(pdir), 'marks': autopilot.marks(pdir),
             'waits': [r for r in doc.get('feedback') or [] if not r.get('good') and not r.get('handled')]}
 
 
@@ -311,6 +315,22 @@ def kin(pdir):
         f'<li{" class=" + chr(34) + "me" + chr(34) if r["this"] else ""}><b>{r["score"]:g}</b> of 10 · {e(r["title"])}{" (this one)" if r["this"] else ""}</li>' for r in got) + '</ul></div>')
 
 
+def film_lines(f):
+    """EK-054: the scenes where the two choosers did not agree: he may say which film line stands there. '' = no question."""
+    from . import funshelves
+    if not f['lines']:
+        return ''
+    q, rows = quote(f['project']), []
+    for x in f['lines']:
+        at, clips = short(x['t']), []
+        for c in x['lines']:
+            buttons = ''.join(f'<button type="button" class="pickline" aria-pressed="false" data-line="{e(x["id"])}" data-clip="{e(c["id"])}" data-note="{e(funshelves.note_of(x["id"], w, c["text"], c["id"], at))}">{w[:1].upper() + w[1:]}</button>' for w in funshelves.WORD)
+            clips.append(f'<div class="fl"><video controls preload="none" playsinline src="{q}/polish/shelves/ask/{quote(c["id"])}.mp4#t=0.1"></video><p>{e(c["text"])}{" <small>(in the video now)</small>" if c["now"] else ""}</p><div>{buttons}</div></div>')
+        rows.append(f'<div class="ask"><p><button type="button" class="t" data-t="{x["t"]:.2f}">{at}</button> {e(stopped(x["what"]))}</p><div class="fls">{"".join(clips)}</div></div>')
+    return (f'<details open class="lines"><summary>Which film line here? ({len(rows)})</summary><p>I was not sure at these scenes. The first clip is in the video now. Say which one you would take, or leave it: nothing waits for it. '
+            f'A line of your own: write it into your feedback with its time.</p>{"".join(rows)}</details>')
+
+
 def section(f):
     """One video on the page: the player, its places, the main box, what was decided, the storyboard with a box a card, one button for all."""
     q, name, title = quote(f['project']), e(f['project']), e(f['title'])
@@ -346,6 +366,7 @@ def section(f):
         + (f'<p>{e(b["script"])}</p>' if b['script'] else '') + '<ul>' + ''.join(f'<li>{e(x)}</li>' for x in b['what']) + '</ul>'
         f'<textarea data-n="{b["n"]}" aria-label="Your note on card {b["n"]}, {short(b["t"])}" placeholder="Change something here?">{e(f["draft"]["cards"].get(str(b["n"]), ""))}</textarea></div></article>'
         for b in f['beats'])
+    more += film_lines(f)
     if cards:
         more += (f'</div><div class="side">{side}</div></div><div class="board"><h2>The storyboard</h2><p>Every moment where something changes, {len(f["beats"])} of them. Click a picture and the video plays from there. '
                  f'Another text, another style, something to take out: write it under its picture.</p><div class="cards">{cards}</div></div>')
@@ -462,6 +483,8 @@ def told(pdir):
         try:                                                 # EK-045: praise or refusal of a written joke is remembered, in his words (here, not when he sends it: the page's program may be older than this file)
             from . import funjokes
             out += funjokes.told_of(funjokes.from_page(pdir, r))
+            from . import funshelves
+            out += funshelves.from_page(pdir, r['text'])     # EK-054: which film line he wants at which scene
         except Exception as err:                             # (his feedback is never lost for it; Claude keeps it by hand)
             out.append(f'  ! what he says about a written joke could not be kept by itself ({type(err).__name__}: {err}): python run.py fun --loved --add "<the joke>" --why "<his words>" [--refused]')
     save_json(path_of(pdir), doc)
@@ -528,6 +551,10 @@ class Site:
             return f
         if rest == 'watch/poster.jpg':
             return pdir / 'watch' / 'poster.jpg'
+        if m := re.fullmatch(r'polish/shelves/ask/([\w-]+)\.mp4', rest):      # EK-054: a clip of a question
+            from . import funshelves
+            src = next((c['file'] for x in funshelves.open_ones(pdir) for c in x['lines'] if c['id'] == m[1]), None)
+            return funshelves.small(pdir, m[1], src) if src else None
         return pdir / rest if re.fullmatch(r'storyboard/stills/B\d+\.jpg|watch/cards/C\d+\.jpg', rest) else None
 
 

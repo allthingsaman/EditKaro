@@ -53,9 +53,15 @@ def welcome(pdir=None):
     return (settings().get('adult_humour', True) if own is None else own) is not False
 
 
+def for_adults(pdir):
+    """EK-054: does he call this video 18+ ("adult_humour": "18+" in its project.json, or in his settings)? Then a flirty moment looks for a bold line first."""
+    own = (load_json(Path(pdir) / 'project.json', {}) or {}).get('adult_humour') if pdir is not None else None
+    return str(settings().get('adult_humour', True) if own is None else own).replace(' ', '') in ('18+', '18')
+
+
 def adult(pdir):
     """Does this video live from it?"""
-    return welcome(pdir) and 'adult' in of(pdir).get('tones', ())
+    return welcome(pdir) and ('adult' in of(pdir).get('tones', ()) or for_adults(pdir))
 
 
 def rule(pdir=None):
@@ -103,6 +109,8 @@ def lines(pdir):
     L = [f"THE TONE of this video: {' + '.join(d['tones'])}. {d['why']}" + (f" ({', '.join(d['lines'])})" if d['lines'] else ''),
          f'  So the jokes are made of THAT: of three ideas for a written joke at least one is, and it says so ("tone": "{d["tones"][0]}"); the strongest moments of it get the best clip there is. A joke about something beside it (a thing that lies there, a date on '
          'a photo) is weaker even when it is clever.']
+    if for_adults(pdir):
+        L.insert(1, f'  THIS VIDEO IS 18+ (his words): at every flirt and double meaning the bolder joke first, when it is the funnier one. The limits stay: {LIMITS}.')
     return L + [HOW[t] for t in d['tones'] if t in HOW and (t != 'adult' or welcome(pdir))]
 
 

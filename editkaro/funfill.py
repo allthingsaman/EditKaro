@@ -142,8 +142,9 @@ def things():
 
 
 def known():
-    """Everything that may wait for a look or stand in start.json: the list, what is popular now, the cheeky set."""
-    return things() + fs.load(CHEEKY)
+    """Everything that may wait for a look or stand in start.json: the list, what is popular now, the cheeky set, the film lines of the shelves (EK-054)."""
+    from . import funshelves
+    return things() + fs.load(CHEEKY) + funshelves.lines()
 
 
 def cheeky():
@@ -546,7 +547,7 @@ def put(thing, hit, f, cut, facts):
             tags = [*(thing.get('tags') or []), *(['sign'] if thing.get('marked') else [])]
             known = funfetch.known({'views': hit.get('views')}) or funlib.KNOWN
             row = {**m, **base, 'words': words, 'moments': thing.get('moments') or [], 'talks': bool(words) and kind == 'meme' and bool(m.get('sound')), 'tags': tags, 'popular': max(known, 60) if thing.get('now') else known,
-                   **({'seen': today} if thing.get('now') else {})}
+                   **({'seen': today} if thing.get('now') else {}), **{k: thing[k] for k in ('kinds', 'about', 'says', 'his') if thing.get(k)}}      # (EK-054: its shelves)
             if strict := funfetch.is_strict(' '.join([hit.get('title') or '', thing['name'], thing['what']])):
                 row['strict'] = strict
         to = funlib.folder_for('sound' if kind == 'sound' else row['kind'], thing['feeling']) / f'{tid}{new.suffix}'
@@ -848,14 +849,14 @@ def fill_cheeky(say=print):
     return _some(cheeky(), 'cheeky clips, songs and sounds', 'no new cheeky clip was found this time', say)
 
 
-def _some(every, what, nothing, say):
+def _some(every, what, nothing, say, make=None):
     """The things of one list, looked for now. -> the line for him"""
     note(pid=os.getpid(), beat=time.time(), starting=None)
     doc = state()
     doc.setdefault('things', {})
     before = {r['id'] for r in funlib.rows()}
     if fs.wanted(every, doc):
-        fs.run(every, doc, tools(doc, say), stop=lambda: mb() > MOST_MB)
+        fs.run(every, doc, (make or tools)(doc, say), stop=lambda: mb() > MOST_MB)
         look(every, doc, say)
     new, waiting = [r for r in funlib.rows() if r['id'] not in before], len(waits())
     line = (f'{len(new)} {what} are in the library' if new else nothing) + (f'; {waiting} wait for one look: python run.py fun --fill --status' if waiting else '')

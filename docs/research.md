@@ -2423,6 +2423,27 @@ The first values (jokes 5 with full points at 0.8, waiting 2 with nothing left a
 
 **A judge must not know the verdict.** Helpers started from a session read its notes: one of them listed which videos the owner had liked. So these strangers were started as a kind of helper that reads no notes and no project page, got only the input's path, and gave their answer as text.
 
+## Which film line for this moment? (2027-01-01, EK-054)
+
+**The question.** In a gaming video the best clip is often a film line a friend would shout at that second. The library has 800 clips, and the editor took one out of the whole pile. The owner named two lines he would have put, and neither was even looked for:
+"it's like searching a pin in the desert".
+
+**What was tried before anything was built.** Ten scenes of one of his videos, 38 clips on a page, three to five for each kind of moment; he ticked which ones fit (35 answers of 38: 13 yes, 22 no). Then four fresh helpers chose for the same scenes without knowing his answers.
+
+| | first choice is one of his (8 scenes) | first or second |
+|---|---|---|
+| a shelf of 3 to 5 lines for the kind of moment | 6 and 7 | 8 and 8 |
+| all 38 lines in one pile | 4 and 3 | 5 and 4 |
+| by chance, from the shelf | 3.6 | |
+
+- **The step between is what helps:** first the kind of moment, then the line. So every clip stands on shelves, and a helper never sees the pile.
+- **They don't say "none" by themselves:** in both scenes where he wanted no clip, all four named one. So a helper must say for each line whether it says what is *here*, or only belongs to the mood; the second counts as none.
+- **The line he liked most was about the faces of those who look, and no helper found it.** So they see the faces large, and are asked first whose joke it is.
+- **Where clips come from matters more than who chooses:** 7 of 13 from pages that only publish such short lines were right, 4 of 20 of the ones that were thought up and searched for. Such a page's titles mostly are the line, so a shelf fills without a search.
+- **Small numbers.** One video, one person, ten scenes. What counts is whether he keeps the lines in the next video: fewer than half kept, and this is looked at again before anything more is built.
+
+**Chosen:** shelves, and two helpers for every scene. What both take stands. What they don't agree on is asked, on the page he watches anyway, with the clips to play.
+
 ## What do real viewers watch again? (2026-12-30, EK-045)
 **What the curve is.** Under a video with enough viewers YouTube shows how often each part was watched again: 100 points, 1 = the most. How it is made is not published. Someone who took the page apart says: a count for each hundredth of the video, divided by the largest; the smooth line is only
 drawn (priyavr.at/blog/reversing-most-replayed). Research uses it as it is: 31,892 videos with at least 50,000 views in one collection (papers.neurips.cc, "Mr. HiSum", 2023), 500 talking videos in another, where neither people nor models could say well from the video alone where the peaks lie: people were

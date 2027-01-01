@@ -270,6 +270,9 @@ DEFAULT_SETTINGS = {
     'watch_page': True,           # EK-044: a video made on autopilot ends on a page: the video, a button for every place to look at, a box for your
     #                               feedback; false = only the message, as before
     'claude_app': 'auto',         # EK-044: where "Send my feedback" opens Claude when no window waits: auto, "vscode", "desktop" or "terminal"
+    'film_shelves': 'new',       # EK-054: film lines come from a shelf for each kind of moment, and two fresh choosers pick the one for the scene (funshelves.py):
+                                # "new" = videos begun from 1 January 2027 on, true = all, false = the editor chooses from the library alone, as before
+    'ask_film_lines': True,      # EK-054: where the two do not agree he is asked on the watch page, and nothing waits; false: never asked
     'adult_humour': True,         # EK-053: cheeky jokes, double meanings and controversial ones are jokes like any other (nobody fully naked, nothing pornographic,
     #                               nobody under 18 in such a way); false = EditKaro adds none (also per video: project.json)
     'fun_starter': True,          # EK-049: the first gaming video fetches a first set of memes, sounds and music, once, beside the edit;

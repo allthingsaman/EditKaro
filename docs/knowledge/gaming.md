@@ -265,6 +265,20 @@ videos for child." So they are jokes like any other: EditKaro looks for them its
 - Every cheeky place EditKaro added is named on top of the storyboard. Named, never weakened.
 - Somebody wants none of it: settings `"adult_humour": false`, or "no adult jokes in this one" (the video's project.json).
 
+**The film line for a moment** (EK-054, 1 January 2027; `funshelves.py`). Finding "the line a friend would shout here" among 800 clips and the whole internet is looking for a pin in the desert. In a film review the words narrow the search by
+themselves (this hero, his films); a funny moment has nothing like that. So there is a step between:
+1. **What kind of moment is it?** 38 of them stand in `data/fun_kinds.json`: staring, can't wait, hopes crushed, caught, turned down ...
+2. **Every kind has a shelf of lines.** A clip is sorted once, by what its line says, and whom it is about: us, them, or the thing. What a shelf misses is fetched, heard and looked at beside an edit, never during it.
+3. **Which one suits this scene?** Two fresh helpers see four pictures of it with the faces large, and choose from the shelf. Both the same: it stands. Not the same: the better one stands, and he is asked when he likes.
+
+Measured with 38 clips and 10 scenes the owner had answered: with a shelf, a helper's first choice was one of his in 6 and 7 of 8 scenes (by chance: 3 to 4); with all clips in one pile, in 4 and 3.
+- **Two questions, never one.** All lines of a shelf are good for that kind of moment, and one is best for this scene. His "not here" is about the scene, never about the clip.
+- **Whose joke is it?** The first idea is about the one everybody looks at. The line he liked most was about the ones who look. So the faces are looked at first.
+- **Two lines in one scene** are fine when they are about different people and come at different seconds.
+- **Meme pages know it better than an idea does:** 7 of 13 clips from pages that only publish such lines were right, 4 of 20 that were thought up first and searched for afterwards.
+- **A helper finds something for every scene.** Where he wanted nothing, all four still named a line. That is why the helper says for each whether it says what is *here*, or only belongs to the mood (`near` counts as none).
+- "This video is 18+" (`"adult_humour": "18+"`): at a flirt the bolder line is looked at first; the three limits stay.
+
 **What makes a written joke weak** (the owner's review of 1 January 2027: five of a video's 21, and three others like them)
 - **It needs a close look.** Small words, a date, a name one must remember. On a phone the picture is as large as a hand: at a glance, or not at all.
 - **It only tells what happened in other words.** "He threw me out", after he was thrown out.

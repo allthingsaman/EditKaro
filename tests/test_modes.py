@@ -70,7 +70,7 @@ class WhoIsStronger(Made):
     def test_each_mode(self):
         self.project(mode='basic')
         self.assertEqual(self.all(), {'broll_only': 'named', 'research': 'library', 'proof_cards': False, 'critic': False, 'max_fix_rounds': 1, 'viewer_looks': 0, 'strangers': 1, 'joke_versions': 1,
-                                      'fun_from_picture': False, 'joke_designs': False, 'gaming_music_looks': False})
+                                      'fun_from_picture': False, 'film_shelves': False, 'joke_designs': False, 'gaming_music_looks': False})
         self.project(mode='standard')
         self.assertEqual(self.all(), {**SAME, 'research': 'library', 'max_fix_rounds': 1, 'viewer_looks': 1, 'strangers': 1, 'joke_versions': 1})
 
@@ -223,7 +223,7 @@ class TheFirstMessage(Made):
 
 class TheChecksKnowNoMode(Made):
     # the modules that may ask for the mode; a check, the cut or the sound asking for it would be a mistake (EK-048)
-    MAY = {'modes', 'ingest', 'stream', 'alongside', 'timing', 'critic', 'autopilot', 'research', 'libraryfirst', 'broll', 'proof', 'proofpages', 'fun', 'funjokes', 'funseen', 'strangers'}
+    MAY = {'modes', 'ingest', 'stream', 'alongside', 'timing', 'critic', 'autopilot', 'research', 'libraryfirst', 'broll', 'proof', 'proofpages', 'fun', 'funjokes', 'funseen', 'funshelves', 'strangers'}
     MEASURED = ('qa', 'timeline', 'takes', 'export', 'render', 'captions', 'fixword', 'lookfirst', 'together', 'screenlook', 'gamecut', 'voice', 'final')
 
     def test_who_asks(self):

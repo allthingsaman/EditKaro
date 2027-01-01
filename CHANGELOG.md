@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- **The film line a friend would shout at this moment** (EK-054, first part, 1 Jan 2027). Until now a clip was chosen out of one pile of 800; now a moment is first a *kind* of moment (staring, can't wait, hopes crushed ... 38 of them), and each kind has a shelf of lines.
+  - **Two helpers choose for each scene.** They see four pictures of it with your faces large, say whose joke it is and at which second, and take a line that says what is there, or none. The same line from both stands; where they differ, the better one stands and the watch page
+    asks "Which film line here?" with small clips to play and one click. Nothing waits for you.
+  - **One scene can carry two lines:** one about who comes in, one about your own faces, each at its second.
+  - **"Not here" is not "never":** your answer is kept for that scene and the clip stays on its shelf; what you picked is offered first the next time.
+  - **Your whole gaming library is sorted** (796 clips read once; 415 suit a kind of moment), and the shelves fill beside an edit, never during it: every new clip is heard and looked at before it is offered.
+  - **"This video is 18+"** (`"adult_humour": "18+"`): bolder lines first at a flirt, with the same three limits.
+  - A line you name is found by its words and kept: `python run.py fun <project> --pick S3 "<film>, <the line>"`. The way back: settings `"film_shelves": false`.
 - **A video made to entertain has two marks now: "clean edit" and "fun"** (EK-053, 1 Jan 2027). The critic's 9.8 only said that the edit has no mistakes, not that anybody laughs.
   - **Three strangers watch it:** one from the meme pages, one with a cheeky group chat, one who came for the game. For every joke and clip each says one word, laughed, smiled, nothing or lost, and what it would have wanted there; then where it waited, where it
     would leave, and whether it would send the video to a friend. Nobody gives a number: code adds the words up, always the same way: how good the jokes are, how often somebody laughs, how long one waits, who stays to the end.

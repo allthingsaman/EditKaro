@@ -66,6 +66,8 @@ A raw video only with the word: `ingest ... --autopilot` (a project that is ther
      <project> --open` in the background again: the page offers him the new video, with what was done from his feedback in green.
    - What he says about a written joke is kept by code, in his own words, for the next video (EK-045): the command prints what it understood. "praise or refusal?": read his line and run the one command that is right; code wrong: the command it
      names. The same when he praises or refuses one in the chat: `python3 run.py fun --loved --add "<the joke>" --why "<his words>" --moment "<what happened>"` (`--refused`). Only about a joke he named, never a guess.
+   - "film line S3, this one: ..." (EK-054) is his click under "Which film line here?": code keeps it and prints what to change (`"item"` in polish.json), or that it is there already. "Not here" is only about this scene. He names a line of his own: `python3 run.py fun <project> --pick S3
+     "<film>, <the line>"`. A video that is not on autopilot: show him the open scenes with the storyboard, in one message, and go on.
    - "LOOKS GOOD": offer the posting texts (step 8), nothing else.
    - "FEEDBACK ... (about an older version of the video)": find the moment by its words, not only by its time.
    - His message in the chat counts the same as a note on the page. "My feedback on ... is ready. Read it with ..." comes from the page's button: run the command it names.

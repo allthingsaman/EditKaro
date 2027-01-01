@@ -131,6 +131,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_funscore.py', top_level_dir=str(ROOT)))   # EK-053
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_funseen.py', top_level_dir=str(ROOT)))   # EK-052
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_funtone.py', top_level_dir=str(ROOT)))   # EK-053
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_funshelves.py', top_level_dir=str(ROOT)))   # EK-054
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_gameheard.py', top_level_dir=str(ROOT)))   # EK-053
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_gamevoice.py', top_level_dir=str(ROOT)))   # EK-053
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_small_faults.py', top_level_dir=str(ROOT)))   # the faults of 31 Dec 2026

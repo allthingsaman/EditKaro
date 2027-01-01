@@ -116,13 +116,14 @@ function add(s, text, b = main(s)) {
   b.value = b.value.replace(/\s+$/, ''); b.value += (b.value ? '\n' : '') + text;
   b.focus(); b.setSelectionRange(b.value.length, b.value.length); b.scrollTop = b.scrollHeight; b.scrollIntoView({block: 'nearest'}); keep(s);
 }
-function clear(s) { clearTimeout(timers[s.id]); boxes(s).forEach(t => { t.value = ''; }); try { localStorage.removeItem(store(s)); } catch (e) {} count(s); }
+function clear(s) { clearTimeout(timers[s.id]); $$('.pickline', s).forEach(x => x.setAttribute('aria-pressed', 'false')); boxes(s).forEach(t => { t.value = ''; }); try { localStorage.removeItem(store(s)); } catch (e) {} count(s); }
 sections.forEach(s => {
   if (!many(notes(s))) try {
     const n = JSON.parse(localStorage.getItem(store(s)) || 'null');
     if (n) { main(s).value = n.text || ''; $$('.card textarea', s).forEach(t => { t.value = (n.cards || {})[t.dataset.n] || ''; }); }
   } catch (e) {}
   boxes(s).forEach(t => t.addEventListener('input', () => keep(s))); count(s);
+  $$('.pickline', s).forEach(x => x.setAttribute('aria-pressed', main(s).value.split('\n').includes(x.dataset.note)));
 });
 
 // ---- to Claude
@@ -175,6 +176,14 @@ document.addEventListener('click', e => {
     else if (s.away && !b.closest('.player')) $('.stage', s).scrollIntoView({block: 'center'});
   }
   else if (b.dataset.add) add(s, b.dataset.add);
+  else if (c.contains('pickline')) {                                 // which film line: one word a clip, and one "this one" a scene, as lines of his feedback
+    const on = b.getAttribute('aria-pressed') !== 'true', first = x => x.dataset.note.includes(', this one:'), box = main(s);
+    for (const x of $$('.pickline', s)) if (x === b || x.dataset.line === b.dataset.line && (x.dataset.clip === b.dataset.clip || first(x) && first(b))) {
+      box.value = box.value.split('\n').filter(l => l !== x.dataset.note).join('\n'); x.setAttribute('aria-pressed', 'false');
+    }
+    if (on) { box.value = box.value.replace(/\s+$/, ''); box.value += (box.value ? '\n' : '') + b.dataset.note; b.setAttribute('aria-pressed', 'true'); }
+    keep(s);
+  }
   else if (c.contains('play')) toggle(v);
   else if (c.contains('mute')) v.muted = !v.muted;
   else if (c.contains('wide')) wide(s);

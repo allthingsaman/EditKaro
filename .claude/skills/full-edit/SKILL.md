@@ -59,7 +59,7 @@ no mode (only the row in the table below), and "only the mistakes out" isn't one
 - **The commands know the mode: do what they print and ask for,** not what you remember from a bigger edit. "No researchers in this video": start none. A block that is not in an input (three ideas for a joke,
   music, looks): it is not part of this video. `mode <project>` says `critic no`: leave step 4.3 out.
 - **A wish is stronger than the mode:** "basic, but with the critic" = basic and project.json `"critic": true`; the same for `"proof_cards"`, `"research": "deep"`, `"broll_only": "all"`, `"joke_versions": 3`,
-  `"viewer_looks": 1`, `"strangers": 3`, `"fun_from_picture"`, `"joke_designs"`, `"gaming_music_looks"`. One single thing he asks for in a mode without it (a clip where nobody is named, one song): make it, with `"asked": true` on that entry.
+  `"viewer_looks": 1`, `"strangers": 3`, `"fun_from_picture"`, `"film_shelves"`, `"joke_designs"`, `"gaming_music_looks"`. One single thing he asks for in a mode without it (a clip where nobody is named, one song): make it, with `"asked": true` on that entry.
 - **Changed in the middle:** only the steps still to come follow the new word; what is done stays, and nothing is searched or built again because of it. `mode` prints what is half done.
 - **The same in every mode:** the clean cut, the sound and its loudness, private things out, the automatic checks (`qa`, captions), the plan and the storyboards for his yes, Resolve.
 

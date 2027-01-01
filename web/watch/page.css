@@ -105,3 +105,7 @@ ol .edit{margin-left:8px;padding:4px 8px}
 .player.mini{width:440px;right:max(24px,calc((100vw - 1560px)/2 + 24px));top:calc(var(--nav) + 16px);bottom:auto;box-shadow:none}.tall .player.mini{width:260px}.mini .small{display:none}}
 @media(max-width:1000px){.row,.tall .row{grid-template-columns:1fr}nav,main{padding-left:14px;padding-right:14px}.bar{margin-left:-14px;margin-right:-14px;padding-left:14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* which film line here? */
+.ask{margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}.ask>p{display:flex;gap:10px;align-items:center;margin:0 0 10px}
+.fls{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.fl{background:var(--card);border-radius:6px;overflow:hidden}.fl video{max-height:150px;object-fit:contain}
+.fl p{margin:8px 10px;font-size:14px}.fl div{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}.fl button{padding:8px 10px;font-size:13px}.fl [aria-pressed=true]{background:var(--go);color:var(--dark)}
