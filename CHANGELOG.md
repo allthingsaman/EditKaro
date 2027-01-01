@@ -1,6 +1,26 @@
 # Changelog
 
 ## Unreleased
+- **A video made to entertain has two marks now: "clean edit" and "fun"** (EK-053, 1 Jan 2027). The critic's 9.8 only said that the edit has no mistakes, not that anybody laughs.
+  - **Three strangers watch it:** one from the meme pages, one with a cheeky group chat, one who came for the game. For every joke and clip each says one word, laughed, smiled, nothing or lost, and what it would have wanted there; then where it waited, where it
+    would leave, and whether it would send the video to a friend. Nobody gives a number: code adds the words up, always the same way: how good the jokes are, how often somebody laughs, how long one waits, who stays to the end.
+  - **They are never told why a joke is there.** The one stranger of before could read the editor's reason behind every clip, and found nearly everything fitting. The critic doesn't read it in such a video any more either.
+  - **Tried on two finished videos:** the one you had refused got 4.1, one you liked 5.8 (the critic: 9.8 and 9.9). Of the five jokes you had refused, they called four weak without being told.
+  - **Both marks must reach 9.5.** What most of them got nothing from goes, or something better comes in its place; then fresh strangers look once more. Not reached: you get both marks as they are and the three weakest places, in the message, on the storyboard, on the watch page.
+  - **The joke judge has a second question:** does its own pick make it laugh? The best of three weak ones is "none" now. It and the strangers are also told when one way of showing a joke comes very often.
+  - **Is their taste yours?** `python run.py fun <project> --said U4 refused --why "..."` keeps your verdict on a joke or a clip (the watch page does it too, now also for clips), and `fun <project> --agree` says how often they met it as you did.
+  - `fun <project> --watch` lets them watch a finished video again, `--score` shows the sums. The standard mode has one stranger, the basic mode none. Walkthroughs and all other videos are as before. The way back: settings `"fun_score": false`.
+- **Adult jokes, double meanings and controversial things are jokes like any other** (EK-053), with three limits: nobody fully naked, no pornography, nobody under 18 in a sexual way.
+  - **First the editor writes down what the video lives from** (`fun <project> --tone`): a flirt, friends who tease each other, bad luck, anger, suspense. `polish --check` counts how many of the jokes are made of it.
+  - **A cheeky set for the gaming library:** 72 clips, songs and sounds (`fun --fill --cheeky`; by itself when a video lives from them). Each is offered only after its pictures were looked at once, and one with a child in it never.
+  - **A joke that goes out leaves no hole:** the check names the place, and something else is looked for. It also says when a video has far fewer clips than your earlier ones.
+  - The way back: settings `"adult_humour": false`.
+- **The game can be heard now** (EK-053).
+  - **The game's characters are louder where nobody in the room talks:** in a stream they lie 13 to 28 dB under you, now about 5. Your own words and your friends' stay exactly as recorded. Wind, steps and an engine rise only a little, a shot keeps its own loudness.
+    By itself for gaming videos begun from today on (`python run.py gamevoice <project>` for an older one, `--undo` back). The saved video, the checks and DaVinci Resolve all play it. The way back: settings `"game_voice": "as recorded"`.
+  - **A joke about a line nobody can hear is named before you see it.** `polish --check` says `HARD TO HEAR` when the game's line just before a joke lies too far under you, or you talk over it, and offers the line as words on the picture, ready to take over.
+    `python run.py fun <project> --heard` shows it for every joke. The helper that judges the jokes is told too.
+  - **A line of the game can be written on the picture** two or three words at a time, like your own big words (`"kind": "words", "who": "game", "text": ...`).
 - **What had to be mended by hand in the last two stream videos** (1 Jan 2027). Changes of the picture or the timing count for videos begun from today on; a finished one that is built again stays as you saw it.
   - **A joke that stops the video stops it exactly where the cut is,** when your sentence is over there, however little was cut out (`"stop_at_joins"`).
   - **The words over a stream's opening come sentence by sentence,** each when its first word is said: no punch line is read before it is heard, and no "hai!" stands alone (`"teaser_pages"`). A part's words can stand

@@ -2390,22 +2390,37 @@ Looking at what that stranger had read showed why: behind every clip stood the e
 
 **So:** no marks from a helper, only four words (`laughed`, `smiled`, `nothing`, `lost`) for each added thing, first with what a friend who isn't laughing would say against it; three different people; nothing in their input about why a thing is there; and code that adds up, in the open.
 
-**The formula** (`editkaro/funscore.py`; 10 points). These are starting values with a reason each. They were set before any real answers, and are checked once against videos the owner liked and one he didn't; they are never turned until a video passes.
+**The formula** (`editkaro/funscore.py`; 10 points). Set once, on 1 January 2027, by two finished videos: one its owner had just refused, one he had liked. It is never turned until a video passes.
 
 | Part | Points | How | Why |
 |---|---|---|---|
-| the jokes | 5 | laughed 1, smiled 0.6, nothing 0, lost -0.3; the **average** over all added jokes and all strangers; full points at 0.8 | half of everything, because it is what he asks for first. An average: with a sum, forty weak ones would beat ten good ones. `lost` costs more than `nothing`: it pulls the viewer out of the video. 0.8 is half laughing, half smiling: nobody laughs at everything |
-| no waiting | 2 | the seconds they waited, averaged; nothing left at 15 % of the video | 15 % is a minute and a half in ten minutes: that is where people swipe away |
-| staying | 1.5 | the share of the video they saw before they would leave | |
-| sending | 1.5 | how many would send it to a friend | the one sign of a laugh that lasts longer than the joke |
+| the jokes | 3.5 | laughed 1, smiled 0.6, nothing 0, lost -0.3; the **average** over all added jokes and all strangers; full points at 0.7 | a weak joke pulls it down. `lost` costs more than `nothing`: it pulls the viewer out of the video. 0.7 is a bit more than a smile from everybody, every time |
+| how often | 2 | the same worth, added up and divided by the minutes; full points at 2 a minute | the average alone could not tell the two videos apart (0.28 and 0.31): in the one he liked people laughed more often. A joke nobody laughs at adds nothing here and lowers the average, so filling up never helps |
+| no waiting | 2 | the seconds they waited, averaged; nothing left at 25 % of the video | |
+| staying | 2 | the share of the video they saw before they would leave | |
+| sending | 0.5 | how many would send it to a friend | none of six said yes, in both videos: it says little so far, so it weighs little |
 
-Worked through: everybody only smiles, nobody waits, all stay and send it = 8.7, under 9.5. Everybody laughs at half and smiles at half = 10. Nobody laughs at anything, and otherwise everything is fine = 5. What he asked for himself is not counted.
+The first values (jokes 5 with full points at 0.8, waiting 2 with nothing left at 15 %, staying 1.5, sending 1.5) gave the liked video 3.6 and the refused one 2.8: the order was right, the scale was of no use.
 
 **What goes out:** what more than half of them met with `nothing` or `lost`; with one stranger, what he did.
 
-**The cost, as far as it is known.** For a video of 9 minutes with 31 jokes the input is 45,000 letters and 13 picture sheets, made in 8 seconds, plus the pages of large pictures the build draws anyway; each of the three reads all of it.
+**Measured with real answers** (1 January 2027, three fresh strangers for each video, all on the model of the main session; each of the six read about 100,000 to 125,000 tokens and took two to three minutes):
 
-**Measured with real answers:** *(to be filled in: how often each of the three agrees with the owner on the jokes he praised and refused, on which model each of them runs, and the marks of the videos he knows)*
+| | the video he refused | a video he liked |
+|---|---|---|
+| fun, of 10 | **4.1** | **5.8** |
+| the critic ("clean edit") | 9.8 | 9.9 |
+| the one stranger of before | 7.5 | not asked |
+| jokes and clips; worth of each on average | 31; 0.28 | 51; 0.31 |
+| laughed / smiled / nothing / lost | 11 / 27 / 52 / 3 | 16 / 54 / 78 / 5 |
+| worth a minute | 1.2 | 1.5 |
+| waited, each | 107 s of 7:31 | 70 s of 10:21 |
+
+- **Five jokes he had refused by name:** they met four as he did (three of them with no smile from anybody), without being told. The fifth made all three smile.
+- **They agree with each other where it matters:** 17 of 31 things got nothing from at least two of the three, and the same three or four stretches were named as boring by all of them.
+- **What they can't know:** what this one viewer finds funny. One refused joke of five was missed, so the mark is a help, and the owner decides.
+
+**A judge must not know the verdict.** Helpers started from a session read its notes: one of them listed which videos the owner had liked. So these strangers were started as a kind of helper that reads no notes and no project page, got only the input's path, and gave their answer as text.
 
 ## What do real viewers watch again? (2026-12-30, EK-045)
 **What the curve is.** Under a video with enough viewers YouTube shows how often each part was watched again: 100 points, 1 = the most. How it is made is not published. Someone who took the page apart says: a count for each hundredth of the video, divided by the largest; the smooth line is only
