@@ -195,7 +195,7 @@ python run.py fun <project> --look               what is funny in the picture of
 python run.py fun <project> --quiet              the long stretches of this video without anything, and what is seen in them (EK-052)
 python run.py fun <project> --count              its jokes, memes and music beside your earlier videos (EK-052)
 python run.py fun <project> --tone               what this video lives from, and how many of its jokes are made of it (EK-053)
-python run.py fun --fill --cheeky                the cheeky set now: flirting, double meanings, somebody caught (EK-053; by itself when a video lives from them)
+python run.py fun --fill --cheeky                the cheeky set now: flirting, double meanings, somebody caught (EK-053; by itself when a video lives from them). Its clips wait until their pictures were looked at once: never anybody under 18
 python run.py fun --music                        how many pieces of music there are of each mood, and how many no video had yet; --music chase: each one of a mood
 python run.py library --memes --remove           the fetched memes, sounds and music away: how big it is first, --yes after your yes
 python run.py stream <stream> --walkthrough      this one is a walkthrough (--fun: back)

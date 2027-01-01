@@ -141,6 +141,11 @@ def things():
     return fs.load(LIST) + (now.get('things') or [])
 
 
+def known():
+    """Everything that may wait for a look or stand in start.json: the list, what is popular now, the cheeky set."""
+    return things() + fs.load(CHEEKY)
+
+
 def cheeky():
     """EK-053: the cheeky set, without what this library has already (whoever brought it)."""
     rows = funlib.rows()
@@ -149,7 +154,7 @@ def cheeky():
     def there(t):
         mine = {k for w in (t['name'], t.get('words')) if w and (k := ''.join(fs.keys(w)))}
         return any(s == (t['kind'] == 'sound') and 2 * min(len(h), len(k)) > 0.86 * (len(h) + len(k)) and fs.alike(h, k) > 0.86 for s, h in have for k in mine)      # (the lengths first: 72 x 1,000 lines)
-    return [t for t in fs.load(CHEEKY) if t['id'] not in ids and not there(t)]
+    return [{**t, 'seen_first': True} for t in fs.load(CHEEKY) if t['id'] not in ids and not there(t)]
 
 
 def cheeky_due():
@@ -678,7 +683,8 @@ def back(say=print):
 ASK = """{n} short clips, one after the other. Before each one a dark card shows its NUMBER. For each number an editor wrote down what he looks for. Watch and LISTEN:
 is the clip that thing? For every number one item: "n"; "right": true when it is exactly that meme or sound (the same scene, the same words), false when it is another scene, a remake,
 a compilation, somebody who talks about it, or you can hardly see or hear it; "start", "end": the seconds inside the clip (0 = its first picture after the card) of the piece to play: the whole
-joke and nothing else, no intro, no channel's sign, at most 6 seconds; "sign": true when a website's or channel's name lies over it.
+joke and nothing else, no intro, no channel's sign, at most 6 seconds; "sign": true when a website's or channel's name lies over it;
+"child": true when a real child or somebody who looks younger than 18 is seen in it.
 What he looks for:
 """
 
@@ -705,7 +711,7 @@ def look(every, doc, say=print):
             break
         text = ASK.format(n=len(some)) + '\n'.join(f"{n}: {by[k]['name']}: {by[k]['what']}" + (f". Words: {by[k]['words']}" if by[k].get('words') else '') for n, (k, _) in enumerate(some, 1))
         t, b, num = {'type': 'integer'}, {'type': 'boolean'}, {'type': 'number'}
-        schema = {'type': 'object', 'required': ['items'], 'properties': {'items': {'type': 'array', 'items': {'type': 'object', 'required': ['n', 'right', 'start', 'end', 'sign'], 'properties': {'n': t, 'right': b, 'start': num, 'end': num, 'sign': b}}}}}
+        schema = {'type': 'object', 'required': ['items'], 'properties': {'items': {'type': 'array', 'items': {'type': 'object', 'required': ['n', 'right', 'start', 'end', 'sign', 'child'], 'properties': {'n': t, 'right': b, 'start': num, 'end': num, 'sign': b, 'child': b}}}}}
         for key, m in ways(keys, 6, i // funfetch.AT_ONCE):
             gemini._LIMIT.end = time.monotonic() + funfetch.WAIT_S
             try:
@@ -721,7 +727,7 @@ def look(every, doc, say=print):
                 x = said_.get(n)
                 if not x:
                     continue
-                if not x['right']:
+                if not x['right'] or x.get('child') and by[k].get('seen_first'):
                     wrong.append(k)
                     continue
                 a, e, dur = float(x.get('start') or 0), float(x.get('end') or 0), float(v['facts']['s'])
@@ -739,7 +745,7 @@ def look(every, doc, say=print):
 
 def sheet(doc=None):
     """The sheet for Claude's one look: four pictures of each clip, what it should be, what was heard. -> [id]"""
-    todo, d, by = waits(doc), funfetch.home(), {t['id']: t for t in things()}
+    todo, d, by = waits(doc), funfetch.home(), {t['id']: t for t in known()}
     todo = [(k, v) for k, v in todo if k in by]
     for old in [*d.glob('first-look*.jpg'), d / 'first-look.json']:
         old.unlink(missing_ok=True)
@@ -754,7 +760,7 @@ def sheet(doc=None):
 
 def status():
     """The lines of `fun --fill --status`."""
-    s, by = state(), {t['id']: t for t in things()}
+    s, by = state(), {t['id']: t for t in known()}
     if not s:
         return ['nothing collected yet' + (': your library was filled another way, and stays as it is' if funlib.rows() else '; it comes with your first gaming video, or now: python run.py fun --fill')]
     if s.get('removed') and running(s):
@@ -797,7 +803,7 @@ def answers(right, wrong, say=print):
         return out
     no = list(ids(wrong))
     off = [book[t].get('row') or t for t in no if book.get(t, {}).get('is') == 'there']
-    n = fs.answer(things(), doc, ids(right), no, tools(doc, say))
+    n = fs.answer(known(), doc, ids(right), no, tools(doc, say))
     if off:
         funlib.mark(off, state='gone')
         say(f'-> {", ".join(off)}: never offered again; another one is looked for in the weekly look (now: python run.py fun --fill)')

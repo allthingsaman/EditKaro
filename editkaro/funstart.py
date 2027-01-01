@@ -266,6 +266,9 @@ def run(things, state, tools, rounds=ROUNDS, batch=BATCH, stop=lambda: False):
                 what, why, cut = check(t, h, facts, said.get(id(c), []))
                 if what == 'right' and t.get('now') and t['kind'] == 'meme':        # (what is popular now is played again by everybody: is it the real one?)
                     what, why = 'look', f'popular now, one look: the real one? {why}'
+                sure = what == 'right'
+                if sure and t.get('seen_first') and t['kind'] == 'meme':               # (EK-053: a clip with a double meaning is offered only after somebody saw its pictures: nobody under 18 in it)
+                    what, why = 'look', f'the words are right; one look at its pictures: nobody under 18 in it? {why}'
                 if what != 'wrong' and (other := rival(t, said.get(id(c), []), things)):
                     what, why, cut = 'wrong', f'it is "{other}"', None
                 tall = t['kind'] == 'meme' and facts.get('h', 0) > facts.get('w', 1)
@@ -277,7 +280,7 @@ def run(things, state, tools, rounds=ROUNDS, batch=BATCH, stop=lambda: False):
                 elif what == 'wrong':
                     Path(f).unlink(missing_ok=True)
                     book[t['id']] = {**book.get(t['id'], {}), 'why': why}
-                elif (score := (what == 'right') * 2 + h['fit'] - 0.5 * tall - 0.3 * marked) > maybe.get(t['id'], (0.0,))[0]:
+                elif (score := sure * 2 + h['fit'] - 0.5 * tall - 0.3 * marked) > maybe.get(t['id'], (0.0,))[0]:
                     if old := maybe.get(t['id']):
                         Path(old[1]).unlink(missing_ok=True)
                     kept = Path(f).with_name(f'{Path(f).stem}-kept{Path(f).suffix}')            # (the next result comes under the same name)
@@ -285,7 +288,7 @@ def run(things, state, tools, rounds=ROUNDS, batch=BATCH, stop=lambda: False):
                     maybe[t['id']] = (score, kept, h, cut, facts, why, what, marked)
                 else:
                     Path(f).unlink(missing_ok=True)
-            open_ = [t for t in open_ if book.get(t['id'], {}).get('is') != 'there' and plan[t['id']] and not (t['id'] in maybe and not t.get('words') and t['kind'] == 'meme')]
+            open_ = [t for t in open_ if book.get(t['id'], {}).get('is') != 'there' and plan[t['id']] and not (t['id'] in maybe and t['kind'] == 'meme' and (not t.get('words') or t.get('seen_first') and maybe[t['id']][0] > 1.5))]
             tools.keep(state)
             if stop() or not open_:
                 break

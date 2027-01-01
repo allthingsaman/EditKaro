@@ -187,6 +187,19 @@ class Core(unittest.TestCase):
         self.hits['lanka'], self.words = [hit()], {'lanka-1.mp4': 'arre lanka lag gayi'}
         self.assertEqual(fs.run([thing(now=True)], {}, self.tools())['look'], 1)
 
+    def test_a_cheeky_one_is_seen_before_it_is_offered(self):
+        self.hits['lanka'] = [hit(), hit('https://clips.example/2')]
+        self.words, state = {'lanka-1.mp4': 'arre lanka lag gayi', 'lanka-2.mp4': 'arre lanka lag gayi'}, {}
+        tools, got = self.tools(), []
+        fetch, tools.fetch = tools.fetch, lambda t, h: (got.append(h['url']), fetch(t, h))[1]
+        self.assertEqual(fs.run([thing(seen_first=True)], state, tools)['look'], 1)
+        self.assertEqual((self.put, Path(state['things']['lanka']['file']).read_text()), ([], '1'))      # (the words are right: no second one is fetched for it)
+        self.assertEqual(len(got), 1)
+        self.assertEqual(fs.answer([thing(seen_first=True)], state, {'lanka': None}, [], self.tools()), 1)
+        drum = thing('nagada', kind='sound', words='', seen_first=True)
+        self.hits['nagada'] = [hit('https://clips.example/3', 'nagada', 1.0)]
+        self.assertNotIn('pictures', str(fs.run([drum], {}, self.tools())))           # (a sound has none)
+
     def test_a_site_that_refuses_gives_nothing_up(self):
         self.hits['lanka'], self.refuse = [hit()], {'clips'}
         state = {}
