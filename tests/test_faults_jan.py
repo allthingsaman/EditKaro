@@ -534,6 +534,14 @@ class OutOfTheBlack(Rules):
         for wrong in (5.8, -1, 'late'):
             self.assertIn('"begin"', ' '.join(self.check({**item, 'begin': wrong})[1]))
 
+    def test_cut_out_at_the_waist_he_stands_on_the_edge(self):
+        job = {'id': 'U1', 'kind': 'meme', 't': 1.0, 's': 2.0, 'row': {'id': 'hanuman', 'kind': 'clip', 'w': 640, 'h': 640}}
+        tl = {'width': W, 'height': H, 'fps': '25/1', 'gaming': {}, 'tracks': {}}
+        air, edge = (fun.drawing({**job, 'where': x}, tl, []) for x in ('bottom-left', 'edge-left'))
+        self.assertLess(air['cy'] + air['h'] / 2, 0.98)
+        self.assertAlmostEqual(edge['cy'] + edge['h'] / 2, 1.01, delta=0.002)
+        self.assertEqual(edge['cx'], air['cx'])
+
     def test_the_library_is_looked_at_once(self):
         f = self.clip('late', 0.8)
         self.row(id='jai', kind='full', s=3.0, path=str(f), sound=True, from_s=0.8)

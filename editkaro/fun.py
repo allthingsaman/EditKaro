@@ -789,6 +789,7 @@ def spot(w, h, avoid, prefer):
 PLACES = {'left': (0.22, 0.55), 'right': (0.78, 0.55), 'top': (0.5, 0.2), 'bottom': (0.5, 0.82), 'bottom-low': (0.5, 0.9), 'bottom-west': (0.32, 0.86),
           'bottom-east': (0.68, 0.86), 'center': (0.5, 0.5), 'top-left': (0.2, 0.25),
           'top-right': (0.8, 0.25), 'bottom-left': (0.2, 0.75), 'bottom-right': (0.8, 0.75)}
+EDGES = {'edge-left': 0.2, 'edge': 0.5, 'edge-right': 0.8}      # somebody cut out at the waist stands ON the lower edge, never in the air (1 January 2027)
 
 
 def avoid_at(timeline, t, s, story):
@@ -1297,6 +1298,8 @@ def drawing(j, timeline, story):
         cx, cy = spot(w, h, [], [tuple(float(x) for x in where)])
     elif where in PLACES:
         cx, cy = spot(w, h, [], [PLACES[where]])
+    elif where in EDGES and kind in ('meme', 'emoji'):
+        cx, cy = spot(w, h, [], [(EDGES[where], 1.0)])[0], 1 - h / 2 + 0.01
     else:
         cx, cy = spot(w, h, avoid, [PLACES[x] for x in (('center', 'top', 'bottom') if kind == 'title' else
                                                         ('bottom', 'bottom-low', 'bottom-west', 'bottom-east', 'top', 'center') if kind in ('joke', 'words') else
