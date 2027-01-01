@@ -105,6 +105,12 @@ finished streams strong scenes were hardly ever left over: 1.7 minutes in one, 0
   once, or what went wrong is on the screen at once, **and** the game did something hard in the 12 seconds before that don't play). In 246 scenes of eleven finished videos it speaks once, at the right place. A few seconds of the hit
   over his question are enough (`streamclip.py`, plan.json `"stream"`): the game of then, his webcam of now.
 
+## The game's voices (EK-053, measured 1 January 2027)
+In four finished videos from two streams the game's characters speak 13 to 28 dB under the people who play. A viewer hears the joke about a line and never the line. Films keep about 5 dB between two voices, and 11 dB was still "too low" to the owner. So the game is
+lifted to 5 dB under the room, only where nobody talks (`gamevoice.py`). The four streams looked at are mono: the game can't be taken out from under somebody's words, so a line they talk over is **written** on the picture or the joke moves. More than 9 dB
+under, or half of it talked over: `HARD TO HEAR` (`gameheard.py`). In one finished video 14 of 15 jokes and memes stood behind such a line before the lift, 6 after it. When you choose a place: a line of the game with a second of quiet round
+it is worth more than a better line under two people talking.
+
 ## The fun: walkthroughs and calm videos (measured, 26 December 2026)
 For a video he calls a walkthrough, and for every gaming video that isn't made from a stream. A video from a stream is made to entertain: the next part
 ("Entertainment videos") counts for it, together with rules 2, 3, 4, 7 and 9 here.

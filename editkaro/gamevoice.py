@@ -1,4 +1,4 @@
-"""EK-053: the game's own voices, loud enough to be understood. In a stream the game lies far under the talk of the room (measured: 20 to 28 dB), so a
+"""EK-053: the game's own voices, loud enough to be understood. In a stream the game lies far under the talk of the room (measured in four videos: 13 to 28 dB), so a
 viewer hears the joke about a line and never the line. Where nobody in the room talks, the game is lifted towards their level; their own words stay
 exactly as they are, to the sample.
 

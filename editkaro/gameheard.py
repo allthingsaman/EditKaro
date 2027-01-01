@@ -310,7 +310,7 @@ def words_of(r):
     short = r['line'] if len(r['line']) <= 70 else r['line'][:67].rsplit(' ', 1)[0] + ' ...'
     what = f"the game's line just before this (\"{short}\")" if r['line'] else 'a quiet voice just before this (the game, or somebody far from the microphone: one sound track, it can\'t be told)'
     low = f"{'about ' if r['about'] else ''}{r['under']:.0f} dB under the room's talk" if r['under'] is not None and r['under'] > HARD_DB else ''
-    over = f"they talk over {r['over_s']:.1f} s of its {r['b'] - r['a']:.1f} s" if r['over_s'] >= 0.3 else ''
+    over = f"they talk over {r['over_s']:.1f} s of its {r['b'] - r['a']:.1f} s" if r['over_s'] >= 0.3 or not low else ''
     return f"{HEAD}: {what} is {low}" + (f', and {over}' if over else '') if low else f'{HEAD}: {what}: {over}'
 
 

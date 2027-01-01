@@ -116,6 +116,10 @@ class Heard(Video):
         self.assertGreater(r['share'], gh.OVER)
         self.assertIn('they talk over', gh.words_of(r))
 
+    def test_half_a_second_of_a_line_is_told_too(self):
+        r = {'line': 'Come back!', 'a': 3.0, 'b': 3.4, 'under': 5.0, 'about': True, 'over_s': 0.2, 'share': 0.5, 'hard': True}
+        self.assertTrue(gh.words_of(r).endswith('they talk over 0.2 s of its 0.4 s'), gh.words_of(r))
+
     def test_nothing_said_before_it_and_kinds_that_need_no_line(self):
         self.assertEqual(gh.rows(self.p, self.tl, self.jobs(28.0)), [])
         self.assertEqual(gh.rows(self.p, self.tl, self.jobs(7.5, kind='music')), [])
