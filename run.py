@@ -140,6 +140,7 @@ COMMANDS = {
     'critic': 'editkaro.critic',
     'look': 'editkaro.look',
     'voice': 'editkaro.voice',
+    'gamevoice': 'editkaro.gamevoice',  # EK-053
     'myvoice': 'editkaro.myvoice',  # EK-047
     'say': 'editkaro.say',  # EK-047
     'blur': 'editkaro.bgblur',

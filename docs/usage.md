@@ -46,6 +46,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "it's a gaming video" / "treat it as a normal video" / "my webcam is at the top left" | EK-028: EditKaro sees a game with your webcam by itself; this corrects it (`gamecam`) |
 | "no memes in this one" / "without U3" / "more jokes" / "put my memes in: <folder>" | EK-040: the fun of a gaming video (`fun`): memes, written jokes, frozen pictures and sounds where they fit |
 | "it's a walkthrough" / "make it entertaining, like the streams" | EK-041: a stream's video is made to laugh at by itself (no number of memes, music at its moments, labels, looks); a walkthrough gets few |
+| "I can't hear the game" / "the game as it was recorded" | EK-053: the game's characters louder where nobody talks (`gamevoice`; a new gaming video gets it by itself), or back |
 | "sad music at 3:12" / "no music there" / "show that comment on screen" | EK-041: a piece of music for one moment, or none; a viewer's comment you read out, drawn without the name |
 | "fill the gaming library" / "remove the gaming library" | EK-049: the first set of memes, sounds and music now (`fun --fill`), instead of with your first gaming video; or all of it away again (`library --memes --remove`: the size first, then your yes) |
 | "what are people laughing about?" / "show me the trends" | EK-045: the list of jokes, phrases and sounds of these weeks: how each is used, where it was seen, since when, and which are old by now (`fun --now`) |
@@ -133,7 +134,23 @@ normal video until you say `--no-webcam`.
   An explosion or music is not chopped, and the fade never touches your words.
 - **Your face is looked for in the webcam only:** a character's face in the game is never taken for yours.
 - **Nothing moves by itself:** no zoom on every other piece, no "face in the middle", no blurred room, no voice cleaning (it would eat the
-  game's sound; `"voice_clean": "always"` still does it).
+  game's sound; `"voice_clean": "always"` still does it). The game's own voices get louder instead (the next part).
+
+### gamevoice: the game's characters loud enough to be understood (EK-053)
+```
+python run.py gamevoice <project>            makes the game's voices louder (a new gaming video: done by itself before its sound is used)
+python run.py gamevoice <project> --check    only says how far the game lies under you
+python run.py gamevoice <project> --undo     the sound as it was recorded
+python run.py fun <project> --heard          the game's line before each joke: can it be heard, or do you talk over it?
+```
+In a stream the game is far quieter than you (13 to 28 dB in four finished videos from two streams: you hear that somebody speaks, not what). So a joke about what a character said makes no sense to a viewer.
+- **Where nobody in the room talks,** the game comes up to a little under your own level (5 dB, as in films). Your words and your friends' words stay exactly as they were recorded.
+- **Only voices get much louder.** Wind, steps and an engine rise a little, a song on the car's radio too; a shot or a bang keeps its own loudness. Nothing gets louder than your own loudest words.
+- **Where you talk over the line, nothing can be lifted:** a stream has one sound for everything, so your voice would get louder with it. Those lines are found instead. `polish --check` says `HARD TO HEAR` at a joke that speaks of one, and
+  offers the line as words on the picture, ready to take over. The joke can also go after a line that is heard. The helper that judges the jokes is told too.
+- **How it is known what the game says:** from its subtitles. A game without subtitles: a quiet voice is found, but nobody can tell whether it is the game or somebody far from the microphone; it says so.
+- Your recording is never changed. The louder sound is a file of its own (`output/<project>/voice/game-part-01.flac`, about 25 MB for 14 minutes, 15 seconds of work), used by the preview, the checks, the saved video and DaVinci Resolve.
+- It is for gaming videos begun from 1 January 2027 on. Older ones sound as you know them (`gamevoice <project>` does it for one). **The way back:** `--undo` for one video, settings `"game_voice": "as recorded"` for all.
 
 ### fun: memes, jokes and sounds in a gaming video (EK-040)
 ```
@@ -196,6 +213,7 @@ python run.py fun <project> --quiet              the long stretches of this vide
 python run.py fun <project> --count              its jokes, memes and music beside your earlier videos (EK-052)
 python run.py fun <project> --tone               what this video lives from, and how many of its jokes are made of it (EK-053)
 python run.py fun --fill --cheeky                the cheeky set now: flirting, double meanings, somebody caught (EK-053; by itself when a video lives from them). Its clips wait until their pictures were looked at once: never anybody under 18
+python run.py fun <project> --heard              the game's line before each joke: can it be heard, or do you talk over it? (EK-053)
 python run.py fun --music                        how many pieces of music there are of each mood, and how many no video had yet; --music chase: each one of a mood
 python run.py library --memes --remove           the fetched memes, sounds and music away: how big it is first, --yes after your yes
 python run.py stream <stream> --walkthrough      this one is a walkthrough (--fun: back)
@@ -1961,6 +1979,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `gaming_pace` | `"auto"` | EK-030: how tightly a gaming video is cut. `"tight"`: every gap from 1.5 s on where nothing is said and nothing happens goes; `"calm"`: only the long empty stretches; `"auto"`: tight in a video made from a whole stream, else calm |
 | `gaming_face_moves` | `"auto"` | EK-030: how your face gets large: `"auto"`: the picture glides, jumps or creeps to your webcam, whichever fits; `"large"`: always big in the middle over a blurred game (as before) |
 | `stream_words` | `"auto"` | EK-034: how the words of a whole stream are written down. `"auto"`: on an NVIDIA card a quick listen to all of it for choosing, then a careful one to the chosen scenes; without a card carefully from the start. `"two-pass"`: the same; `"careful"`: everything carefully, as before (about 40 seconds for a minute of stream) |
+| `game_voice` | `"lift"` | EK-053: the game's own voices are made louder where nobody in the room talks (`gamevoice`), in gaming videos begun from 1 January 2027 on. `"always"`: older ones too; `"as recorded"`: never, as before. One video: the same word as `"game_voice"` in its project.json, which `gamevoice <project>` and `--undo` write |
 | `gaming_fun` | `true` | EK-040: a gaming video gets memes, written jokes, frozen pictures, black cuts and sounds where they fit; `"light"`: no clips, only the rest; `false`: none. One video: "no memes in this one" |
 | `fun_folder` | nothing | EK-040: a folder with your own memes, stickers and sounds, one folder inside per feeling (`fail`, `shock`, `fear`, `win`, `funny`, `confused`, `angry`, `sad`, `awkward`, `sarcasm`, `hype`, `wait`, `cheeky`). They come first |
 | `autopilot` | `"streams"` | EK-042: which videos are made without a question. `"streams"`: a video from a whole stream; `true`: every video; `false`: only when you say "autopilot" (one video: project.json `"autopilot"`) |

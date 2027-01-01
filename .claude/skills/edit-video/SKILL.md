@@ -313,6 +313,7 @@ offer it). settings.json `"save_video": "always"` = every edit gets one (as befo
 the purple cards are filled shows the purple cards: say so.
 ```
 python3 run.py cut <project>          # timeline.json + review.md
+python3 run.py gamevoice <project>    # only a gaming video (EK-053): the game's characters louder where nobody talks (15 s for 14 minutes; render, qa and Resolve do it by themselves when you forget). His "as it was": --undo
 python3 run.py export <project>       # resolve/: timeline.otio, timeline.xml, removed.otio, the button's plan
 python3 run.py qa <project>           # FAIL / check / ok (no video saved: the joins on the edit's sound)
 python3 run.py resolve <project>      # opens Resolve; the EditKaro button builds the edit there

@@ -182,6 +182,17 @@ class TheInput(Jokes):
             self.assertNotIn(x, text)
         self.assertEqual(load_json(fj.folder(self.p) / 'asked.json')['moments']['M1']['happens'], 'Hanuman leaps over the sea in one go')      # (it stays for the editor)
 
+    def test_a_line_of_the_game_nobody_can_make_out(self):
+        """EK-053: the judge reads at that moment that a viewer doesn't hear the line; measured where the joke will stand; without a sound to measure nothing changes."""
+        before = self.ask(entry())[1]
+        seen = []
+        with mock.patch('editkaro.gameheard.for_entries', lambda p, tl, some, plan=(): seen.extend(some) or {'U1': 'HARD TO HEAR: the game\'s line just before this ("Come back!") is 24 dB under the room\'s talk'}):
+            text = self.ask(entry())[1]
+        self.assertEqual([x['id'] for x, _ in seen], ['U1'])
+        self.assertAlmostEqual(seen[0][1], 13.6, delta=0.6)
+        self.assertIn('    HARD TO HEAR: the game\'s line just before this ("Come back!")', text)
+        self.assertEqual('\n'.join(ln for ln in text.splitlines() if 'HARD TO HEAR' not in ln).split(), before.split())
+
     def test_the_writer_hears_whom_the_judge_is(self):
         with mock.patch.object(fj, 'stranger', lambda: False):
             before = fj.lines(self.p)

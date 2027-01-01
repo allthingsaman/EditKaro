@@ -209,6 +209,9 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   6b. **The second look (EK-052), after the first pass:** `python run.py fun <project> --quiet` lists every stretch without anything that is longer than usual in his earlier videos, with what was seen and measured in it. Go through **each** once
      more: a moment you missed (a new entry), or one line why nothing belongs there: polish.json `"quiet": [{"line": "L45", "why": "Bharat's goodbye: honest, nothing belongs there"}]`. Never a weak thing only to fill it.
      `python run.py fun <project> --count` puts this video's jokes, memes and music beside his earlier ones: no number to reach, but when it has half of theirs, ask yourself what you walked past.
+  6c. **Can the line be heard (EK-053)?** `HARD TO HEAR` in `--check`: the game's line just before the joke lies far under their talk, or they talk over it. A joke that needs the line: take over the entry the note offers (the line as words on the
+     picture: `{"kind": "words", "who": "game", "text": "<the line, as the game writes it>", "anchor": ..., "after": ..., "s": ...}`), or move the joke behind a line that is heard. A joke that doesn't need it: leave it. All lines:
+     `python run.py fun <project> --heard`.
   7. **`WHAT PEOPLE LAUGH ABOUT NOW` (EK-045):** the jokes, phrases and sounds of these weeks, each with how people use it. Read it once before step 2 and keep it in mind; never go looking for a place for one. When a moment is
      already exactly its set-up, use it as people do ("how"), in his voice, unexplained: in a joke, a label, a title, or as its clip from the shelf. Then that entry gets `"now": "N3"` and a `"why"` that says why it fits **this**
      moment (`--check` asks for it, the storyboard shows it). None in the whole video is fine. `OLD BY NOW`: leave them, or use one knowingly as an old one. No block there: the list is switched off or not looked up; go on without.
