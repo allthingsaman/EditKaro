@@ -325,10 +325,18 @@ def check(pdir, plan, timeline):
         out.append(f"\"from\" is missing: {', '.join(none[:12])}{' ...' if len(none) > 12 else ''}: \"picture\" or \"words\" (for his next review: which kind does he like)")
     elif none:
         out.append('no entry says "from": "picture" or "words" yet (for his next review: which kind does he like)')
+    now, before = _clips(items, timeline), [_clips(v['plan'].get('fun') or [], v['timeline']) for v in earlier(pdir)]
+    if len(before) > 2 and now < min(before):                # (EK-053: nine clips in seven and a half minutes, "you have used less amount of clips")
+        out.append(f'fewer clips than in any of his {len(before)} earlier videos: {now:.1f} a minute, theirs {min(before):.1f} to {max(before):.1f}. No number to reach; but where does a written line stand that a clip everybody knows says better?')
     left = [q for q in quiet(pdir, plan, timeline)['rows'] if not q['why']]
     if left:
         out.append(f"{len(left)} long stretch(es) without anything, nobody said why: python run.py fun {name} --quiet")
     return out
+
+
+def _clips(items, timeline):
+    """Clips that fill the picture or lie over it, a minute of the clean cut."""
+    return sum(isinstance(x, dict) and x.get('kind') == 'meme' for x in items) / max(0.5, float(timeline['duration']) / 60)
 
 
 def _origins(x):

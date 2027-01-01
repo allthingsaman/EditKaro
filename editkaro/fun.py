@@ -1460,7 +1460,8 @@ def _lines_free(pdir, timeline, want):
     for group, kinds, feels in (('CLIPS', ('clip', 'full', 'sticker'), FEELINGS), ('SOUNDS', ('sound',), FEELINGS), ('MUSIC', ('music',), funlib.MOODS)):
         for feel in feels:
             most = OFFERED[{'CLIPS': 'clip', 'SOUNDS': 'sound'}.get(group, 'music')] * (4 if feel == 'cheeky' and funtone.adult(pdir) else 1)      # (what the video lives from: nearly all there is)
-            got = [r for r in funlib.in_order([r for r in rows if r['kind'] in kinds and r['feeling'] == feel], name) if r['id'] not in late][:most]
+            mine = [r for r in rows if r['kind'] in kinds and (r['feeling'] == feel if group == 'MUSIC' or not funtone.cheeky(r) else feel == 'cheeky')]      # (one with a double meaning stands there, whatever its feeling)
+            got = [r for r in funlib.in_order(mine, name) if r['id'] not in late][:most]
             if got:
                 L.append(f'  {group}, {feel}: ' + '; '.join(_short(r) for r in got))
     return L
@@ -1570,6 +1571,7 @@ def main():
     ap.add_argument('--from', dest='a')
     ap.add_argument('--to', dest='b')
     ap.add_argument('--tags', default='')
+    ap.add_argument('--mark', nargs='+', metavar='ID', help='EK-053: with --tags double (or adult, rough, child ...): these things of the library get that mark ("-double": it goes again)')
     ap.add_argument('--talks', action='store_true', help='somebody speaks in it: the video stops for it')
     ap.add_argument('--sound-only', action='store_true')
     ap.add_argument('--out', nargs='+')
@@ -1644,6 +1646,13 @@ def main():
     if x.fresh:
         from . import funfresh
         print('-> ' + funfresh.fresh(x.again, say=lambda s: print('   ' + s, flush=True)))
+        return
+    if x.mark:
+        marks = [t.strip() for t in x.tags.split(',') if t.strip()] or die('--tags double')
+        for i in x.mark:
+            r = by_id(i) or die(f'no {i} in the library')
+            save({**r, 'tags': sorted({*(r.get('tags') or []), *(t for t in marks if t[0] != '-')} - {t[1:] for t in marks if t[0] == '-'})})
+        print(f"-> {len(x.mark)} marked: {', '.join(marks)}")
         return
     if x.fill or x.popular or x.cheeky:
         from . import funfill
