@@ -79,6 +79,14 @@ class WhatItLivesFrom(Tone):
         self.assertEqual(funtone.made_of([entry(ideas=ideas), joke('U2', 'Lanka', 'x')], [], 'adult')[:2], (1, 2))
         self.assertNotIn('tone', ' '.join(self.check(entry(ideas=ideas))[0]))      # (the word belongs to an idea, it is no mistake)
 
+    def test_it_is_counted_over_all_ideas_while_the_judge_has_not_chosen(self):
+        self.tone('adult')
+        last = [*IDEAS[1:], {**IDEAS[0], 'tone': 'adult'}]                            # (the check builds idea 1 first: the word stands in idea 3)
+        twin = {**joke('U2', 'Lanka', 'Chai garam'), 'anchor': {'line': 'L2', 'say': 'Lanka'}}
+        notes = self.notes(entry(ideas=last), twin, {**twin, 'id': 'U3', 'text': 'Pul tayyar', 'anchor': {'line': 'L3', 'say': 'stones'}})[1]
+        self.assertNotIn('have an idea made of it', notes)
+        self.assertNotIn('one idea only: U1', notes)
+
     def test_a_flirt_starts_the_cheeky_set_once(self):
         self.tone('roast')
         self.due = True
@@ -174,6 +182,7 @@ class Holes(Tone):
         self.assertIn('"phone" is used 5 times', fun._often(phone)[0])
         self.assertEqual(fun._often(phone[:3]), [])
         self.assertEqual(fun._often([{**x, 'running': True} for x in phone]), [])
+        self.assertEqual(fun._often([{**x, 'design': 'dry'} for x in phone]), [])      # (quiet letters on the best picture are no drawing)
 
 
 def fun_anchor(test):

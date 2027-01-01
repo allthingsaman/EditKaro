@@ -581,7 +581,7 @@ def _until(j, jobs, timeline, speech, anchor, ev, notes=None):
 
 def _often(jobs):
     """EK-053: one design that carries a whole video (ten phone messages in seven minutes, and the owner was tired of them)."""
-    of = [j['design'] for j in jobs if j['kind'] in ('joke', 'freeze', 'black') and j.get('design') and j.get('text') and not j.get('running')]
+    of = [j['design'] for j in jobs if j['kind'] in ('joke', 'freeze', 'black') and j.get('design') not in (None, '', 'dry', 'plain') and j.get('text') and not j.get('running')]      # (quiet letters on the best picture are no drawing: what he likes best)
     return [f'the design "{d}" is used {n} times, {n} of {len(of)} drawn jokes: after the third time a viewer sees the drawing, not the joke; a clip, another thing of the scene, or no drawing at all'
             for d in dict.fromkeys(of) if (n := of.count(d)) > 3 and n * 4 > len(of)]
 
@@ -682,13 +682,14 @@ def _check(pdir, plan, timeline, anchor, words):
     from . import funnow
     more_problems, more_notes = funnow.check(jobs)          # EK-045: a trend needs its reason, an old one is named
     problems, notes = problems + more_problems, notes + more_notes
-    if free and (alone := funjokes.single(plan['fun'], jobs, pdir)):
+    asked = plan.get('_asked') or plan['fun']               # (while ideas wait for the judge the plan has one of each: what is counted is counted over all of them)
+    if free and (alone := funjokes.single(asked, jobs, pdir)):
         notes.append(f"one idea only: {', '.join(alone)}: fine for a running joke and for what he asked for himself; every other written joke gets \"versions\", {funjokes.wanted(pdir)} ideas for the judge")
     problems += _not_in_this_mode(pdir, plan['fun'], jobs, timeline)
     from . import funmend, funtone
     if free:
-        more_problems, more_notes = funtone.check(pdir, plan, shelf(everything=True))      # EK-053: are the jokes made of what the video lives from?
-        problems, notes = problems + more_problems, notes + more_notes + funmend.notes(pdir, timeline, jobs, plan) + _often(jobs)
+        more_problems, more_notes = funtone.check(pdir, {**plan, 'fun': asked}, shelf(everything=True))      # EK-053: are the jokes made of what the video lives from?
+        problems, notes = problems + more_problems, notes + more_notes + funmend.notes(pdir, timeline, jobs, plan) + ([] if '_asked' in plan else _often(jobs))
         more_problems, more_notes = _free_check(pdir, jobs)
         problems, notes, big = problems + more_problems, notes + more_notes, []
         from . import funseen

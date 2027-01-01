@@ -199,7 +199,7 @@ def check_all(pdir, plan, look):
     from . import funquiet
     items, problems, notes = plan['fun'], [], []
     for k in range(max(len(x['versions']) for x in open_ones(pdir, items))):
-        got, said = look({**plan, 'fun': settle(pdir, items, k)[0]})
+        got, said = look({**plan, 'fun': settle(pdir, items, k)[0], '_asked': items})
         problems += [p for p in got if p not in problems]
         notes = notes or said                                # (of the later ideas only what is another one's own: a picture that stands without a sound)
         notes += [f'{n} [its idea {k + 1}]' for n in said if k and funquiet.is_note(n) and n not in notes]
