@@ -221,9 +221,10 @@ these numbers, code keeps them; "without the card in this video" = project.json 
      - the same command again takes the answer: what is wrong in it goes back to the same helper, else every moment has its joke or none.
      - **"None"** means the moment stays without one: that is an answer, not a mistake. One more try only where the moment is worth it, with new ideas; a second "none" is the end of it.
      - **"I don't get it"** counts the same. Don't add words that explain the joke: another idea, one the picture and the last words carry, or none.
+     - **"the best idea left the judge cold"** (EK-053) is also "none": it took the best of yours and didn't even smile. Same rule: one more try with other ideas where the moment is worth it, never the same one in other words.
      - `--judge --again` (all) or `--judge --again U7 U12`: judged once more by a fresh judge, for a video whose jokes were judged before EK-052 or where he says "I didn't get that one".
      - Then `--check`, `--build`. What was chosen is kept: a rebuild, another order, a corrected letter asks nobody again. A joke you change after the viewer, or that he asks for, needs no judge: one idea, no `"versions"`.
-     A model's taste in jokes is only fairly good: the judge throws out weak ones, it is no proof that the rest is funny. The viewer, and he, still are.
+     A model's taste in jokes is only fairly good: the judge throws out weak ones, it is no proof that the rest is funny. The strangers, and he, still are.
   - Rough words, gaali and politics stay as he said them (his own choice: "I just want to be real"), and may be the best moments of the video. Title and thumbnail text stay clean.
   - A `comment` shows what a viewer really wrote (the stream's chat) or what he read out, in those words; `--check` refuses any other. Never a name.
   - **A written joke is drawn as the thing it talks about (EK-043, his review of 27 Dec 2026: plain words with a border "look very low level of editing"):** `"design": "report"` and `"data": {...}` on a `joke`, `freeze`,
@@ -268,10 +269,19 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   - The order: it happens, his face large (`faces`), then the one thing. `"after"` counts from the end of the word (or from the event). Two things for one moment is one too many.
   - One running joke for the video (the same freeze or sound at the same kind of fail, `"running": true`, 3 or 4 times) beats ten different ones.
   - Never in a scene where somebody is really sad, never on a line the story needs.
-  - After `--build` look at `polish/fun/sheet.jpg` yourself (more than six things: `sheet-01.jpg`, `sheet-02.jpg` ...; a row each: start, middle, end, his words before). Then the **viewer**: `python run.py critic
-    <project>` for its pictures, one fresh `editkaro-viewer` helper ("Input: output/<project>/critic/r1/critic-input.txt"), and its `viewer.json`:
-    repair what doesn't land and where it would leave, build again, a second viewer, no third. Then the usual critic. EK-048: how often is the mode's: `critic <project>` prints `one editkaro-viewer helper (look 1 of at
-    most 2 ...)` or `no editkaro-viewer helper`; in basic mode there is no critic and no viewer: look at the sheet and the whole edit yourself, as a stranger.
+  - After `--build` look at `polish/fun/sheet.jpg` yourself (more than six things: `sheet-01.jpg`, `sheet-02.jpg` ...; a row each: start, middle, end, his words before). Then the **strangers**, together with the critic (EK-053, a
+    video made to entertain): `python run.py critic <project>` writes the critic's input and an input for each stranger, and prints an `Input:` line for each.
+    - Start **one fresh `editkaro-viewer` helper per printed line, all at once, beside the critic's helper,** with exactly that line and not one word more: not what the video is about, not who wrote the jokes, not which one you like, not what came out last time (a line may name a
+      model: start that one on it; type not available yet: a general helper with "You are the EditKaro viewer: read .claude/agents/editkaro-viewer.md and do exactly that", then the same line).
+    - `critic <project> --check` takes all answers. What is wrong in one goes back to the same helper. It prints **both marks** first, "clean edit 9.8, fun 7.1", then what has to go and where the video loses most.
+    - **Both marks must reach 9.5.** `OUT, OR SOMETHING BETTER IN ITS PLACE`: most of them got nothing from it. Take it out, or put something else there; "wanted instead" is what they missed, a direction and no order. The same joke in other words is no repair, and a hole it leaves is
+      filled only when something good is there. Where they waited: shorten it (`cut.json`) before you put a joke on it. What he asked for himself (`"asked": true`) stays.
+    - Never repair for the mark: no joke goes in because it may count, and nothing goes out that he praised. Then `polish --build`, `critic <project> --again`: fresh strangers look once more, twice in the whole edit at most; the command says when nobody looks any more.
+    - Under 9.5 at the end: tell him both marks and the three weakest places as they are (the storyboard, `autopilot --report` and the watch page do it too).
+    - **He says what he thinks of a joke or a clip** ("the duck at 3:12 doesn't match what I say"): `python run.py fun <project> --said U4 refused --why "<his own words>"` (or `liked`), once for each. `fun <project> --agree` shows how often they met it as he did. What he writes on the watch page is kept by itself.
+    - "Let strangers watch it again", a finished video: `python run.py fun <project> --watch`, the helpers, the same command again.
+    - How many and how often is the mode's (EK-048): standard has one stranger, once; basic has no critic and no stranger: look at the sheet and the whole edit yourself, as one. Another gaming video, or `"fun_score": false`: `critic` prints `one editkaro-viewer helper (look 1 of
+      at most 2 ...)`: it reads the critic's input ("Input: output/<project>/critic/r1/critic-input.txt") and writes `viewer.json`; repair what doesn't land and where it would leave.
   - **Tell him, don't leave it out** (his words, 27 Dec 2026: "I will myself review the video"). What he or a friend said stays, also when it is about a religion or a caste or has a double
     meaning. Name such a place in polish.json: `"look_first": [{"anchor": {"line": "L48", "say": "..."}, "why": "a joke about a religion"}]`. A clip with a child, blood, a religious person or
     another site's sign names itself. All of it stands on top of the storyboard ("Look at this before you upload") and is said again by `final`. What **you** add is no sexual picture or

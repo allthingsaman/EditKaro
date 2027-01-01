@@ -1584,7 +1584,7 @@ def main():
     ap.add_argument('--loved', action='store_true', help='EK-045: the written jokes he praised or refused; with --add "<the joke>" --why "<his words>" [--refused] [--moment ...], --set J4 liked, --out J4')
     ap.add_argument('--watch', action='store_true', help='EK-053, with a project: strangers watch the video as it is now; the same command again takes what they said (--again: new ones)')
     ap.add_argument('--score', action='store_true', help='EK-053, with a project: the fun mark of their last look, what nobody laughed at, the weakest places; with --videos: a line for each of these')
-    ap.add_argument('--said', nargs=2, metavar=('U9', 'liked|refused'), help='EK-053, with a project: his own verdict on a joke or a clip of this video, with --why "<his words>"')
+    ap.add_argument('--said', nargs=2, metavar=('U4', 'liked|refused'), help='EK-053, with a project: his own verdict on a joke or a clip of this video, with --why "<his words>"')
     ap.add_argument('--agree', action='store_true', help='EK-053, with a project: did the strangers meet the jokes he praised or refused as he did?')
     ap.add_argument('--why', help='--loved --add, --said: his own words about the joke')
     ap.add_argument('--moment', help='--loved --add: what happened there')

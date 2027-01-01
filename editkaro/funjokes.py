@@ -21,7 +21,7 @@ Models judge humour only modestly well (docs/research.md): this throws out weak 
 The praise: loved.json beside the memes on this computer, never part of EditKaro. The writer reads it (lines()), the judge never does. What he writes on the watch page about a
 joke is added by code when Claude reads it (from_page); what code can't tell for sure waits for one look (told_of).
 EK-053: the judge also says whether its own pick really makes it laugh ("laugh"): a best one that leaves it cold is "none" (settings "fun_score": false = the pick alone
-counts, as before). A clip he refused is kept too, with its moment (`fun <project> --said U9 refused --why "..."`, funscore.py).
+counts, as before). A clip he refused is kept too, with its moment (`fun <project> --said U4 refused --why "..."`, funscore.py).
 Off: settings "joke_versions": 1 = one idea for a joke, written and built as before, letter by letter; "joke_stranger": false = the judge is told what happens,
 as before EK-052.
 """

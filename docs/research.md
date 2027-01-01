@@ -2376,6 +2376,37 @@ agree with each other more than with people, and they like what stands early in 
 **The first check, with a copy of a finished video.** Nine moments had one idea of the finished video among two weak ones made up for the check, nine had only weak ones. The judge took the video's own joke nine times of nine (the two the owner had praised by name among them),
 and said "none" nine times of nine. That is less than it sounds: the weak ones were weak on purpose, and the same kind of model wrote the good ones, the weak ones and the judgement. It shows that the judge throws out what only says the obvious, not that it knows what people laugh at.
 
+## Is it funny? Three strangers, and a mark that code adds up (2027-01-01, EK-053)
+**What went wrong.** The critic gave a stream's video 9.8 of 10, and its owner found it weak. The critic had done its job: it looks for mistakes, and there were hardly any. The one stranger beside it gave 7.5 and called nearly every joke fitting.
+Looking at what that stranger had read showed why: behind every clip stood the editor's own reason for it, and the reader's marks ("the joke lands here"). It was the same fault as with the joke judge on 31 December 2026: with the writer's explanation it kept 27 jokes of 27.
+
+**What others measured** (read on 1 January 2027):
+- A model's marks differ from people's in a steady way, so a bare "7 of 10" says little; comparing and correcting against people's own verdicts helps ([arXiv 2508.12792](https://arxiv.org/abs/2508.12792)).
+- Small judgements with reasons, put together by a formula, give a stable order, where one funniness mark does not. Agreement with people stays moderate (alpha 0.41 to 0.43) ([arXiv 2604.19786](https://arxiv.org/abs/2604.19786)).
+- The wording of the question swings a judge between letting everything pass and nothing. Asking first what speaks against a joke, then what speaks for it, steadies it ([AACL 2026, long 126](https://aclanthology.org/2026.aacl-long.126/)).
+- Models like what is new and clever; people laugh at what they know from themselves. And models give weak answers, which people find not funny at all, too good a mark ([arXiv 2511.09133](https://arxiv.org/abs/2511.09133)).
+- A model likes its own kind of writing a little better; thinking before the verdict makes that smaller ([arXiv 2504.03846](https://arxiv.org/abs/2504.03846)).
+- Does it help to say "you are 19 and live in meme pages"? Mixed: hardly any effect in one study ([arXiv 2502.20356](https://arxiv.org/abs/2502.20356)), some in another ([arXiv 2601.03103](https://arxiv.org/abs/2601.03103)). So it is measured here, not believed.
+
+**So:** no marks from a helper, only four words (`laughed`, `smiled`, `nothing`, `lost`) for each added thing, first with what a friend who isn't laughing would say against it; three different people; nothing in their input about why a thing is there; and code that adds up, in the open.
+
+**The formula** (`editkaro/funscore.py`; 10 points). These are starting values with a reason each. They were set before any real answers, and are checked once against videos the owner liked and one he didn't; they are never turned until a video passes.
+
+| Part | Points | How | Why |
+|---|---|---|---|
+| the jokes | 5 | laughed 1, smiled 0.6, nothing 0, lost -0.3; the **average** over all added jokes and all strangers; full points at 0.8 | half of everything, because it is what he asks for first. An average: with a sum, forty weak ones would beat ten good ones. `lost` costs more than `nothing`: it pulls the viewer out of the video. 0.8 is half laughing, half smiling: nobody laughs at everything |
+| no waiting | 2 | the seconds they waited, averaged; nothing left at 15 % of the video | 15 % is a minute and a half in ten minutes: that is where people swipe away |
+| staying | 1.5 | the share of the video they saw before they would leave | |
+| sending | 1.5 | how many would send it to a friend | the one sign of a laugh that lasts longer than the joke |
+
+Worked through: everybody only smiles, nobody waits, all stay and send it = 8.7, under 9.5. Everybody laughs at half and smiles at half = 10. Nobody laughs at anything, and otherwise everything is fine = 5. What he asked for himself is not counted.
+
+**What goes out:** what more than half of them met with `nothing` or `lost`; with one stranger, what he did.
+
+**The cost, as far as it is known.** For a video of 9 minutes with 31 jokes the input is 45,000 letters and 13 picture sheets, made in 8 seconds, plus the pages of large pictures the build draws anyway; each of the three reads all of it.
+
+**Measured with real answers:** *(to be filled in: how often each of the three agrees with the owner on the jokes he praised and refused, on which model each of them runs, and the marks of the videos he knows)*
+
 ## What do real viewers watch again? (2026-12-30, EK-045)
 **What the curve is.** Under a video with enough viewers YouTube shows how often each part was watched again: 100 points, 1 = the most. How it is made is not published. Someone who took the page apart says: a count for each hundredth of the video, divided by the largest; the smooth line is only
 drawn (priyavr.at/blog/reversing-most-replayed). Research uses it as it is: 31,892 videos with at least 50,000 views in one collection (papers.neurips.cc, "Mr. HiSum", 2023), 500 talking videos in another, where neither people nor models could say well from the video alone where the peaks lie: people were

@@ -2,7 +2,7 @@
 
     python run.py fun <project> --score                     the sums of the strangers' last look: both marks, what nobody laughed at, the three weakest places
     python run.py fun --score --videos <project> ...        a line for each of these videos (to set the weights once, by videos he liked and one he did not)
-    python run.py fun <project> --said U9 refused --why "<his words>"     his own verdict on a joke or a clip of this video (or: liked)
+    python run.py fun <project> --said U4 refused --why "<his words>"     his own verdict on a joke or a clip of this video (or: liked)
     python run.py fun <project> --agree                     how often the strangers met a joke the way he did
 
 The critic's mark (critic.score) says how clean the edit is: a bad cut, a black picture. It says nothing about fun, and on 1 Jan 2027 it gave 9.8 to a video its owner
@@ -220,7 +220,7 @@ def agree(pdir, look=None):
 def agree_lines(pdir, rows=None):
     rows = agree(pdir) if rows is None else rows
     if not rows:
-        return ['-> nothing to compare: no joke of this video that he praised or refused and the strangers saw (his words: python run.py fun <project> --said U9 refused --why "...")']
+        return ['-> nothing to compare: no joke of this video that he praised or refused and the strangers saw (his words: python run.py fun <project> --said U4 refused --why "...")']
     return [f"-> the strangers agreed with him on {sum(r['same'] for r in rows)} of {len(rows)}"] + \
         [f"   {'=' if r['same'] else '!'} {r['x']['id']} {fmt_ts(r['x']['t'])} {name_of(r['x'])}: he {'liked' if r['row']['liked'] else 'refused'} it, they: {how(r['x'])}" for r in rows]
 
@@ -232,7 +232,7 @@ def told_agreement(pdir):
 
 
 def command(a):
-    """`run.py fun <project> --watch | --score | --agree | --said U9 refused --why ...`, and --score --videos ..."""
+    """`run.py fun <project> --watch | --score | --agree | --said U4 refused --why ...`, and --score --videos ..."""
     from . import critic, strangers
 
     def say(x):
@@ -250,7 +250,7 @@ def command(a):
     elif a.said:
         liked = {'liked': True, 'refused': False}.get(a.said[1].lower())
         if liked is None or not a.why:
-            die('--said U9 refused --why "<his own words>" (or: liked)')
+            die('--said U4 refused --why "<his own words>" (or: liked)')
         r = said_by_him(pdir, a.said[0], liked, a.why)
         say(f"-> kept: {r['id']} \"{r['text']}\", {'liked' if liked else 'refused'}" if r else '-> it was taken out before: not kept again')
     elif a.agree:

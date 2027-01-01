@@ -452,9 +452,15 @@ class WhereHeReadsIt(Watching):
         self.assertNotIn('stranger', ' '.join(autopilot.missing(self.p, self.tl)))
 
     def test_the_watch_page_has_both(self):
-        import inspect
-        self.assertIn("autopilot.marks(pdir)", inspect.getsource(wp))
-        self.assertIn('The two marks', inspect.getsource(wp))
+        (self.p / 'preview.mp4').write_bytes(b'0123456789' * 100)
+        with mock.patch.object(wp, 'card_pictures', lambda p: None), mock.patch.object(wp, 'kin', lambda p: []), mock.patch('editkaro.viewers.page', lambda p: None):
+            html = wp.section(wp.facts(self.p))
+        self.assertIn('The two marks', html)
+        self.assertRegex(html, r'Clean edit 10\.0 of 10, fun \d\.\d of 10')
+        self.assertIn('10 seconds of waiting', html)
+        self.project(fun_score=False)
+        with mock.patch.object(wp, 'card_pictures', lambda p: None), mock.patch.object(wp, 'kin', lambda p: []), mock.patch('editkaro.viewers.page', lambda p: None):
+            self.assertNotIn('The two marks', wp.section(wp.facts(self.p)))
 
     def test_two_kinds_of_marks_are_never_compared(self):
         """Another video of the same stream with a number a stranger gave himself: another scale."""
