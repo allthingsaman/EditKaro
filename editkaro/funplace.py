@@ -41,6 +41,14 @@ def _scale(v, whole, f, timeline, look):
     return float(fm.scales(v['move'], n, rate(timeline['fps']), whole, arrive=n // 2, cut_after=cut, look=look)[min(max(0, f - int(v['rec_f'])), n - 1)])
 
 
+def _cam_at(cam, W, H, s, whole):
+    """facemoves.cam_at while the picture is still on its way to the scale `whole`. (Here and not there: a changed letter in that file draws the face views of every
+    finished video anew.)"""
+    fx, fy = fm.target(cam, W, H, whole)
+    x, y = fx * (1 - 1 / s), fy * (1 - 1 / s)
+    return (cam['x'] - x) * s / W, (cam['y'] - y) * s / H, (cam['x'] + cam['w'] - x) * s / W, (cam['y'] + cam['h'] - y) * s / H
+
+
 def large_face(timeline, t, s, look=None):
     """Where his face is large between the clean seconds t and t + s: a box in shares of the picture, None when it isn't. s = 0: in the one picture of t, as large as it is there
     (at the end of a glide it is small again)."""
@@ -55,7 +63,7 @@ def large_face(timeline, t, s, look=None):
                 whole = v.get('large') or fm.scale_of(cam, W, H, gameviews.share_of(), v['move'])
                 now = whole if s else _scale(v, whole, a, timeline, look)
                 if now >= LARGE:
-                    boxes.append(fm.cam_at(cam, W, H, now, whole))
+                    boxes.append(_cam_at(cam, W, H, now, whole))
             else:                                            # (the big one in the middle)
                 w, h = (x / n for x, n in zip(gameviews.face_size(cam, W, H), (W, H)))
                 boxes.append((0.5 - w / 2, 0.5 - h / 2, 0.5 + w / 2, 0.5 + h / 2))
