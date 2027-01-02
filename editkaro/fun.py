@@ -375,6 +375,27 @@ def stop_at(t, word, speech, ends, joins=()):
     return q if end is None else end
 
 
+def after_the_line(pdir, timeline, t, q, speech, ends, joins, said=None):
+    """EK-055: where the video stops when the game still has its line on the picture at q (`stop_at`'s place for something at t): as soon as that line is gone and
+    nobody is in the middle of a sentence, at most MAY_MOVE_S after t in all. None = q is fine, or no such place is near."""
+    from .gameheard import line_ends
+    at = q
+    for _ in range(3):
+        end = line_ends(pdir, timeline, at, t + MAY_MOVE_S - at, said)
+        if end is None:
+            return at if at > q else None
+        if end == float('inf'):
+            return None
+        end = min((x for x in ends if at < x <= end + 0.15), default=max(end, at))       # (never into the next scene)
+        then = stop_at(end, end, speech, ends, joins)
+        if then is None or then > t + MAY_MOVE_S + 0.02:
+            return None
+        if then <= end + 0.1:
+            return then if then > q else None
+        at = then                                           # (somebody talked on: does the game write again by then?)
+    return None
+
+
 def place_of(pdir, timeline, words=None):
     """place(t): where the video may stop at t or soon after it (`stop_at`, as `resolve` does it), or None."""
     from .polish import speech_spans
@@ -392,7 +413,8 @@ def resolve(pdir, plan, timeline, anchor, words=None):
     problems, notes, jobs = [], [], []
     if not isinstance(items, list):
         return [], ['"fun" must be a list'], []
-    from . import funjokes
+    from . import funjokes, gameheard
+    of_game = None                                          # (what the game writes: read once, and only when something stops)
     items, more_problems, more_notes = funjokes.settle(pdir, items)       # EK-045: of a joke with several ideas the one the judge chose
     problems, notes = problems + more_problems, notes + more_notes
     rows = {r['id']: r for r in shelf()} if any(x.get('item') or x.get('kind') == 'music' or x.get('then') for x in items if isinstance(x, dict)) else {}
@@ -520,6 +542,12 @@ def resolve(pdir, plan, timeline, anchor, words=None):
                 continue
             if q > t + 0.1:
                 notes.append(f'{name}: at {fmt_ts(t)} somebody is in the middle of a sentence: the video stops at {fmt_ts(q)}, when it is over ({q - t:.1f} s later)')
+            if of_game is None:
+                of_game = gameheard.lines(pdir) if timeline.get('gaming') and for_new(pdir, 'stop_after_game_line', settings()) else []
+            later = after_the_line(pdir, timeline, t, q, speech, ends, joins, of_game) if of_game and it.get('at_once') is not True else None
+            if later is not None:
+                notes.append(f'{name}: at {fmt_ts(q)} a line of the game still stands on the picture: the video stops at {fmt_ts(later)}, when it is over ({later - q:.1f} s later; "at_once": true = not)')
+                q, job['line_over'] = later, True
             t = q
         elif not stop and row and row.get('talks') and it.get('sound', True) and sum(min(b, t + s) - max(a, t) for a, b in speech if b > t and a < t + s) > 0.35:
             problems.append(f"{name}: {row['id']} talks and so do you at {fmt_ts(t)}: \"stop\": true (the video waits for it), or \"sound\": false")
@@ -768,8 +796,8 @@ def _check(pdir, plan, timeline, anchor, words):
     from . import gaming
     lines = gaming.happened(pdir, timeline)['story']
     for j in jobs:
-        if j['stop'] and any(-0.2 < j['t'] - t < 1.2 for t, _ in lines):
-            notes.append(f"{j['id']}: a character of the game is speaking around {fmt_ts(j['t'])}: is the sentence over when the video stops?")
+        if j['stop'] and not j.get('line_over') and any(-0.2 < j['t'] - t < 1.2 for t, _ in lines):
+            notes.append(f"{j['id']}: a character of the game is speaking around {fmt_ts(j['t'])}: is the sentence over when the video stops?")          # (EK-055 waits for it by itself when that is near)
     from . import funplace, funwho, gameheard
     notes += funwho.notes(pdir, jobs)
     notes += gameheard.notes(pdir, timeline, jobs)          # EK-053: a joke about a line of the game nobody can hear

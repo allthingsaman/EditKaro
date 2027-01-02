@@ -262,5 +262,60 @@ class WrittenOut(unittest.TestCase):
         self.assertEqual(fun.shape(job, 1920, 1080), fun.shape({'kind': 'words', 'list': job['list']}, 1920, 1080))
 
 
+class AStopWaitsForTheGamesLine(Video):
+    """EK-055: a joke that stops the video while the game still has its line on the picture looks cut to everybody who reads it."""
+
+    def looks(self, pdir, project, spans, name, around):
+        self.read += [name]
+        return [(t, [ln for a, b, ln, _ in self.game if a <= t < b], None, [SUB]) for a, b in spans for t in (round(a + 0.25 * k, 2) for k in range(int((b - a) * 4) + 1))]
+
+    def stop(self, t, tl=None, **more):
+        """(where a freeze at second t stops, what is said about it)"""
+        self.read, item = [], {'id': 'U1', 'kind': 'freeze', 'anchor': {'event': 'F01'}, **more}
+        with mock.patch.object(fun, 'events', lambda *a: {'F01': t}), mock.patch.object(fun, 'shelf', lambda: []), mock.patch('editkaro.gameviews.near_words', self.looks):
+            jobs, problems, notes = fun.resolve(self.p, {'fun': [item]}, tl or self.tl, None, self.words)
+        self.assertEqual(problems, [])
+        return jobs[0]['t'], ' '.join(notes)
+
+    def test_it_stops_when_the_line_is_gone(self):
+        t, say = self.stop(15.0)                             # (the game's line stands from 14.0 to 16.0)
+        self.assertTrue(16.0 <= t <= 16.25, t)               # (never while it still stands)
+        self.assertIn('a line of the game still stands', say)
+        self.assertEqual(self.stop(18.0), (18.0, ''))        # (nothing stands there)
+        self.assertEqual(self.stop(10.0)[0], 10.0)
+        self.assertEqual(self.stop(28.9)[0], 28.9)
+        self.assertEqual(self.read, [])                      # (and where the game says nothing no picture is read)
+
+    def test_before_the_next_line_when_one_follows_at_once(self):
+        """The game moves the old line up and writes the next one under it: the old one is said, the next one has not begun."""
+        self.game = [*GAME[:1], (14.0, 17.0, 'Lanka is very far away.', CLEAR), (16.0, 19.0, 'And the sea is deep.', CLEAR)]
+        self.scan['shows'] = [(float(k), {}, self.subs(k)) for k in range(1, 32, 2)]
+        t, _ = self.stop(15.0)
+        self.assertTrue(15.7 <= t < 16.0, t)
+
+    def test_never_longer_than_it_waits_for_him(self):
+        self.assertEqual(self.stop(14.1), (14.1, ''))        # (1.9 s more: too long)
+
+    def test_his_sentence_right_after_it_is_said_to_its_end_too(self):
+        self.words.insert(7, {'w': 'Achchha', 's': 15.9, 'e': 16.3, 'p': 0.9, 'part': 0})
+        self.assertAlmostEqual(self.stop(15.0)[0], 16.32, places=2)
+        self.words[7]['e'] = 17.0                           # (too long in all: as it was)
+        self.assertEqual(self.stop(15.0)[0], 15.0)
+
+    def test_never_into_the_next_scene(self):
+        tl = json.loads(json.dumps(self.tl))
+        a = tl['tracks']['V1'][0]
+        tl['tracks']['V1'] = [{**a, 'len_f': 390, 'src_out': FIRST_S + 15.6, 'rec_range': [0.0, 15.6]},
+                              {**a, 'src_in': FIRST_S + 24.0, 'src_out': FIRST_S + 30.0, 'rec_f': 390, 'len_f': 150, 'rec_range': [24.0, 30.0]}]
+        self.assertEqual(self.stop(15.0, tl)[0], 15.6)       # (the line goes with its scene)
+
+    def test_the_way_back(self):
+        self.assertEqual(self.stop(15.0, at_once=True), (15.0, ''))
+        for more in ({'created': '2027-01-01T20:00:00'}, {'stop_after_game_line': False}):
+            save_json(self.p / 'project.json', {**self.project, **more})
+            self.assertEqual(self.stop(15.0), (15.0, ''))
+            self.assertEqual(self.read, [])
+
+
 if __name__ == '__main__':
     unittest.main()

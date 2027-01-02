@@ -35,6 +35,7 @@ OVER = 0.5                    # ... and nobody does when the room talks over so 
 WORD_PAD = 0.08               # the edges of a word are not exact
 LOOK_GAP = 2.6                # two looks at the picture this close show one and the same line
 NEAR_S = 60.0                 # the room's talk "at that time"
+TALKS_S = 3.0                 # a line of the game this near to a stop: the picture is read there, whether one stands at that very moment
 LOUD_UNDER, LOUD_S = 11.0, 0.3     # as near to the room's level as this, and as long: somebody in the room, also when the transcript has no word there (a laugh, "haan haan")
 SHORT = 0.3                   # so much of a line is heard, or it isn't there
 KINDS = ('meme', 'joke', 'freeze', 'black', 'comment', 'emoji')
@@ -108,6 +109,47 @@ def spoken(pdir, timeline):
             else:
                 out.append((round(t + p - a, 2), round(t + q - a, 2), ln))
     return out
+
+
+def line_ends(pdir, timeline, t, most, said=None):
+    """EK-055: the clean second at which the line the game has on the picture at clean second t is gone, or the next one is about to begin; None when none stands there,
+    infinity when it stands longer than `most`. said: `lines`, when they are known.
+    The picture is read NEAR_FPS times a second there (kept in game/near-stops.json), and only where the game talks at all: a line of it within TALKS_S."""
+    from . import gamescan, gameviews
+    from .funmend import rec_of
+    from .gamecut import alike
+    from .gaming import clean_of
+    rec, said = rec_of(timeline, t), lines(pdir) if said is None else said
+    if rec is None or not any(a - TALKS_S <= rec <= b + TALKS_S for a, b, _ in said):
+        return None
+    project, scan, spans = load_json(Path(pdir) / 'project.json') or {}, gamescan.fresh(pdir, 'scan.json'), []
+    for it in timeline['tracks']['V1']:                     # (the recording's seconds that play from t on, over the joins of the cut)
+        if it.get('rec_range'):
+            a, b = map(float, it['rec_range'][:2])
+            zero = clean_of(timeline, a)
+            x, y = max(a, a + t - 0.3 - zero), min(b, a + t + most + 0.3 - zero)
+            if y - x > 0.05:
+                spans.append((x, y))
+    looks = []
+    for at, some in ((r[0], r) for r in gameviews.near_words(pdir, project, spans, 'near-stops.json', 0.0)):
+        if (c := clean_of(timeline, at)) is not None:
+            here = [ln for _, lns in gameviews.story_rows(scan, [some]) for ln, _ in lns]
+            looks.append((c, [ln for ln in here if SENTENCE.search(ln) or any(alike(ln, x) for _, _, x in said)]))
+    looks.sort(key=lambda x: x[0])
+    near = [x for x in looks if x[0] <= t + 0.05]
+    now = near[-1][1] if near else []
+    if not now or not any(ln for c, lns in near[:-1] for ln in lns):       # (it has to stand there before t, too: a line that only begins is the next one)
+        return None
+    last = near[-1][0]
+    for c, lns in looks:
+        if c <= last:
+            continue
+        new = any(not any(alike(x, y) for x in now) for y in lns)      # (the next one comes, often under the old one that only moves up: this one is said)
+        if new or not any(alike(x, y) for x in now for y in lns):
+            end = max(t, last) if new else c                # (before the next one begins; else once it is really gone)
+            return round(end, 3) if end - t <= most else float('inf')
+        last = c
+    return float('inf')
 
 
 def room_words(words, said, loud=None, room_db=None):

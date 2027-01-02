@@ -269,6 +269,8 @@ DEFAULT_SETTINGS = {
     #                               one) those seconds are heard again by a second model, and a line two ears hear differently is named (hearagain.py)
     'teaser_small_words': 'new',  # an aside in the opening ("bhai kya hai?": at most three small words by themselves) keeps no second in which nothing new is seen; "line": true on its
     #                               part, or those words written over it, and it stays (opening.py, trimmed)
+    'stop_after_game_line': 'new',  # a stop waits until the line the game has on the picture is gone, as it waits for the end of your sentence, at most 1.6 s in all (fun.py,
+    #                               after_the_line; "at_once": true on the joke = it doesn't wait)
     'autopilot': 'streams',       # EK-042: which videos go through without questions: "streams" = one made from a whole stream; true = every video;
     #                               false = only when you say "autopilot" (per video: project.json "autopilot")
     'stream_videos': 'auto',      # EK-046: after a stream's first video: is there another one in it that somebody would click by itself? "one" = never look
@@ -486,7 +488,7 @@ def direction_line(pdir):
 
 
 NEW_FROM = '2027-01-01'
-NEW_LATER = dict.fromkeys(('joke_off_face', 'teaser_hear_twice', 'teaser_small_words'), '2027-01-02')      # (changes that came after that day: EK-055)
+NEW_LATER = dict.fromkeys(('joke_off_face', 'teaser_hear_twice', 'teaser_small_words', 'stop_after_game_line'), '2027-01-02')      # (changes that came after that day: EK-055)
 
 
 def for_new(pdir, key, cfg=None):
