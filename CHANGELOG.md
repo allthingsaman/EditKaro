@@ -11,6 +11,14 @@
   - **Your whole gaming library is sorted** (796 clips read once; 415 suit a kind of moment), and the shelves fill beside an edit, never during it: every new clip is heard and looked at before it is offered.
   - **"This video is 18+"** (`"adult_humour": "18+"`): bolder lines first at a flirt, with the same three limits.
   - A line you name is found by its words and kept: `python run.py fun <project> --pick S3 "<film>, <the line>"`. The way back: settings `"film_shelves": false`.
+- **The shelves of film lines look after themselves** (EK-054, second part, 2 Jan 2027). Once a week, when a session begins or a video is done, and only while nobody edits. It tells you once, in one line.
+  - **No line twice:** the same line in the same scene steps behind the better clip (28 in your library), and before anything is fetched its words are compared with what is there, however they are spelled. Each line stands once on a shelf.
+  - **Every picture is described once:** one that shows only an ear, a back or a wall is offered last, an end card at a clip's end is cut off.
+  - **A clearer copy for a blurred clip,** when the same words are heard in it and it shows the same scene, larger. The old file stays.
+  - **New lines for the thinnest shelves,** a few a week: titles first, and only what is known and not there yet is fetched, heard and looked at.
+  - **A line that stood in three of your videos in four months** is offered later.
+  - **The two helpers say "none" more readily:** they are told what a wrong line costs, and a line that only says once more what was just said counts as none.
+  - By hand: `python run.py fun --shelf --care` (`--dry`: only what it would do; `--undo`: back). The way back: settings `"shelf_care": false`.
 - **A video made to entertain has two marks now: "clean edit" and "fun"** (EK-053, 1 Jan 2027). The critic's 9.8 only said that the edit has no mistakes, not that anybody laughs.
   - **Three strangers watch it:** one from the meme pages, one with a cheeky group chat, one who came for the game. For every joke and clip each says one word, laughed, smiled, nothing or lost, and what it would have wanted there; then where it waited, where it
     would leave, and whether it would send the video to a friend. Nobody gives a number: code adds the words up, always the same way: how good the jokes are, how often somebody laughs, how long one waits, who stays to the end.

@@ -210,7 +210,9 @@ these numbers, code keeps them; "without the card in this video" = project.json 
       - A line about his own face wants his face: a `faces` entry first, the line right after it. The strongest one or two of a video can have the faces **beside the clip**: `"with_faces": "right"` or `"left"`, the side the
         one in the clip looks or points to (`"faces_at": -2.0` = their faces from two seconds before the stop; left out: the seconds just before it). Look at the built picture: it works when the faces do what the line says.
       - Look at every chosen line once yourself when the video is built. One that only belongs to the mood, not to the scene, goes out with its reason: `"taken_out": {"S4": "why"}`.
-      - Nothing is searched on the internet now. What the shelves miss is fetched beside the edit. Only a line **he** names is looked for at once: `python run.py fun <project> --pick S3 "<film>, <the line>"`.
+      - Nothing is searched on the internet now. What the shelves miss is fetched once a week, while nobody edits (`fun --shelf --care`, by itself). Only a line **he** names is looked for at once: `python run.py fun <project> --pick S3 "<film>, <the line>"`.
+        Is the line in the library already, it is taken from there at once; he wants another clip of it ("not this one, the film's own scene"): the same command with `--again`.
+      - A clip whose picture shows only an ear, a back or a wall, and the words are right: `python run.py fun --fill --weak <its id>`. It is offered last, and the care looks for a better copy.
   2. For each: funny by itself? His large face, at most one short sound. Needs help? **One** of the three choices. Look for the clip whose words answer **his** words:
      `python run.py fun --find "<two or three of his words, a feeling, or a kind of moment>"`; the lists in the input are only the first of each feeling.
   3. Then the music: every chase, wait, sneaking part, sad fail and win gets its piece (`"kind": "music", "mood": "chase", "until": ...`), stopped with the moment, dead

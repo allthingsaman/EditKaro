@@ -220,6 +220,7 @@ python run.py fun <project> --watch              strangers watch it as it is now
 python run.py fun --shelf                        the kinds of moments and how many film lines stand on each (--shelf "can't wait": one of them, his own picks first) (EK-054)
 python run.py fun --shelf --fill                 film lines that are known and not there yet are fetched, heard, and wait for one look (by itself beside a gaming video, once a week at most)
 python run.py fun --shelf --sort                 clips nobody sorted yet, as packets for helpers; again: their answers
+python run.py fun --shelf --care                 the shelves are looked after now: doubles, poor pictures, clearer copies, new lines for thin shelves (by itself once a week; --dry: what it would do; --undo: back)
 python run.py fun <project> --shelves            two helpers choose the film line for each funny scene of this video; again: what they chose (EK-054)
 python run.py fun <project> --pick S3 "<film>, <the line>"      a line you name: found by its words, and kept for scenes like it
 python run.py fun <project> --scene S3 first <clip>      what you say about a clip for one scene: first, no (not in this scene), never
@@ -253,7 +254,14 @@ entertain Claude names the funny scenes, and two helpers who see the pictures, y
 - **You have a line in mind?** "At 2:10 the line from <film>: <the words>". It is looked for by its words, put there, and kept as your first choice for scenes like it.
 - **"This video is 18+":** project.json `"adult_humour": "18+"` (settings: for all). At a flirt or a double meaning the bolder line is looked at first. Nobody naked, no pornography, nobody under 18 in such a way: that holds here too.
 - **Your faces beside the clip:** a line about you and your friends can play with your webcam large beside it ("with our faces"): polish.json `"with_faces": "right"` or `"left"`, the side the one in the clip looks to; `"faces_at": -2.0` takes the faces of two seconds earlier.
-- **Nothing is searched while your video is edited.** The shelves fill beside it, at most once a week, slowly, and every new clip is heard and looked at once before it is offered.
+- **Nothing is searched while your video is edited.** Every new clip is heard and looked at once before it is offered.
+- **The shelves look after themselves.** Once a week, when you open EditKaro or a video is done, and only when no command of an edit ran for half an hour. It stops as soon as you edit again, and it tells you once, in one line, what it did:
+  - *The same clip twice:* when two clips say the same line and show the same scene, the better one stays and the other steps behind it. Before a new line is fetched, it is checked whether it is there already, however it is spelled.
+  - *What the picture shows:* Gemini looks at 60 clips a week (films and memes from the internet, never your videos). One that shows only an ear or a back is offered last. An end card at the end is cut off.
+  - *A clearer copy* for a blurred one (under 480 lines, or a website's sign over it): only when the same words are heard in it and it shows the same scene, larger. The old file stays behind it. One where you said "this one" comes first in the search.
+  - *New lines* for the five thinnest shelves, a few each. Only titles are read first, what you have is dropped, and only known lines are fetched.
+  - *Worn out:* a line that stood in three of your videos in four months is offered later.
+  - Nothing is ever deleted, and `fun --shelf --care --undo` takes back what it changed. It stops when the drive has less than 20 GB left. Never: settings `"shelf_care": false`.
 - **Not wanted:** settings `"film_shelves": false` (the editor chooses from the library alone, as before); never asked: `"ask_film_lines": false`. The basic mode leaves it out.
 
 **The music doesn't repeat itself (EK-045).** One video plays 16 to 29 pieces, so the same ones wore out fast. Now the pieces **no video of yours had yet** are offered first, then those that were in the fewest, and
@@ -2046,6 +2054,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `fun_replays` | `true` | EK-045: what viewers of other gaming videos watch again is measured, four more videos a week; the edit sees only what is clear. `false`: nothing is fetched, the edit is planned as before |
 | `music_new_first` | `true` | EK-045: the music your videos had least often is offered first, and a new piece is checked (it plays, it isn't there already, nobody sings in it) before it goes on the shelf. `false`: the order of before, no check |
 | `fun_fresh` | `true` | EK-041: new memes and sounds are looked for by themselves, beside a stream's edit; `false`: only with `fun --fresh` |
+| `shelf_care` | `true` | EK-054: once a week, while nobody edits, the shelves of film lines are looked after: the same clip twice, poor pictures, clearer copies, new lines for thin shelves, worn-out lines later. `false`: nothing of it |
 | `fun_fresh_days` | `7` | EK-041: ... when the last look is this many days old |
 | `auto_views` | `true` | EK-029: two recordings at once: EditKaro chooses which of the two is seen when. `false`: both are lined up and cut together, your camera is shown, the other one waits on its track in Resolve, switched off |
 | `learn_views` | `true` | EK-035: `learn` also compares who is on screen (your large face in a gaming video; which of two recordings is seen, and where your small picture sits), and the rules about it you said yes to are followed. `false`: not compared, and no such rule is followed |

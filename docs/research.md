@@ -2444,6 +2444,14 @@ The first values (jokes 5 with full points at 0.8, waiting 2 with nothing left a
 
 **Chosen:** shelves, and two helpers for every scene. What both take stands. What they don't agree on is asked, on the page he watches anyway, with the clips to play.
 
+### The care of the shelves (2027-01-02, EK-054, second part)
+- **Is it the same clip?** Words alone are not enough: half of the pairs with the same line were two films. Pictures settle it: one every half second, made small, compared in both directions. 30 real pairs of the same scene: 0.83 and more of one is found in the other; different scenes: 0. The line is at 0.8.
+- **A clearer copy.** More lines in the file say nothing: two of the first seven "clear" copies were the old scene, small, inside a tall meme. So the scene's own size is measured (our picture is searched in theirs at several sizes). After that 5 of 12 came in, and all five were right.
+- **An end card.** No ready tool was found for it. Gemini named one in 3 of 80 clips where somebody was still talking, so code must see it too: a picture that stands still, and no voice.
+- **Helpers and "none".** Research of 2026 says the same as our ten scenes: models rarely say "nothing fits" unless a wrong pick has a price (arxiv.org/abs/2609.17686) and "none" stands among the answers (arxiv.org/abs/2312.09300); and it must be tested where nothing fits (aclanthology.org/2026.aacl-short.24). Tried on 36
+  scenes of a finished video with two fresh helpers, before and after one change of their text: empty by both 1, then 3; weak lines 6, then 3; good lines lost: none.
+- **How long it takes:** 12 clearer copies searched in 6.5 minutes, 15 new lines fetched in 2.5. Gemini's free questions are the narrow part: about 20 a day, so 60 clips a week get their look, not all 560 at once.
+
 ## What do real viewers watch again? (2026-12-30, EK-045)
 **What the curve is.** Under a video with enough viewers YouTube shows how often each part was watched again: 100 points, 1 = the most. How it is made is not published. Someone who took the page apart says: a count for each hundredth of the video, divided by the largest; the smooth line is only
 drawn (priyavr.at/blog/reversing-most-replayed). Research uses it as it is: 31,892 videos with at least 50,000 views in one collection (papers.neurips.cc, "Mr. HiSum", 2023), 500 talking videos in another, where neither people nor models could say well from the video alone where the peaks lie: people were

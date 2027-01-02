@@ -278,6 +278,10 @@ Measured with 38 clips and 10 scenes the owner had answered: with a shelf, a hel
 - **The line and the faces on one picture** (`"with_faces"`, the owner's idea): "look at his face" says the man in the film, and their faces stand beside him, large, on the side he points to. The line says it, the faces prove it. Once or twice in a video, and only when the faces do what the line says.
 - **Meme pages know it better than an idea does:** 7 of 13 clips from pages that only publish such lines were right, 4 of 20 that were thought up first and searched for afterwards.
 - **A helper finds something for every scene.** Where he wanted nothing, all four still named a line. That is why the helper says for each whether it says what is *here*, or only belongs to the mood (`near` counts as none).
+- **A wrong line costs more than none** (2 January 2027). Since the helpers are told what a wrong line costs (the video stops for three seconds, and nobody laughs), and may say that a line only says once more what was just said (`again`), both left
+  3 of 36 scenes empty instead of 1, and every good line stayed. Three of six weak ones were gone. Small numbers; the rest is the eye of whoever builds the video.
+- **A clip that is right for its words can be wrong to look at:** only an ear, a back, a wall, the end card of a meme page. So the picture of every clip is described once, and a poor one comes last.
+- **The same line in a clearer picture:** of 12 blurred clips, 5 had a copy with 720 lines. A "clear" copy is often the old scene standing small in somebody else's meme: it counts only when the scene itself is larger.
 - "This video is 18+" (`"adult_humour": "18+"`): at a flirt the bolder line is looked at first; the three limits stay.
 
 **What makes a written joke weak** (the owner's review of 1 January 2027: five of a video's 21, and three others like them)
