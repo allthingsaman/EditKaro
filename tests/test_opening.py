@@ -153,7 +153,7 @@ class OpeningOfAVideo(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.p = self.tmp / 'lanka-10min'
         self.words = OpeningPlace.words
-        self.project = {**project(TOTAL), 'name': 'lanka-10min',
+        self.project = {**project(TOTAL), 'name': 'lanka-10min', 'created': '2027-01-02T10:00:00',
                         'stream': {'from': 'lanka', 'to': 600, 'scenes': [{'n': 1, 'what': 'You cross the bridge and it breaks', 'kind': 'fail', 'strength': 4, 'needs': [], 'range': [100, 170]},
                                                                           {'n': 2, 'what': 'You talk about the monkeys', 'kind': 'talk', 'strength': 3, 'needs': [], 'range': [200, 260]}]}}
         save_json(self.p / 'project.json', self.project)
@@ -229,6 +229,18 @@ class OpeningOfAVideo(unittest.TestCase):
         self.assertIn('plays 9.0 s in 1 part(s), every second of it was looked at', self.look())
         self.assertFalse(opening.waits(self.p))
         self.assertIn('looked at already', self.look())
+
+    def test_a_video_finished_before_the_look_was_there_is_finished(self):
+        """EK-055: seven finished videos were called not ready for a check that came after them."""
+        ask = lambda made: save_json(self.p / 'project.json', {**self.project, 'created': made})
+        ask('2026-12-27T10:00:00')
+        self.assertFalse(opening.waits(self.p))
+        ask('2027-01-02T10:00:00')
+        self.assertTrue(opening.waits(self.p))
+        ask('2026-12-27T10:00:00')
+        self.cut([[127.0, 131.0]], seen='the bridge breaks')
+        self.look()                                          # (somebody began to look at it: then it is looked at to its end)
+        self.assertTrue(opening.waits(self.p))
 
     def test_the_way_back_and_other_videos(self):
         with mock.patch.object(opening, 'settings', return_value={'stream_teaser': 'words'}):

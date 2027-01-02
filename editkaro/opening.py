@@ -475,8 +475,11 @@ def _about(parts):
 
 
 def waits(pdir, project=None):
-    """Is a fresh look at this opening still missing?"""
+    """Is a fresh look at this opening still missing? EK-055: a video finished before this look was there (31 Dec 2026) is not called unfinished for it: asked are
+    the ones begun since, and every opening somebody began to look at."""
     project = project or load_json(Path(pdir) / 'project.json') or {}
+    if not for_new(pdir, 'opening_look') and not any((folder(pdir) / f).exists() for f in ('seen.json', 'asked.json')):
+        return False
     parts = parts_of(pdir)
     if not project.get('stream') or not on(project) or not parts or (load_json(folder(pdir) / 'seen.json', {}) or {}).get('about') == _about(parts):
         return False
