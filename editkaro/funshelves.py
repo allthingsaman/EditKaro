@@ -19,6 +19,7 @@ comes in, one about the faces of those who look. So a chooser names the second, 
 
 Two choosers, the lines in another order for each. Both the same: taken. Not the same, or one of them says "none": the scene is OPEN: the better one stands there,
 and he is asked on the watch page (or with the storyboard), when he likes: nothing waits for him.
+The shelves are looked after by themselves when no video is edited (funcare.py: python run.py fun --shelf --care; "shelf_care": false = nothing of it, here neither).
 Off: settings "film_shelves": false (or in project.json) = the editor chooses from the library alone, as before; "ask_film_lines": false = he is never asked.
 """
 import datetime
@@ -30,7 +31,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import funlib, modes
+from . import funlib, funmusic, funsame, modes
 from .common import OUTPUT, ROOT, die, for_new, load_json, project_dir, save_json, settings
 
 KINDS_FILE, LINES_FILE = ROOT / 'data' / 'fun_kinds.json', ROOT / 'data' / 'fun_lines.json'
@@ -44,6 +45,7 @@ OFFERED = 14                    # lines of one shelf a chooser reads
 SHOTS = (-1.6, 0.0, 1.6, 3.6)   # the four pictures of a scene, in seconds from its moment
 TILE, FACE_H, HEAD, ROWS = (384, 216), 150, 22, 4      # four pictures of a scene side by side, his webcam large under each
 LETTERS = 'AB'                  # the two choosers
+OFTEN, OFTEN_DAYS = 3, 120      # a line that stood in so many of his videos in so many days steps back on its shelf
 TABLE = '''CREATE TABLE IF NOT EXISTS fun_said (
     thing TEXT NOT NULL, kind TEXT NOT NULL, project TEXT NOT NULL, scene TEXT NOT NULL,      -- S3: a scene of that video
     what TEXT, answer TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (thing, project, scene))'''
@@ -86,6 +88,11 @@ def asks(pdir):
     return p.get('ask_film_lines', settings().get('ask_film_lines', True)) is not False
 
 
+def cared():
+    """EK-054, second part: does the same line come only once, and do lines step back? settings "shelf_care": false = as before."""
+    return settings().get('shelf_care', True) is not False
+
+
 def said(kind=None, project=None):
     """[{'thing', 'kind', 'project', 'scene', 'what', 'answer', 'day'}]: what he said about a clip for a scene, the newest first."""
     with funlib._db() as con:
@@ -107,22 +114,64 @@ def say(thing, kind, answer, project='', scene='', what=''):
         funlib.mark([thing], state='gone')
 
 
+def instead():
+    """{a clip: the better copy of the same line that is offered in its place} (funcare.py writes it into the row; a copy whose file is lost counts for nothing)."""
+    if not cared():
+        return {}
+    rows = {r['id']: r for r in funlib.rows()}
+    out = {i: r['instead'] for i, r in rows.items() if r.get('instead') in rows and (rows[r['instead']].get('gone') or Path(rows[r['instead']]['path']).exists())}
+    for i in out:                                            # (a better one of a better one)
+        seen = {i}
+        while out[i] in out and out[i] not in seen:
+            seen.add(out[i])
+            out[i] = out[out[i]]
+    return {i: n for i, n in out.items() if n != i}
+
+
+def often(project=None):
+    """The clips that stood in OFTEN of his videos in the last months (this one aside; versions of one video are one)."""
+    since, videos, new = (datetime.date.today() - datetime.timedelta(days=OFTEN_DAYS)).isoformat(), {}, instead()
+    for u in funlib.uses():
+        if u['state'] == 'in' and str(u['day']) >= since and funmusic.video_of(u['project']) != funmusic.video_of(project):
+            videos.setdefault(new.get(u['thing'], u['thing']), set()).add(funmusic.video_of(u['project']))
+    return {i for i, v in videos.items() if len(v) >= OFTEN}
+
+
 def usable(pdir=None):
     """The library's clips that may stand in this video."""
     from . import fun, funtone
-    rows = [r for r in fun.shelf() if r['kind'] in CLIPS and r.get('checked', True) and r.get('kinds')]
+    better = instead()
+    rows = [r for r in fun.shelf() if r['kind'] in CLIPS and r.get('checked', True) and r.get('kinds') and r['id'] not in better]
     return funtone.shelf_for(pdir, rows) if pdir is not None else rows
 
 
 def shelf(kind, pdir=None, rows=None):
-    """The lines of one kind, the best first: his first choices, what he liked, new to his last videos, then the rest."""
+    """The lines of one kind, the best first: new to his last videos and not in many of them, his first choices, what he liked, then the rest."""
     rows = [r for r in (usable(pdir) if rows is None else rows) if kind in r['kinds']]
-    liked, project = {}, Path(pdir).name if pdir is not None else None
+    liked, project, new = {}, Path(pdir).name if pdir is not None else None, instead()
     for s in said(kind):
         if s['answer'] in ('first', 'yes'):
-            liked[s['thing']] = max(liked.get(s['thing'], 0), 2 if s['answer'] == 'first' else 1)
-    late, order = funlib.lately(project), {r['id']: k for k, r in enumerate(funlib.in_order(rows, project))}
-    return sorted(rows, key=lambda r: (r['id'] in late, -liked.get(r['id'], 0), not r.get('his'), r['kinds'].index(kind), order[r['id']]))
+            i = new.get(s['thing'], s['thing'])
+            liked[i] = max(liked.get(i, 0), 2 if s['answer'] == 'first' else 1)
+    late, order = {new.get(i, i) for i in funlib.lately(project, versions=not cared())}, {r['id']: k for k, r in enumerate(funlib.in_order(rows, project))}
+    back = often(project) if cared() else ()
+    return sorted(rows, key=lambda r: (r['id'] in late, r['id'] in back, -liked.get(r['id'], 0), not r.get('his'), r['kinds'].index(kind), order[r['id']]))
+
+
+def once_each(shelves, most=OFFERED):
+    """{kind: its lines}, so many of each; the same line out of two uploads stands there once, as the better one, on every shelf (two copies would split the choosers' votes)."""
+    out, seen = {}, []
+    for k, got in shelves.items():
+        out[k] = []
+        for r in got:
+            r = (funsame.of(r['words'], seen, but=(r['id'],)) if r.get('words') and r not in seen else None) or r
+            if r not in seen:
+                seen.append(r)
+            if r not in out[k]:
+                out[k].append(r)
+            if len(out[k]) == most:
+                break
+    return out
 
 
 # ---------------------------------------------------------------- sorting: which clip stands on which shelf
@@ -251,14 +300,34 @@ def take_sorted(asked, say_=print):
                         'says': x['says'], 's': min(5.0, float(h['s'] or 4)), 'search': [h['title']], 'tags': ['double'] if x['adult'] else [], 'url': h['url'], 'page': h['page'], 'views': h['views'], 'length': h['s']})
     taken, seen = set(), (load_json(_home() / 'sorted.json', {}) or {}).get('seen') or []
     new = [t for t in new if not (t['id'] in taken or taken.add(t['id']))]
+    new, twice = apart(new)
     keep_lines(new)
     save_json(_home() / 'sorted.json', {'seen': sorted({*seen, *(x['id'] for x in every.values())}), 'day': datetime.date.today().isoformat()})
     (d / 'asked.json').unlink()
-    say_(f'-> {n} clips of the library stand on their shelves, {len(new)} new lines are known and wait to be fetched (python run.py fun --shelf --fill); {len(every) - len(got)} suit no kind of moment')
+    say_(f'-> {n} clips of the library stand on their shelves, {len(new)} new lines are known and wait to be fetched (python run.py fun --shelf --fill); {len(every) - len(got)} suit no kind of moment' + (f', {len(twice)} are in the library already' if twice else ''))
     return n
 
 
 # ---------------------------------------------------------------- filling: fetched, heard, looked at
+
+def there():
+    """The clips a new line is compared with: what is in the library, and what he never wants to see again."""
+    never = {s['thing'] for s in said() if s['answer'] == 'never'}
+    return [r for r in funlib.rows() if r['kind'] in CLIPS and (not r.get('gone') or r['id'] in never)]
+
+
+def apart(new):
+    """New lines: the ones that are really new, and the ones that are there already. -> ([line], {id: the clip that says the same})"""
+    if not cared():
+        return [*new], {}
+    have, good, twice = there(), [], {}
+    for t in new:
+        if same := funsame.of(t.get('words') or t['name'], [*have, *good]):
+            twice[t['id']] = same['id']
+        else:
+            good.append(t)
+    return good, twice
+
 
 def missing(kind=None):
     """The lines that are known and not in the library yet; the thinnest shelf first."""
@@ -266,6 +335,10 @@ def missing(kind=None):
     starts = {r.get('start') for r in rows} | {r['id'] for r in rows}
     counts = {k['id']: sum(k['id'] in (r.get('kinds') or []) and not r.get('gone') for r in rows) for k in kinds()}
     todo = [t for t in lines() if t['id'] not in starts and (kind is None or kind in t['kinds'])]
+    if cared():                                              # (without the ones that are there under another name, or that nobody could find three times)
+        from . import funfill
+        from . import funstart as fs
+        todo = fs.wanted(todo, funfill.state())
     return sorted(todo, key=lambda t: (not t.get('his'), min(counts.get(k, 0) for k in t['kinds']), t.get('url') is None))
 
 
@@ -297,7 +370,11 @@ def tools(doc, say_=print):
 def fill(kind=None, most=None, say_=print):
     """`--shelf --fill`. -> the line for him"""
     from . import funfill
-    every = missing(kind)[:most]
+    every, twice = apart(missing(kind))
+    if twice:                                                # (written down, so that nobody asks for it again)
+        funfill.note(things={**(funfill.state().get('things') or {}), **{i: {'is': 'no', 'why': f'the same line is in the library already: {r}'} for i, r in twice.items()}})
+        say_(f'{len(twice)} of the lines are there already under another name: not fetched')
+    every = every[:most]
     return funfill._some(every, 'film lines', 'no new film line was found this time', say_, tools)
 
 
@@ -324,7 +401,8 @@ def report(kind=None):
     rows = usable()
     if kind is None:
         n = {k['id']: sum(k['id'] in r['kinds'] for r in rows) for k in kinds()}
-        wait = {k['id']: sum(k['id'] in t['kinds'] for t in missing()) for k in kinds()}
+        known = missing()
+        wait = {k['id']: sum(k['id'] in t['kinds'] for t in known) for k in kinds()}
         todo = sum(r['kind'] in CLIPS and not r.get('gone') and not r.get('kinds') for r in funlib.rows())
         return [f'{len(rows)} clips on {len(n)} shelves:', *(f"  {n[k['id']]:>3}  {k['id']:<14} {k['name']}" + (f"   ({wait[k['id']]} more are known, not fetched yet)" if wait[k['id']] else '') for k in kinds()),
                 *([f'{todo} clips stand on no shelf (they suit no such moment, or nobody sorted them yet: python run.py fun --shelf --sort)'] if todo else [])]
@@ -435,7 +513,9 @@ def ask(pdir, say_=print):
         die(f'{_told(path(pdir, "scenes.json"))}: ' + '; '.join([*bad, *more][:12]) + '\n' + '\n'.join(how(pdir)))
     rows = sorted(({**x, 't': at[x['id']]} for x in rows if x['id'] in at), key=lambda x: x['t'])
     every, d = usable(pdir), path(pdir)
-    shelves = {k: shelf(k, pdir, every)[:OFFERED] for k in dict.fromkeys(k for x in rows for k in x['kinds'])}
+    with funlib.once():
+        shelves = {k: shelf(k, pdir, every) for k in dict.fromkeys(k for x in rows for k in x['kinds'])}
+    shelves = once_each(shelves) if cared() else {k: got[:OFFERED] for k, got in shelves.items()}
     for k in [k for k, got in shelves.items() if not got]:
         say_(f'   (nothing stands on the shelf "{k}" yet)')
     rows = [x for x in rows if any(shelves[k] for k in x['kinds'])]
@@ -443,8 +523,9 @@ def ask(pdir, say_=print):
         die('no shelf has a line for these scenes yet: python run.py fun --shelf --fill')
     pages, cam = pictures(pdir, timeline, rows)
     his, names, game = {}, by_kind(), gameheard.spoken(pdir, timeline)
+    better = instead()
     for s in said():
-        his.setdefault(s['thing'], []).append(s)
+        his.setdefault(better.get(s['thing'], s['thing']), []).append(s)
     asked = {'day': datetime.date.today().isoformat(), 'scenes': {x['id']: {k: x.get(k) for k in ('anchor', 'after', 'what', 'kinds', 't')} for x in rows}, 'codes': {}}
     for n, letter in enumerate(LETTERS):
         mix = random.Random(f'{pdir.name}{letter}{len(rows)}')
@@ -694,8 +775,14 @@ def answer(pdir, scene, word, item):
     return f'  {scene}{at}: not {item}' + (' (and never again)' if word == 'never' else ' in this scene; it stays on its shelf') + (': another of its lines, or none' if there.get('item') == item else '')
 
 
-def pick(pdir, scene, text, say_=print):
-    """A line he names himself: "<film>, <the line>". -> its id in the list of lines"""
+def _named(row, film):
+    """Is this clip from the film he named, by all that is written about it?"""
+    words = set(funsame.sound(' '.join(str(row.get(k) or '') for k in ('name', 'what', 'from', 'source', 'words'))))
+    return all(w in words for w in funsame.sound(film))
+
+
+def pick(pdir, scene, text, say_=print, again=False):
+    """A line he names himself: "<film>, <the line>". One that is there already is taken from the library (again: looked for all the same). -> its id in the list of lines"""
     from . import fun, funfill
     pdir = Path(pdir)
     film, _, words = str(text).partition(',')
@@ -706,13 +793,21 @@ def pick(pdir, scene, text, say_=print):
     x = next((r for r in [*chosen(pdir), *rows] if r['id'] == scene), None)
     kind = x.get('kind') or x['kinds'][0] if x else kind_of(scene) or die(f'no scene {scene} in {pdir.name}, and no kind of moment of that name')
     k, tid = by_kind()[kind], 'his-' + fun.slug(words)[:34]
+
+    def ready(row):
+        say(row['id'], kind, 'first', pdir.name if x else '', scene if x else '', x['what'] if x else '')
+        say_(f"   it is {row['id']}" + (f": {json.dumps({'kind': 'meme', 'item': row['id'], 'anchor': x['anchor'], 'after': x.get('after') or 0, 'shelf': scene, 'asked': True}, ensure_ascii=False)}" if x else ''))
+    if row := not again and cared() and funsame.of(words, [r for r in usable() if Path(r['path']).exists()]):
+        funlib.put({**row, 'kinds': list(dict.fromkeys([*row['kinds'], kind])), 'his': True})
+        say_(f"-> this line is in the library already: {line_of(row)}" + ('' if not film or _named(row, film) else f'. Nothing says that it is from "{film}": look at it ({row["path"]}), and --again looks for another one'))
+        ready(row)
+        return row['id']
     keep_lines([{'id': tid, 'kind': 'meme', 'name': words[:1].upper() + words[1:], 'words': words, 'what': f'{words} ({film})' if film else words, 'feeling': k['feeling'], 'moments': k['moments'], 'kinds': [kind], 'about': 'us', 'says': words, 's': 4,
                  'search': list(dict.fromkeys([f'{words} {film} meme template'.replace('  ', ' '), f'{words} meme template', f'{film} {words}'.strip()])), 'tags': [], 'his': True}])
     say_('-> ' + funfill._some([t for t in lines() if t['id'] == tid], 'of his lines', 'that line was not found: another way to write it?', say_, tools))
     row = next((r for r in funlib.rows() if r.get('start') == tid), None)
     if row:
-        say(row['id'], kind, 'first', pdir.name if x else '', scene if x else '', x['what'] if x else '')
-        say_(f"   it is {row['id']}" + (f": {json.dumps({'kind': 'meme', 'item': row['id'], 'anchor': x['anchor'], 'after': x.get('after') or 0, 'shelf': scene, 'asked': True}, ensure_ascii=False)}" if x else ''))
+        ready(row)
     return tid
 
 
@@ -733,7 +828,7 @@ def command(a):
         return
     pdir = project_dir(a.project or die('which video? python run.py fun <project> --shelves'))
     if a.pick:
-        pick(pdir, a.pick[0], a.pick[1], out)
+        pick(pdir, a.pick[0], a.pick[1], out, a.again)
     elif a.scene:
         print(answer(pdir, a.scene[0], a.scene[1], a.scene[2]))
     elif not on(pdir):

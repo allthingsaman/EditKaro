@@ -186,6 +186,10 @@ def fresh(again=False, say=print, read=None):
             watched = watched if wanted is None else day
         except Exception as e:
             troubles.append(f'{type(e).__name__}: {str(e)[:80]}')
+    from . import funsame, funshelves
+    if funshelves.cared():                                   # EK-054: a clip whose line is there already is not fetched again (a short title says too little)
+        have = funshelves.there()
+        new = [x for x in new if not x.get('s') or len(''.join(funsame.sound(x['title']))) < funsame.LONG or not funsame.of(x['title'], have)]
     new = list({x['url']: x for x in new}.values())[:NEW_MOST]
     before = {r['id'] for r in funlib.rows()}
     if new:

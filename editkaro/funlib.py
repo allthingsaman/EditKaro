@@ -281,9 +281,9 @@ def uses(project=None):
 
 
 @_held
-def lately(project=None, n=LAST_VIDEOS):
+def lately(project=None, n=LAST_VIDEOS, versions=True):
     """{thing: the video that used it} in his last n videos, this one aside. EK-045: for music two versions of one video are one video (his
-    last three "videos" were three versions of the same one)."""
+    last three "videos" were three versions of the same one). EK-054: versions=False: for everything."""
     got, seen, every = {}, {}, uses()
     music = {r['id'] for r in rows() if r['kind'] == 'music'} if every and funmusic.on() else set()
 
@@ -296,8 +296,9 @@ def lately(project=None, n=LAST_VIDEOS):
         return True
     for u in every:
         if u['state'] == 'in':
-            as_before = near(u['project'], project, 'projects')
-            video = near(funmusic.video_of(u['project']), funmusic.video_of(project), 'videos') if music else as_before
+            video = near(funmusic.video_of(u['project']), funmusic.video_of(project), 'videos') if music or not versions else None
+            as_before = near(u['project'], project, 'projects') if versions else video
+            video = as_before if video is None else video
             if video if u['thing'] in music else as_before:
                 got.setdefault(u['thing'], u['project'])
     return got
@@ -305,14 +306,14 @@ def lately(project=None, n=LAST_VIDEOS):
 
 def in_order(rows_, project=None):
     """The rows as they are offered: his own first, new to his last videos before used ones; the ones with another site's sign on
-    them and the ones going out of fashion last."""
+    them, the ones a better copy is there of (EK-054: "instead") and the ones going out of fashion last."""
     late, out, every = lately(project), {}, uses()
     for u in every:
         if u['state'] == 'out':
             out[u['thing']] = out.get(u['thing'], 0) + 1
 
     def key(r):
-        return (r.get('state') == 'fading', 'sign' in (r.get('tags') or []), r['id'] in late or out.get(r['id'], 0) >= TAKEN_OUT, not r.get('mine'), -int(r['popular'] if r.get('popular') is not None else KNOWN), r['id'])
+        return (r.get('state') == 'fading', bool(r.get('instead')), 'sign' in (r.get('tags') or []), r['id'] in late or out.get(r['id'], 0) >= TAKEN_OUT, not r.get('mine'), -int(r['popular'] if r.get('popular') is not None else KNOWN), r['id'])
     got = sorted(rows_, key=key)
     music = [r for r in got if r['kind'] == 'music']
     if not music or not funmusic.on():

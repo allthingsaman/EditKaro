@@ -321,8 +321,8 @@ def report(mood=None):
 
 
 def video_of(project):
-    """Two versions of one video (stream-x-10min and stream-x-10min-2) are one video."""
-    return re.sub(r'(?<=\d(?:min|sec))-\d{1,2}$', '', str(project))
+    """Two versions of one video (stream-x-10min and stream-x-10min-2; stream-x-10min-video3 and -video3-2) are one video."""
+    return re.sub(r'(?:(?<=\dmin)|(?<=\dsec)|(?<=-video\d)|(?<=-video\d\d))-\d{1,2}$', '', str(project))
 
 
 def maker_of(r):

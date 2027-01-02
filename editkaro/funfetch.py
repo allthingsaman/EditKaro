@@ -489,6 +489,8 @@ def take(say=print, least=0.5):
     why, n, have = collections.Counter(), 0, [r for r in fun.shelf(everything=True)]
     ids = {r['id'] for r in have}
     take_music(say)
+    from . import funsame, funshelves
+    careful = funshelves.cared()                             # EK-054: the same line under another name, too
     for kid, x in state().items():
         a = x.get('look')
         if not a or x.get('taken') or x.get('left'):
@@ -500,6 +502,8 @@ def take(say=print, least=0.5):
         elif float(a.get('sure') or 0) < least:
             out = 'not sure what it is'
         elif a.get('words') and (old := next((r for r in have if (r['kind'] == 'sound') == (kind == 'sound') and same_words(r.get('words') or '', a['words'])), None)):
+            out = f"same as {old['id']}"
+        elif careful and kind == 'clip' and a.get('words') and (old := funsame.of(a['words'], [r for r in have if not r.get('gone')])):
             out = f"same as {old['id']}"
         else:
             out = ''

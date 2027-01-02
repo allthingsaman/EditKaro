@@ -273,6 +273,8 @@ DEFAULT_SETTINGS = {
     'film_shelves': 'new',       # EK-054: film lines come from a shelf for each kind of moment, and two fresh choosers pick the one for the scene (funshelves.py):
                                 # "new" = videos begun from 1 January 2027 on, true = all, false = the editor chooses from the library alone, as before
     'ask_film_lines': True,      # EK-054: where the two do not agree he is asked on the watch page, and nothing waits; false: never asked
+    'shelf_care': True,          # EK-054: the same film line comes only once, a line of many videos steps back, and when no video is edited the shelves are looked
+    #                               after: a clearer copy for a poor one, new lines for the thinnest shelves (funcare.py); false = none of it
     'adult_humour': True,         # EK-053: cheeky jokes, double meanings and controversial ones are jokes like any other (nobody fully naked, nothing pornographic,
     #                               nobody under 18 in such a way); false = EditKaro adds none (also per video: project.json)
     'fun_starter': True,          # EK-049: the first gaming video fetches a first set of memes, sounds and music, once, beside the edit;
