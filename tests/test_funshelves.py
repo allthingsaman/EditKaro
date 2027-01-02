@@ -168,6 +168,11 @@ class TheChoice(Shelves):
         self.assertEqual([(x['id'], x['item'], x['others'], x['sure']) for x in got], [('S1', 'depth', ['leap'], False)])      # (three points against two)
         self.assertIn('no line fits: S2', said)
 
+    def test_a_line_that_only_says_it_once_more_is_none(self):
+        self.asked()
+        self.answers({'S1': [(2, 'us', 'leap', None, 'again')]}, {'S1': [(2, 'us', 'leap', None, 'again')]})
+        self.assertEqual((sh.chosen(self.p), load_json(sh.path(self.p, 'chosen.json'))['none']), ([], ['S1', 'S2']))
+
     def test_two_jokes_in_one_scene_about_different_people(self):
         two = [(1, 'it', 'depth', None, 'here'), (3, 'us', 'leap', None, 'here')]
         self.asked()

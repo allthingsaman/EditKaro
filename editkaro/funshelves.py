@@ -571,7 +571,7 @@ def ask(pdir, say_=print):
 # ---------------------------------------------------------------- their answers, and the two put together
 
 def read(doc, asked, letter):
-    """One chooser's answer, checked. -> ({'S1': [{'shot', 'about', 'first', 'second', 'why'}]}, [what is wrong]); a line that is only near the scene is none."""
+    """One chooser's answer, checked. -> ({'S1': [{'shot', 'about', 'first', 'second', 'why'}]}, [what is wrong]); a line that is only near the scene, or says it once more, is none."""
     got, codes = doc.get('scenes') if isinstance(doc, dict) else None, asked['codes'][letter]
     if not isinstance(got, dict):
         return {}, ['the file needs {"scenes": {"S1": [{"picture": 2, "about": "us", "first": "A07", "second": null, "fits": "here", "why": "..."}], "S2": []}}']
@@ -589,8 +589,8 @@ def read(doc, asked, letter):
                 bad.append(f"{i}: \"about\" is one of {', '.join(ABOUT)}")
             elif b.get('first') not in codes or b.get('second') not in (None, *codes):
                 bad.append(f'{i}: "first" is the code of one line ({letter}01 ...), "second" another one or null; nothing fits: an empty list')
-            elif b.get('fits') not in ('here', 'near'):
-                bad.append(f'{i}: "fits" is "here" (the line says what is seen or felt at this second) or "near"')
+            elif b.get('fits') not in ('here', 'near', 'again'):
+                bad.append(f'{i}: "fits" is "here" (the line says what is seen or felt at this second), "near" or "again" (it only says once more what was just said or seen)')
             elif len(str(b.get('why') or '').split()) < 3:
                 bad.append(f'{i}: "why" is missing: one sentence')
             elif b['fits'] == 'here':

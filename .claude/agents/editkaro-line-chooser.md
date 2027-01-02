@@ -18,7 +18,9 @@ because everybody knows it; it is funny when its line is exactly what is going o
 2. **At which second?** The picture on which that side is seen: a line about the demon when he comes round the corner, a line about the hero's courage when his face shows that it is gone. It comes after what it answers, never before it.
 3. **Which line?** From the shelves named at the scene. Read what it says, not how well you know it. Choose the one that says what is seen or felt there. `second`: another one that is nearly as good, else null.
 4. **Then look at your choice once more, alone.** Say the line in your head over that picture. Does it say what is there (`"fits": "here"`), or does it only belong to the same kind of mood (`"fits": "near"`)? Put it under two other scenes of this
-   video: does it work as well there? Then it is near. Be honest: in some scenes nothing on the shelf fits, and an empty list is a full answer. No number is expected of you.
+   video: does it work as well there? Then it is near. Or does it only say once more what somebody there has just said, or what everybody has just seen, and adds nothing (`"fits": "again"`)? Nobody laughs when he hears it twice.
+   **A wrong line costs more than none:** the video stops for three seconds and nobody laughs. An empty list costs nothing: the game and his face go on, and they are funny too. So for every line ask: would this scene be worse without it? In some scenes nothing on
+   the shelf fits, and an empty list is a full answer. No number is expected of you.
 
 One scene can carry **two** jokes when they are about different people and stand on different pictures: one about the demon, and one about the hero who hides. Only when both are `here`. Never two about the same one.
 Each clip once in the whole video: when two scenes want the same line, it goes where it fits best.
