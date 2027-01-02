@@ -263,6 +263,8 @@ DEFAULT_SETTINGS = {
     'meme_bright_start': 'new',   # a meme that comes up out of black begins with its first bright picture; no word of it is lost (funbright.py)
     'captions_neighbours': 'new', # more of the house spellings, also of words that are English, too ("ke lie" = ke liye, "too" = tu), in captions and an opening's words (captions.py)
     'joke_calm_place': 'new',     # of its usual places a written joke takes the one with a much calmer picture behind it, white letters a dark one (funcalm.py)
+    # EK-055 (2 Jan 2027, small faults of the last stream videos): the same words, "new" = videos begun from 2 January 2027 on
+    'joke_off_face': 'new',       # a written joke that would lie on your large face goes to the next usual place of its design ("where" always wins; funplace.py)
     'autopilot': 'streams',       # EK-042: which videos go through without questions: "streams" = one made from a whole stream; true = every video;
     #                               false = only when you say "autopilot" (per video: project.json "autopilot")
     'stream_videos': 'auto',      # EK-046: after a stream's first video: is there another one in it that somebody would click by itself? "one" = never look
@@ -480,14 +482,15 @@ def direction_line(pdir):
 
 
 NEW_FROM = '2027-01-01'
+NEW_LATER = {'joke_off_face': '2027-01-02'}      # (a change that came after that day: EK-055)
 
 
 def for_new(pdir, key, cfg=None):
-    """Does this video get a change of 1 Jan 2027 (settings[key]: "new", true or false; its project.json is stronger)? "new": only a video begun
-    from NEW_FROM on, so that a finished one that is built again, for one small wish of his, stays as he saw it."""
+    """Does this video get a change of 1 Jan 2027 or later (settings[key]: "new", true or false; its project.json is stronger)? "new": only a video begun
+    from the day of the change on, so that a finished one that is built again, for one small wish of his, stays as he saw it."""
     project = (load_json(Path(pdir) / 'project.json', {}) or {}) if pdir else {}
     want = project.get(key, (settings() if cfg is None else cfg).get(key, 'new'))
-    return want if isinstance(want, bool) else str(project.get('created') or '') >= NEW_FROM
+    return want if isinstance(want, bool) else str(project.get('created') or '') >= NEW_LATER.get(key, NEW_FROM)
 
 
 def is_sentence_end(word):

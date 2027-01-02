@@ -796,7 +796,7 @@ def spot(w, h, avoid, prefer):
     return best[1], best[2]
 
 
-PLACES = {'left': (0.22, 0.55), 'right': (0.78, 0.55), 'top': (0.5, 0.2), 'bottom': (0.5, 0.82), 'bottom-low': (0.5, 0.9), 'bottom-west': (0.32, 0.86),
+PLACES = {'left': (0.22, 0.55), 'right': (0.78, 0.55), 'top': (0.5, 0.2), 'top-high': (0.5, 0.11), 'bottom': (0.5, 0.82), 'bottom-low': (0.5, 0.9), 'bottom-west': (0.32, 0.86),
           'bottom-east': (0.68, 0.86), 'center': (0.5, 0.5), 'top-left': (0.2, 0.25),
           'top-right': (0.8, 0.25), 'bottom-left': (0.2, 0.75), 'bottom-right': (0.8, 0.75)}
 EDGES = {'edge-left': 0.2, 'edge': 0.5, 'edge-right': 0.8}      # somebody cut out at the waist stands ON the lower edge, never in the air (1 January 2027)
@@ -1131,7 +1131,7 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
         return []
     jobs, problems, _ = resolve(pdir, plan, timeline, anchor, words)
     jobs = [j for j in jobs if not (want == 'light' and j['kind'] == 'meme')]
-    from . import funcalm, gaming
+    from . import funcalm, funplace, gaming
     W, H, fps = timeline['width'], timeline['height'], rate(timeline['fps'])
     story = gaming.happened(pdir, timeline)['story']
     v6 = timeline['tracks'].setdefault('V6', [])
@@ -1146,7 +1146,7 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(3) as ex:
             [f.exception() for f in [ex.submit(look_clip, j) for j in looks]]
-    made_texts = draw_texts(jobs, timeline, root / 'texts', story, report, funcalm.on(pdir))
+    made_texts = draw_texts(jobs, timeline, root / 'texts', story, report, funcalm.on(pdir), funplace.on(pdir), look_of(pdir))
     for j in jobs:
         uid, row = re.sub(r'[^A-Za-z0-9_-]', '', j['id']), j['row']
         if j['id'] in made_texts:
@@ -1219,7 +1219,7 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
     for p in root.iterdir() if root.is_dir() else ():
         if p.name == 'texts':                               # (what a joke of this build doesn't use any more goes)
             for old in p.iterdir():
-                if old.name not in {Path(x['folder']).name for x in made_texts.values()}:
+                if old.name not in {Path(x[k]).name for x in made_texts.values() for k in ('folder', 'first') if x.get(k)}:
                     shutil.rmtree(old, ignore_errors=True) if old.is_dir() else old.unlink(missing_ok=True)
         elif not p.name.startswith('sheet') and (p.name if p.is_dir() else p.stem) not in kept:
             shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
@@ -1266,11 +1266,35 @@ def _calmer(j, design, usual, w, h, avoid, free, timeline):
         return None
 
 
-def draw_texts(jobs, timeline, folder, story, report, calm=False):
+def _off_face(rows, got, folder, timeline, report):
+    """EK-055: how large a written joke really is is known when it is drawn: one that lies on his large face is drawn once more at the next place (funplace.off_face).
+    rows: [(entry, its job, its design's places, all places, what must stay seen, his face)]; got: what was drawn, changed in place."""
+    from . import funplace
+    W, H, again = timeline['width'], timeline['height'], {}
+    on_it = lambda g, face: funplace.share_on(funplace.letters(g, W, H), face)
+    for j, job, usual, free, avoid, face in rows:
+        g = got.get(job['id']) or {}
+        if g.get('problem') or not g.get('region'):
+            continue
+        to = funplace.off_face(funplace.letters(g, W, H), face, avoid, usual, free)
+        if to is not None:
+            again[job['id']] = (j, to, face, {**job, 'cx': round(float(PLACES[to][0]), 4), 'cy': round(float(PLACES[to][1]), 4)} if to else None)
+    new = jokes.draw([x[3] for x in again.values() if x[3]], folder, W, H, rate(timeline['fps'])) if any(x[3] for x in again.values()) else {}
+    for i, (j, to, face, _) in again.items():
+        g = new.get(i) or {}
+        if to and g.get('region') and not g.get('problem') and on_it(g, face) < on_it(got[i], face):
+            got[i] = {**g, 'first': got[i]['folder']}       # (the first drawing stays on the disk too: the next build measures it again)
+            report.append(f"{j['id']}: its words stand at \"{to}\": they lay on your large face (\"where\" puts them elsewhere)")
+        if on_it(got[i], face) > funplace.ON_IT:
+            report.append(f"! {j['id']}: its words lie on your large face and no other place is free: shorter words, or a second later")
+
+
+def draw_texts(jobs, timeline, folder, story, report, calm=False, off_face=False, look=None):
     """EK-043: every written joke of the video as a moving graphic (jokes.py), all in one go. -> {id: drawn}; one that can't be drawn is told, and its
-    words come the old way. calm: of its usual places the one with the calmer picture behind it (funcalm.py)."""
+    words come the old way. calm: of its usual places the one with the calmer picture behind it (funcalm.py). off_face: never on his large face (funplace.py; look: how large it gets, gameviews.look_of)."""
+    from . import funplace
     W, H, fps = timeline['width'], timeline['height'], rate(timeline['fps'])
-    todo = []
+    todo, alone = [], {}                                    # (alone: the ones nobody gave a place)
     for j in jobs:
         d = jokes.design_of(j)
         if not d:
@@ -1285,7 +1309,13 @@ def draw_texts(jobs, timeline, folder, story, report, calm=False):
             at = (0.5, 0.5)
         else:
             free = {x: PLACES[x] for x in dict.fromkeys((*(usual or ()), 'top', 'left', 'top-left', 'bottom-west', 'bottom', 'center', 'right'))}
-            avoid = avoid_at(timeline, j['t'], 0.1 if j['stop'] else j['s'], story)
+            if off_face:
+                face = funplace.large_face(timeline, *funplace.shown(j, fps), look)
+                avoid = funplace.to_keep(timeline, j, face, story)
+                if face and not jokes.DESIGNS[d].get('full'):
+                    alone[j['id']] = usual, {**free, 'top-high': PLACES['top-high']}, avoid, face
+            else:
+                avoid = avoid_at(timeline, j['t'], 0.1 if j['stop'] else j['s'], story)
             at = spot(w, h, avoid, list(free.values()))
             if calm and (better := _calmer(j, d, usual, w, h, avoid, free, timeline)):
                 at = PLACES[better]
@@ -1300,6 +1330,8 @@ def draw_texts(jobs, timeline, folder, story, report, calm=False):
     if not todo:
         return {}
     got, out = jokes.draw(todo, folder, W, H, fps), {}
+    if alone:
+        _off_face([(j, next(x for x in todo if x['id'] == re.sub(r'[^A-Za-z0-9_-]', '', j['id'])), *alone[j['id']]) for j in jobs if j['id'] in alone], got, folder, timeline, report)
     for j in jobs:
         g = got.get(re.sub(r'[^A-Za-z0-9_-]', '', j['id'])) if jokes.design_of(j) else None
         if g and g.get('problem'):

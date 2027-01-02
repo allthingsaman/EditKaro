@@ -72,9 +72,9 @@ def target(cam, W, H, s):
     return min(W, x * s / (s - 1)), min(H, y * s / (s - 1))
 
 
-def cam_at(cam, W, H, s):
-    """Where his webcam is on the screen at scale s: (x0, y0, x1, y1), shares."""
-    fx, fy = target(cam, W, H, s)
+def cam_at(cam, W, H, s, whole=None):
+    """Where his webcam is on the screen at scale s: (x0, y0, x1, y1), shares. whole: the scale the movement goes to, when s is on the way there."""
+    fx, fy = target(cam, W, H, whole or s)
     x, y = fx * (1 - 1 / s), fy * (1 - 1 / s)
     return tuple(round(v, 4) for v in ((cam['x'] - x) * s / W, (cam['y'] - y) * s / H, (cam['x'] + cam['w'] - x) * s / W,
                                        (cam['y'] + cam['h'] - y) * s / H))

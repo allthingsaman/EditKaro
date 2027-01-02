@@ -15,7 +15,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import captions, fun, funmusic, fundraw as fd, jokes, preview, timeline as tlm  # noqa: E402
+from editkaro import captions, fun, funmusic, funplace, fundraw as fd, jokes, preview, timeline as tlm  # noqa: E402
+from editkaro.common import save_json  # noqa: E402
 from tests.test_hook_lines import two_lines_in_front  # noqa: E402
 
 W, H = 320, 180
@@ -416,6 +417,85 @@ class Where(unittest.TestCase):
         x, y = fun.spot(0.25, 0.4, cam, [fun.PLACES['right'], fun.PLACES['left']])
         self.assertLess(x, 0.4)
         self.assertEqual(fun.spot(0.2, 0.2, [], [(0.99, 0.99)]), (0.88, 0.87))      # (always inside the picture)
+
+
+class OffHisLargeFace(Work):
+    """EK-055: a written line that nobody gave a place never lies on his large face, as large as the line really is, in the picture that really stands there."""
+    CAM = {'x': 243, 'y': 68, 'w': 76, 'h': 44, 'shape': 'rect'}
+
+    def timeline(self, move='glide', then=()):
+        """His face large from second 2 to second 5 (then: what the recording plays after second 5, when it is cut there)."""
+        v1 = [{'media': 'm1', 'src_in': 0.0, 'src_out': 5.0, 'rec_f': 0, 'len_f': 125}, {'media': 'm1', 'src_in': (then or [5.0])[0], 'src_out': (then or [5.0])[0] + 5.0, 'rec_f': 125, 'len_f': 125}]
+        return {'fps': '25/1', 'width': W, 'height': H, 'frames': 250, 'duration': 10.0, 'gaming': {'webcam': self.CAM},
+                'tracks': {'V1': v1, 'V2': [{'media': 'view-F1', 'rec_f': 50, 'len_f': 75, 'view': 'F1', 'move': move, 'layout': 'full'}]}}
+
+    def drawn(self, tl, wide=0.9, high=0.1, off=True, story=(), **job):
+        """draw_texts with a browser that draws every line so wide and so high -> (the places it was asked to draw at, what the build says, the answer)"""
+        asked, said = [], []
+
+        def draw(todo, folder, *_):
+            out = {}
+            for x in todo:
+                asked.append((x['cx'], x['cy']))
+                w, h = wide * W, high * H
+                cx, cy = min(max(x['cx'] * W, w / 2), W - w / 2), min(max(x['cy'] * H, h / 2), H - h / 2)
+                out[x['id']] = {'region': [int(cx - w / 2), int(cy - h / 2), int(w), int(h)], 'at': [0, 1], 'folder': str(Path(folder) / f'{x["id"]}-{len(asked)}')}
+            return out
+        j = {'id': 'JN', 'kind': 'freeze', 'design': 'dry', 'text': 'Pul banane aaya tha, pahad le aaya', 't': 3.5, 's': 2.6, 'stop': True, 'row': None, **job}
+        with mock.patch.dict(jokes._ANSWER, {'ready': True}), mock.patch.object(jokes, 'draw', draw):
+            got = fun.draw_texts([j], tl, self.dir, list(story), said, False, off)
+        return asked, said, got
+
+    def test_a_line_wider_than_its_design_goes_to_the_next_place(self):
+        story = [(3.0, 'the game writes below')]           # (so it starts at "top", and a long line reaches his face from there)
+        asked, said, got = self.drawn(self.timeline(), high=0.16, story=story)
+        self.assertEqual(asked[0][1], fun.PLACES['top-left'][1])      # (by its design's usual width it was free there)
+        self.assertEqual(asked[1], fun.PLACES['top-high'])
+        self.assertIn('on your large face', said[0])
+        self.assertEqual([Path(got['JN'][k]).name for k in ('folder', 'first')], ['JN-2', 'JN-1'])      # (both stay on the disk: the next build measures the first again)
+        self.assertEqual(self.drawn(self.timeline(), high=0.16, story=story, where='left')[0], [fun.PLACES['left']])      # ("where" wins)
+        asked, said, _ = self.drawn(self.timeline(), high=0.16, story=story, off=False)
+        self.assertEqual((len(asked), said), (1, []))      # (as before)
+
+    def test_a_line_that_stands_well_is_drawn_once(self):
+        asked, said, got = self.drawn(self.timeline())
+        self.assertEqual((asked, said), ([fun.PLACES['bottom-low']], []))
+        self.assertNotIn('first', got['JN'])
+
+    def test_the_picture_that_stands_there_counts(self):
+        at = lambda tl, t, s=0.0: funplace.large_face(tl, *((t - 1.5 / 25, 0.0) if not s else (t, s)))
+        self.assertIsNone(at(self.timeline(), 5.0))        # (the end of a glide: his face is small again in the picture that stands)
+        large = at(self.timeline(then=[9.0]), 5.0)         # (cut right after it: large to its last picture, and that one stands)
+        self.assertGreater(large[2] - large[0], 1.5 * self.CAM['w'] / W)
+        self.assertIsNone(at(self.timeline(then=[9.0]), 5.3))
+        self.assertIsNone(at(self.timeline(), 1.9))
+        self.assertIsNotNone(at(self.timeline(), 1.0, 1.5))       # (over the running game: it gets large while the line stands)
+        big = self.timeline()
+        big['tracks'] = {**big['tracks'], 'V5': [{'media': 'view-F1', 'rec_f': 50, 'len_f': 75, 'view': 'F1'}], 'V2': []}
+        x0, _, x1, _ = at(big, 3.5)                         # (the big one in the middle)
+        self.assertAlmostEqual((x0 + x1) / 2, 0.5)
+        self.assertIsNone(funplace.large_face({**self.timeline(), 'gaming': {}}, 3.5, 0.0))
+
+    def test_nowhere_to_go_is_said(self):
+        asked, said, _ = self.drawn(self.timeline(), high=0.8)
+        self.assertEqual(len(asked), 1)
+        self.assertTrue(said[0].startswith('! JN') and 'no other place is free' in said[0])
+
+    def test_only_videos_begun_from_that_day_on(self):
+        for made, own, want in (('2027-01-01T18:30:00', {}, False), ('2027-01-02T20:00:00', {}, True), ('2026-12-30', {'joke_off_face': True}, True), ('2027-02-01', {'joke_off_face': False}, False)):
+            save_json(self.dir / 'project.json', {'created': made, **own})
+            self.assertIs(funplace.on(self.dir), want, (made, own))
+
+    def test_the_letters_without_their_glow(self):
+        import cv2
+        pic = np.zeros((60, 200, 4), np.uint8)
+        pic[..., 3] = 90                                    # (a soft glow all over the piece)
+        pic[20:40, 50:150] = 255
+        (self.dir / 'd').mkdir()
+        cv2.imencode('.png', pic)[1].tofile(self.dir / 'd' / 's_00001.png')
+        drawn = {'region': [100, 100, 200, 60], 'at': [0, 1, 1, 1], 'folder': str(self.dir / 'd')}
+        self.assertEqual(funplace.letters(drawn, 1000, 1000), (0.15, 0.12, 0.25, 0.14))
+        self.assertEqual(funplace.letters({**drawn, 'folder': 'gone'}, 1000, 1000), (0.1, 0.1, 0.3, 0.16))
 
 
 class Drawing(unittest.TestCase):
