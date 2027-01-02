@@ -189,18 +189,19 @@ def card(n, w, h):
     return im
 
 
-def reel(files, out, w=480, h=270, card_s=1.0, most=20.0):
-    """One video of several clips, a card with its number before each. -> [seconds each starts at]"""
+def reel(files, out, w=480, h=270, card_s=1.0, most=20.0, spans=None):
+    """One video of several clips, a card with its number before each; spans: (from, to) of each, or None = all of it. -> [seconds each starts at]"""
     out.parent.mkdir(parents=True, exist_ok=True)
     ins, parts, starts, t = [], [], [], 0.0
     for k, f in enumerate(files):
         png = out.with_name(f'{out.stem}-{k + 1}.png')
         card(k + 1, w, h).save(png)
         p = fun._probe(f)
-        s = min(most, p['dur'] or 1.0)
+        a, b = (spans[k] if spans else None) or (None, None)
+        s = min(most, max(0.2, (b or p['dur'] or 1.0) - (a or 0.0)))
         i = len(ins)
         ins.append(['-loop', '1', '-t', f'{card_s}', '-i', str(png)])
-        ins.append(['-t', f'{s:.3f}', '-i', str(f)])
+        ins.append([*(['-ss', f'{a:.3f}'] if a else []), '-t', f'{s:.3f}', '-i', str(f)])
         look = (f'[{i + 1}:v]scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,fps=15,setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration={s:.3f},trim=end={s:.3f},setpts=PTS-STARTPTS[v{i + 1}]'
                 if p['w'] else f'color=0x101216:s={w}x{h}:r=15:d={s:.3f},setsar=1,format=yuv420p[v{i + 1}]')
         hear = f'[{i + 1}:a]aresample=24000,aformat=channel_layouts=mono,apad,atrim=end={s:.3f},asetpts=PTS-STARTPTS[a{i + 1}]' if p['sound'] else f'anullsrc=r=24000:cl=mono:d={s:.3f}[a{i + 1}]'

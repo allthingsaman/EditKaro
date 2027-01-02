@@ -306,14 +306,14 @@ def lately(project=None, n=LAST_VIDEOS, versions=True):
 
 def in_order(rows_, project=None):
     """The rows as they are offered: his own first, new to his last videos before used ones; the ones with another site's sign on
-    them, the ones a better copy is there of (EK-054: "instead") and the ones going out of fashion last."""
+    them, the ones with a poor picture ("weak") or a better copy (EK-054: "instead") and the ones going out of fashion last."""
     late, out, every = lately(project), {}, uses()
     for u in every:
         if u['state'] == 'out':
             out[u['thing']] = out.get(u['thing'], 0) + 1
 
     def key(r):
-        return (r.get('state') == 'fading', bool(r.get('instead')), 'sign' in (r.get('tags') or []), r['id'] in late or out.get(r['id'], 0) >= TAKEN_OUT, not r.get('mine'), -int(r['popular'] if r.get('popular') is not None else KNOWN), r['id'])
+        return (r.get('state') == 'fading', bool(r.get('instead')), 'sign' in (r.get('tags') or []) or bool(r.get('weak')), r['id'] in late or out.get(r['id'], 0) >= TAKEN_OUT, not r.get('mine'), -int(r['popular'] if r.get('popular') is not None else KNOWN), r['id'])
     got = sorted(rows_, key=key)
     music = [r for r in got if r['kind'] == 'music']
     if not music or not funmusic.on():

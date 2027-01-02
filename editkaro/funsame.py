@@ -100,19 +100,21 @@ def _details(img):
 
 
 def _one_place(a, b):
-    """Do two pictures show the same thing from the same place, whatever their size, crop or sign? Their details must fit on each other with one move and one size."""
+    """Do two pictures show the same thing from the same place, whatever their size, crop or sign? Their details must fit on each other with one move and one size.
+    -> how large the first one stands in the second (both so wide: 1 = the same), or 0"""
     import cv2
     import numpy as np
     (ka, da), (kb, db) = a, b
     if da is None or db is None or len(ka) < POINTS or len(kb) < POINTS:
-        return False
+        return 0.0
     pairs = [m for m, *n in cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(da, db, k=2) if n and m.distance < 0.78 * n[0].distance]
     if len(pairs) < POINTS:
-        return False
+        return 0.0
     move, fits = cv2.estimateAffinePartial2D(np.float32([ka[m.queryIdx].pt for m in pairs]), np.float32([kb[m.trainIdx].pt for m in pairs]), method=cv2.RANSAC, ransacReprojThreshold=5)
     if move is None or fits is None:
-        return False
-    return int(fits.sum()) >= max(POINTS, FIT * len(pairs)) and 0.3 < float(np.hypot(move[0, 0], move[1, 0])) < 3.5
+        return 0.0
+    size = float(np.hypot(move[0, 0], move[1, 0]))
+    return size if int(fits.sum()) >= max(POINTS, FIT * len(pairs)) and 0.3 < size < 3.5 else 0.0
 
 
 def pictures(row, fps):
@@ -127,10 +129,17 @@ def pictures(row, fps):
 
 def same_scene(a, b):
     """Two clips (rows with "path", "s", "w", "h"): is the one the other, out of another upload? 0 to 1: how many pictures of the first were found in the second."""
+    return compare(a, b)[0]
+
+
+def compare(a, b):
+    """-> (how many pictures of the first were found in the second, 0 to 1; how large the scene stands in the second's picture: 1 = as in the first, 0.4 = small inside somebody's meme)"""
     import numpy as np
     one, two = pictures(a, FPS), pictures(b, FPS)
     if not len(one) or not len(two):
-        return 0.0
+        return 0.0, 0.0
     some = [_details(one[k]) for k in sorted({int(x) for x in np.linspace(0, len(one) - 1, LOOKS)})]
     there = [_details(x) for x in two]
-    return sum(any(_one_place(x, y) for y in there) for x in some) / len(some)
+    sizes = [max((_one_place(x, y) for y in there), default=0.0) for x in some]
+    found = [s for s in sizes if s]
+    return len(found) / len(some), float(np.median(found)) if found else 0.0

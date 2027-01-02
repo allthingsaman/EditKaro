@@ -60,6 +60,7 @@ class TheScene(unittest.TestCase):
     def same(self, a, b):
         got = {'a': a, 'b': b}
         with mock.patch.object(s, 'pictures', lambda r, fps: got[r['id']]):
+            self.size = s.compare({'id': 'a'}, {'id': 'b'})[1]
             return s.same_scene({'id': 'a'}, {'id': 'b'})
 
     def test_another_upload_of_the_same_scene(self):
@@ -69,6 +70,7 @@ class TheScene(unittest.TestCase):
         small = np.array([cv2.copyMakeBorder(cv2.resize(x, (384, 216)), 27, 27, 48, 48, cv2.BORDER_CONSTANT) for x in a])      # bars around it
         small[:, 30:60, 300:420] = 255                                                                # ... and a sign over it
         self.assertGreaterEqual(self.same(a, small), 0.8)
+        self.assertAlmostEqual(self.size, 0.8, delta=0.05)                                            # (so large the scene stands in the other one)
         self.assertEqual(self.same(a, self.scene(2)), 0.0)
         self.assertEqual(self.same(a, a[:0]), 0.0)
 

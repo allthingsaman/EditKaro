@@ -301,7 +301,7 @@ def run(things, state, tools, rounds=ROUNDS, batch=BATCH, stop=lambda: False):
                     take(t, h, f, cut, facts, book, tools, why, marked=marked)
                 else:
                     book[t['id']] = {'is': 'look', 'file': str(f), 'url': h['url'], 'title': h.get('title'), 'views': h.get('views'), 'fit': h['fit'], 'cut': cut, 'why': why, 'facts': facts}
-            elif book.get(t['id'], {}).get('is') != 'there':
+            if book.get(t['id'], {}).get('is') not in ('there', 'look'):      # (also one that was right, and could not be put away)
                 old = book.get(t['id'], {})
                 asked = not closed or bool(plan[t['id']])       # (a site that refused is no reason to give a thing up)
                 book[t['id']] = {**old, 'is': 'missing', 'tries': old.get('tries', 0) + bool(asked)}

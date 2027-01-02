@@ -155,7 +155,7 @@ def shelf(kind, pdir=None, rows=None):
             liked[i] = max(liked.get(i, 0), 2 if s['answer'] == 'first' else 1)
     late, order = {new.get(i, i) for i in funlib.lately(project, versions=not cared())}, {r['id']: k for k, r in enumerate(funlib.in_order(rows, project))}
     back = often(project) if cared() else ()
-    return sorted(rows, key=lambda r: (r['id'] in late, r['id'] in back, -liked.get(r['id'], 0), not r.get('his'), r['kinds'].index(kind), order[r['id']]))
+    return sorted(rows, key=lambda r: (r['id'] in late, r['id'] in back, -liked.get(r['id'], 0), not r.get('his'), bool(r.get('weak')), r['kinds'].index(kind), order[r['id']]))
 
 
 def once_each(shelves, most=OFFERED):
@@ -222,6 +222,13 @@ def _told(f):
     return f.resolve().relative_to(ROOT).as_posix() if f.resolve().is_relative_to(ROOT) else f.resolve().as_posix()
 
 
+def packet(some, write=None):
+    """What one sorter reads: {'N1': {'text': ...}}."""
+    return '\n'.join([f'SHORT CLIPS, {len(some)} of them. Which kinds of moments does each one suit?', *([f'WRITE: {write}'] if write else []), '',
+                      'THE KINDS OF MOMENTS (id: what happens there):', *(f"  {k['id']}: {k['name']}: {k['means']}" for k in kinds()), '', 'WHOM A LINE CAN BE ABOUT:', *(f'  {a}: {b}' for a, b in ABOUT.items()), '',
+                      'THE CLIPS:', *(f"  {i}  {x['text']}" for i, x in some.items())]) + '\n'
+
+
 def sort(say_=print, read=None):
     """`--shelf --sort`: packets for the sorters, or their answers taken. -> how many clips were put on a shelf (None: packets were written)"""
     d, asked = folder(), load_json(folder() / 'asked.json', {}) or {}
@@ -234,14 +241,12 @@ def sort(say_=print, read=None):
     d.mkdir(parents=True, exist_ok=True)
     for old in [*d.glob('packet-*')]:
         old.unlink()
-    head = ['THE KINDS OF MOMENTS (id: what happens there):', *(f"  {k['id']}: {k['name']}: {k['means']}" for k in kinds()), '', 'WHOM A LINE CAN BE ABOUT:', *(f'  {a}: {b}' for a, b in ABOUT.items()), '']
     packets, names = {}, []
     for k in range(0, len(todo), PACKET):
         n = f'{k // PACKET + 1:02d}'
         some = {f'N{i}': x for i, x in enumerate(todo[k:k + PACKET], k + 1)}
         packets[n] = some
-        (d / f'packet-{n}.txt').write_text('\n'.join([f'SHORT CLIPS, {len(some)} of them. Which kinds of moments does each one suit?', f'WRITE: {_told(d / f"packet-{n}.json")}', '', *head, 'THE CLIPS:',
-                                                      *(f"  {i}  {x['text']}" for i, x in some.items())]) + '\n', encoding='utf-8')
+        (d / f'packet-{n}.txt').write_text(packet(some, _told(d / f'packet-{n}.json')), encoding='utf-8')
         names.append(_told(d / f'packet-{n}.txt'))
     save_json(d / 'asked.json', packets)
     say_(f'-> {len(todo)} clips nobody sorted yet, in {len(packets)} packet(s). Start one fresh editkaro-line-sorter helper for each, all at once: ' + '; '.join(f'"Input: {n}"' for n in names) + '. Then this command again')
@@ -268,6 +273,14 @@ def read_sorted(doc, asked):
     return out, bad
 
 
+def line_from(h, x):
+    """A search result and what a sorter says about it, as a line that is known and waits to be fetched."""
+    from . import fun
+    k = by_kind()[x['kinds'][0]]
+    return {'id': 'line-' + fun.slug(h['title'])[:34], 'kind': 'meme', 'name': h['title'], 'words': x['words'], 'what': x['says'], 'feeling': k['feeling'], 'moments': k['moments'], 'kinds': x['kinds'], 'about': x['about'],
+            'says': x['says'], 's': min(5.0, float(h['s'] or 4)), 'search': [h['title']], 'tags': ['double'] if x['adult'] else [], 'url': h['url'], 'page': h['page'], 'views': h['views'], 'length': h['s'], **({'way': h['way']} if h.get('way') else {})}
+
+
 def take_sorted(asked, say_=print):
     d, got, back = folder(), {}, 0
     for n, some in asked.items():
@@ -286,8 +299,7 @@ def take_sorted(asked, say_=print):
         got.update(one)
     if back:
         return None
-    from . import fun
-    rows, every, new, feel, n = {r['id']: r for r in funlib.rows()}, {i: x for some in asked.values() for i, x in some.items()}, [], by_kind(), 0
+    rows, every, new, n = {r['id']: r for r in funlib.rows()}, {i: x for some in asked.values() for i, x in some.items()}, [], 0
     for i, x in got.items():
         q = every[i]
         if q.get('row') in rows:
@@ -295,9 +307,7 @@ def take_sorted(asked, say_=print):
             funlib.put({**r, **{k: x[k] for k in ('kinds', 'about', 'says')}, **({'tags': sorted({*(r.get('tags') or []), 'double'})} if x['adult'] and not {'adult', 'double'} & set(r.get('tags') or []) else {})})
             n += 1
         elif q.get('hit') and x['words']:                    # (without a line that is said in it nobody can check that it is the right clip)
-            h, k = q['hit'], feel[x['kinds'][0]]
-            new.append({'id': 'line-' + fun.slug(h['title'])[:34], 'kind': 'meme', 'name': h['title'], 'words': x['words'], 'what': x['says'], 'feeling': k['feeling'], 'moments': k['moments'], 'kinds': x['kinds'], 'about': x['about'],
-                        'says': x['says'], 's': min(5.0, float(h['s'] or 4)), 'search': [h['title']], 'tags': ['double'] if x['adult'] else [], 'url': h['url'], 'page': h['page'], 'views': h['views'], 'length': h['s']})
+            new.append(line_from(q['hit'], x))
     taken, seen = set(), (load_json(_home() / 'sorted.json', {}) or {}).get('seen') or []
     new = [t for t in new if not (t['id'] in taken or taken.add(t['id']))]
     new, twice = apart(new)
@@ -350,7 +360,7 @@ def tools(doc, say_=print):
 
     def search(thing, words):
         if thing.get('url'):
-            return [{'url': thing['url'], 'title': thing['name'], 's': thing.get('length') or 0, 'views': thing.get('views') or 0, 'way': 'page', 'page': thing.get('page')}]
+            return [{'url': thing['url'], 'title': thing['name'], 's': thing.get('length') or 0, 'views': thing.get('views') or 0, 'way': thing.get('way') or 'page', 'page': thing.get('page')}]
         return funfill.search(thing, words)
 
     def fetch(thing, hit):
@@ -388,7 +398,7 @@ def due():
 def beside():
     """A video made to entertain begins: the shelves are filled beside it. -> started?"""
     from . import funfill
-    if not due():
+    if not due() or cared() and funfill.state().get('shelves'):      # (EK-054, second part: only the very first time; after that while nobody edits, funcare.py)
         return False
     funfill.note(shelves=datetime.date.today().isoformat())
     funfill.start_process('--shelf')
@@ -416,7 +426,7 @@ def report(kind=None):
 
 def line_of(r):
     words = ' '.join(str(r.get('words') or '').split())
-    return (f'"{words[:120]}"' if words else r['name']) + f" = {r.get('says') or r['what']} [about {r.get('about') or 'it'}; {r.get('s') or 0:.0f} s]"
+    return (f'"{words[:120]}"' if words else r['name']) + f" = {r.get('says') or r['what']} [about {r.get('about') or 'it'}; {r.get('s') or 0:.0f} s" + (f"; the picture shows little: {r['weak']}" if r.get('weak') else '') + ']'
 
 
 # ---------------------------------------------------------------- one video: its scenes, for the choosers
@@ -817,6 +827,10 @@ def command(a):
 
     def out(x):
         print('   ' + x if not x.startswith(('->', ' ', 'FILM')) else x, flush=True)
+    if a.care:
+        from . import funcare
+        funcare.command(a, out)
+        return
     if a.shelf is not None:
         kind = (kind_of(a.shelf) or die(f'no kind of moment "{a.shelf}": python run.py fun --shelf')) if a.shelf else None
         if a.sort:
