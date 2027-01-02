@@ -10,13 +10,15 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import captions, export, polish, teaser, timeline as tlm  # noqa: E402
+from editkaro import captions, export, hearagain, polish, teaser, timeline as tlm  # noqa: E402
 from editkaro import cut as cutlib  # noqa: E402
 from tests.test_hook_lines import two_lines_in_front  # noqa: E402
 
@@ -461,6 +463,10 @@ class HisWordsOverIt(unittest.TestCase):
         self.assertTrue(teaser.under_the_game(g, [(1.0, 2.9)], 1.0, 2.9))
         self.assertTrue(teaser.under_the_game({**g, 'loud': np.full(160, -40.0), 'sounds': [[2.0, 3.0, 'explosion', 0.9]]}, [(1.0, 2.9)], 1.0, 2.9))
 
+    def laid_rows(self, t):
+        with mock.patch('editkaro.gamescan.fresh', lambda d, name: self.scan if name == 'scan.json' else None):
+            return teaser.word_lines(self.d, t)
+
     def laid(self, t):
         with mock.patch('editkaro.gamescan.fresh', lambda d, name: self.scan if name == 'scan.json' else None):
             return teaser.lay_words(self.d, t)
@@ -480,6 +486,67 @@ class HisWordsOverIt(unittest.TestCase):
         t = self.timeline()
         t['tracks']['V3'] = [{'media': 'm1', 'rec_f': 20, 'len_f': 60, 'src_in': 0.0, 'src_out': 1.0}]
         self.assertEqual([d['part'] for d in self.laid(t)], [2])
+
+    def heard_again(self, t, *second):
+        """The second ear's words, one text for each line it is asked for; they lie evenly over the line."""
+        self.asked = []
+
+        def ear(audio, clips, device):
+            self.asked += clips
+            return [[{'w': w, 's': a + 1.0 + i * (b - a - 2.0) / len(s.split()), 'e': a + 1.1 + i * (b - a - 2.0) / len(s.split())} for i, w in enumerate(s.split())]
+                    for (a, b), s in zip(clips, second)]
+        import numpy as np
+        import soundfile as sf
+        sf.write(self.d / 'audio16k.wav', np.zeros(16000 * 40, np.float32), 16000)
+        with mock.patch('editkaro.gamescan.fresh', lambda d, name: self.scan if name == 'scan.json' else None), mock.patch('editkaro.gpu.pick_device', return_value='cpu'), \
+                redirect_stdout(StringIO()):
+            hearagain.listen(self.d, t, ear)
+            return ' '.join(hearagain.lines(self.d, t)), teaser.word_lines(self.d, t)
+
+    def test_an_odd_line_is_heard_by_a_second_ear(self):
+        """EK-055: a line that stood there as "gada gada gada gada" was really "gada gada kisi rath se takra gayi"."""
+        for w, text in zip(self.words[8:], 'are gada gada gada'.split()):
+            w['w'], w['p'] = text, 0.9
+        self.save(language='hinglish', created='2027-01-02T10:00:00')
+        t = self.timeline(False, False, True)
+        say, rows = self.heard_again(t, 'are gada gada rath se takraayi')
+        self.assertEqual(self.asked, [(20.0, 23.5)])                         # (only its seconds)
+        self.assertIn('part 3', say)
+        self.assertIn('3 times in a row', say)
+        self.assertIn('are gada gada rath se takraayi', say)
+        self.assertEqual([r['text'] for r in rows], ['are gada gada gada'])  # (never changed by itself)
+        self.heard_again(t, 'something else')
+        self.assertEqual(self.asked, [])                                     # (heard once)
+        self.assertEqual(self.heard_again(self.timeline(False, False, 'Are, rath se takraayi!'))[0], '')     # (written down without it: settled)
+        self.assertIn('part 3', self.heard_again(self.timeline(False, False, 'Are gada gada gada!'))[0])
+
+    def test_two_ears_that_agree_are_enough(self):
+        self.save(language='hinglish', created='2027-01-02T10:00:00')
+        self.assertEqual([r.get('unsure') for r in self.laid_rows(self.timeline(False, False))], [['hanuman']])
+        say, rows = self.heard_again(self.timeline(False, False), 'are Hanumaan kahaan ho')
+        self.assertEqual((say, [(r['text'], r['why'], r.get('unsure')) for r in rows]), ('', [('are hanuman kahan ho', 'hard to hear', None)]))
+
+    def test_nothing_heard_says_nothing_and_an_older_video_is_not_heard(self):
+        self.save(language='hinglish', created='2027-01-02T10:00:00')
+        say, rows = self.heard_again(self.timeline(False, False), 'आङ आङ')
+        self.assertEqual((say, rows[0]['unsure']), ('', ['hanuman']))
+        shutil.rmtree(self.d / 'opening')
+        for more in ({'created': '2027-01-01T20:00:00'}, {'created': '2027-01-02T10:00:00', 'teaser_hear_twice': False}, {'created': '2027-01-02T10:00:00', 'language': 'english'}):
+            self.save(**{'language': 'hinglish', **more})
+            self.heard_again(self.timeline(False, False), 'x')
+            self.assertEqual(self.asked, [])
+
+    def test_what_sounds_odd(self):
+        words = [{'w': w, 's': i, 'e': i + 0.4, 'p': 0.9} for i, w in enumerate('ram ram ram pul gir gaya bhai bhai'.split())]
+        words[4]['e'] = 5.2
+        self.assertEqual(hearagain.odd(words, range(8)), {0: '3 times in a row', 1: '3 times in a row', 2: '3 times in a row', 4: 'said for 1.2 s'})
+        words[4]['fixed'] = True                                             # (put right already)
+        self.assertEqual(hearagain.odd(words, range(3, 8)), {})
+        same = lambda second: hearagain.agree(words, [3, 4, 5], [4], [{'w': w} for w in second.split()])
+        self.assertTrue(same('pul gir gaya'))
+        self.assertTrue(same('pul pul girr gaya'))
+        self.assertFalse(same('pul toot gaya'))
+        self.assertFalse(same('pul gir nahin gaya'))                         # (a "no" more is another line)
 
     def test_a_film_review_has_none(self):
         self.project.pop('stream')

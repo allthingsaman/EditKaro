@@ -744,8 +744,10 @@ def written(pdir, moves):
     return parts
 
 
-def report(pdir, move=None):
-    """`stream <video> --opening`: what code says, then what a fresh pair of eyes says."""
+def report(pdir, move=None, hear=None):
+    """`stream <video> --opening`: what code says, what a second ear hears in the lines that stand large (EK-055; hear: a made-up one for the tests), then
+    what a fresh pair of eyes says."""
+    from . import hearagain
     pdir = Path(pdir)
     project = load_json(pdir / 'project.json') or {}
     if not project.get('stream'):
@@ -794,6 +796,9 @@ def report(pdir, move=None):
         print(f'next: python run.py stream {pdir.name} --opening --move ' + (','.join(map(str, can)) + '   (onto the event near them), or ' if can else '')
               + f'"{weak[0]}=<second>"   (another moment, a second of the recording), "{weak[0]}=out"   (it leaves)')
         return
+    hearagain.listen(pdir, timeline, hear)
+    if say := hearagain.lines(pdir, timeline):
+        print('\n'.join(say))
     d, about = folder(pdir), _about(parts)
     state = load_json(d / 'seen.json', {}) or {}
     if state.get('about') == about:

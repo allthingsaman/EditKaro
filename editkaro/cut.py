@@ -601,8 +601,9 @@ def build(pdir, project, words, takes, cut, cfg, removals):
             from .teaser import lay_label
             lay_label(pdir, timeline)
         if project.get('stream'):
+            from .hearagain import lines as heard_twice
             from .teaser import lay_words, words_lines  # EK-052: his words over it, where a viewer would not catch them
-            for ln in words_lines(lay_words(pdir, timeline)):
+            for ln in words_lines(lay_words(pdir, timeline)) + heard_twice(pdir, timeline):
                 print(f'   {ln}', flush=True)
     elif op.get('kind') == 'cold_open':
         print(f"   ! the cold open ({op.get('from')}-{op.get('to')}) has words that were cut out: left out", flush=True)

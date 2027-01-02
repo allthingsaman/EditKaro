@@ -265,6 +265,8 @@ DEFAULT_SETTINGS = {
     'joke_calm_place': 'new',     # of its usual places a written joke takes the one with a much calmer picture behind it, white letters a dark one (funcalm.py)
     # EK-055 (2 Jan 2027, small faults of the last stream videos): the same words, "new" = videos begun from 2 January 2027 on
     'joke_off_face': 'new',       # a written joke that would lie on your large face goes to the next usual place of its design ("where" always wins; funplace.py)
+    'teaser_hear_twice': 'new',   # the words that stand large in a stream's opening: where they sound odd (one word three times in a row, a word of over a second, an unsure
+    #                               one) those seconds are heard again by a second model, and a line two ears hear differently is named (hearagain.py)
     'autopilot': 'streams',       # EK-042: which videos go through without questions: "streams" = one made from a whole stream; true = every video;
     #                               false = only when you say "autopilot" (per video: project.json "autopilot")
     'stream_videos': 'auto',      # EK-046: after a stream's first video: is there another one in it that somebody would click by itself? "one" = never look
@@ -482,7 +484,7 @@ def direction_line(pdir):
 
 
 NEW_FROM = '2027-01-01'
-NEW_LATER = {'joke_off_face': '2027-01-02'}      # (a change that came after that day: EK-055)
+NEW_LATER = dict.fromkeys(('joke_off_face', 'teaser_hear_twice'), '2027-01-02')      # (changes that came after that day: EK-055)
 
 
 def for_new(pdir, key, cfg=None):

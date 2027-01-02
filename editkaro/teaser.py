@@ -198,6 +198,20 @@ def is_his(text, rec, story):
 
 def word_lines(pdir, timeline):
     """The lines of a stream's opening that stand on screen: [{'part', 'a', 'b' (clean seconds), 'text', 'why'}] in the order they play."""
+    from . import hearagain, teaserwords
+    from .common import for_new
+    out, by_page, sure = [], for_new(pdir, 'teaser_pages'), hearagain.sure(pdir, timeline)
+    for r in standing(pdir, timeline):
+        wish, unsure = r['wish'], [w for w in r['unsure'] if w not in sure.get(r['k'], ())]
+        own = isinstance(wish, str) and wish.strip()
+        lines = r['lines'] if not own else own_words(wish, r) if not by_page else teaserwords.pages(teaserwords.timed(wish, r['heard'], float(r['p']['t0']) + 0.1, float(r['p']['t1'])), WORDS_CHARS)
+        out += [{'part': r['k'], 'a': a, 'b': b, 'text': text, 'why': r['why'], **({'unsure': unsure} if unsure and not wish else {})} for a, b, text in lines]
+    return out
+
+
+def standing(pdir, timeline):
+    """The opening's parts whose line stands on screen: [{'k' (the part), 'p', 'lines', 'mine' (its words), 'his' (those of his own lines), 'wish', 'heard',
+    'why', 'unsure'}]."""
     from . import captions, gamescan, opening, teaserwords
     from .common import for_new, load_json, settings
     from .gamecut import screen_lines
@@ -217,7 +231,8 @@ def word_lines(pdir, timeline):
         mine = [w for _, _, w in here if w.get('caption') is not False]
         said = [(p.get('words') is True or is_his(text, rec, story), a, b, text, rec) for a, b, text, rec in captions.cues(timeline, mine, WORDS_CHARS, table=table, src=True)]
         lines = [(a, b, text) for his, a, b, text, _ in said if his]
-        rows.append({'k': k, 'p': p, 'mine': mine if lines else [], 'lines': lines, 'wish': p.get('words'), 'heard': [(a, b, w['w']) for a, b, w in here]})
+        own = [w for a, b, w in here if w.get('caption') is not False and (p.get('words') or any(x - 0.01 <= a and b <= y + 0.01 for x, y, _ in lines))]
+        rows.append({'k': k, 'p': p, 'mine': mine if lines else [], 'his': own, 'lines': lines, 'wish': p.get('words'), 'heard': [(a, b, w['w']) for a, b, w in here]})
         if by_page and lines and not isinstance(p.get('words'), str):
             for n in range(1, len(said)):                   # (a line that was too long: its last words, "hai bhai", are still his)
                 (his, _, end, before, _), (mine_too, start, *_) = said[n - 1], said[n]
@@ -238,11 +253,8 @@ def word_lines(pdir, timeline):
         unsure = [w['w'] for w in mine if doubtful(words, at[id(w)])]
         why = ('asked' if wish else 'hard to hear' if unsure or mine and g and under_the_game(g, [(w['s'], w['e']) for w in words], mine[0]['s'], mine[-1]['e'])
                else 'your strongest line' if r['k'] == best else '')
-        if not why:
-            continue
-        own = isinstance(wish, str) and wish.strip()
-        lines = r['lines'] if not own else own_words(wish, r) if not by_page else teaserwords.pages(teaserwords.timed(wish, r['heard'], float(r['p']['t0']) + 0.1, float(r['p']['t1'])), WORDS_CHARS)
-        out += [{'part': r['k'], 'a': a, 'b': b, 'text': text, 'why': why, **({'unsure': unsure} if unsure and not wish else {})} for a, b, text in lines]
+        if why:
+            out.append({**r, 'why': why, 'unsure': unsure})
     return out
 
 
