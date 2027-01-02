@@ -22,6 +22,9 @@ from editkaro.common import load_json, save_json  # noqa: E402
 from tests.test_funshelves import Shelves  # noqa: E402
 
 
+PLAYED = c.played                # (every test has it switched off: whoever runs them may be playing)
+
+
 def quiet(*a):
     pass
 
@@ -30,7 +33,7 @@ class Care(Shelves):
     def setUp(self):
         super().setUp()
         (self.dir / 'tmp').mkdir()
-        for q in (mock.patch.object(c, 'settings', lambda: self.cfg), mock.patch.object(c, 'OUTPUT', self.dir / 'output'), mock.patch.object(tempfile, 'gettempdir', lambda: str(self.dir / 'tmp')),
+        for q in (mock.patch.object(c, 'settings', lambda: self.cfg), mock.patch.object(c, 'OUTPUT', self.dir / 'output'), mock.patch.object(tempfile, 'gettempdir', lambda: str(self.dir / 'tmp')), mock.patch.object(c, 'played', lambda: False),
                   mock.patch.object(sh, 'LINES_FILE', self.dir / 'none.json')):
             q.start()
             self.addCleanup(q.stop)
@@ -56,6 +59,23 @@ class When(Care):
         self.assertTrue(c.busy())                                                                    # a command ended a moment ago
         os.utime(self.p / 'timing.jsonl', (time.time() - 3600,) * 2)
         self.assertFalse(c.busy())
+
+    def test_it_waits_while_a_game_is_played(self):
+        from editkaro import card
+        game, rests, steps = iter([True, True, False]), [], []
+        with mock.patch.object(c, 'played', lambda: next(game)), mock.patch.object(c.time, 'sleep', rests.append), mock.patch.object(funfill, 'running', lambda: False):
+            self.assertTrue(c.quiet())
+        self.assertEqual(rests, [60, 60])
+        with mock.patch.object(c, 'played', lambda: bool(steps)), mock.patch.object(c, 'quiet', lambda: True), mock.patch.object(c, 'room', lambda: False), mock.patch.object(c, 'look', lambda *a: (0, {})), \
+                mock.patch.object(c, 'doubles', lambda *a, stop: steps.append(stop()) or steps.append(stop()) or 0):
+            c.care(quiet, waiting=True)
+            self.assertEqual(steps, [False, True])                                                    # a game begins while it works: it stops there
+            steps.clear()
+            c.care(quiet)
+            self.assertEqual(steps, [False, False])                                                   # asked for by hand: it works all the same
+        for now, want in (({'used_mb': 1800, 'total_mb': 4096, 'busy': 98}, True), ({'used_mb': 1800, 'total_mb': 4096, 'busy': 3}, False), (None, False)):
+            with mock.patch.object(card, 'state', lambda: now), mock.patch.object(c.time, 'sleep', lambda s: None):
+                self.assertEqual(PLAYED(), want)
 
     def test_once_a_week_and_only_when_it_is_wanted(self):
         with mock.patch.object(funfill, 'allowed', lambda: True):

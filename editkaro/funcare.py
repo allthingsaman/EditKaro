@@ -89,6 +89,15 @@ def busy():
     return False
 
 
+def played():
+    """Does a game or DaVinci Resolve keep the graphics card busy? Then the care would take the processor from it: it waits. Looked at twice: our own hearing of a moment ago still shows."""
+    from . import card
+    if card.free():
+        return False
+    time.sleep(4)
+    return not card.free()
+
+
 def room():
     """Is there still room on this drive, and in the size the gaming library may have?"""
     from . import funfill
@@ -119,10 +128,10 @@ def beside():
 
 
 def quiet(hours=WAIT_H):
-    """Waits until nobody edits. -> False when that took too long"""
+    """Waits until nobody edits or plays. -> False when that took too long"""
     from . import funfill
     end = time.monotonic() + hours * 3600
-    while busy() or funfill.running():
+    while busy() or funfill.running() or played():
         if time.monotonic() > end:
             return False
         note(beat=time.time())
@@ -449,7 +458,7 @@ def care(say=print, waiting=False, again=False, most=None):
     if not waiting and not again and busy():
         return 'a video is being edited: the shelves wait until it is done (--again: all the same)'
     note(pid=os.getpid(), beat=time.time())
-    stop, n, came, check, looked = (lambda: not again and busy()), {}, {}, {}, 0
+    stop, n, came, check, looked = (lambda: not again and (busy() or waiting and played())), {}, {}, {}, 0
     k = 1 if most is None else most
 
     def step(what):
@@ -466,7 +475,7 @@ def care(say=print, waiting=False, again=False, most=None):
     try:
         for what in ('doubles', 'look', 'copies', 'lines'):
             if waiting and not quiet():
-                return 'somebody edits all the time: the shelves wait for the next session'
+                return 'somebody edits or plays all the time: the shelves wait for the next session'
             say(f"-- {dict(doubles='the same clip twice', look='what the pictures show', copies='clearer copies', lines='new lines for the thinnest shelves')[what]}")
             step(what)
     finally:

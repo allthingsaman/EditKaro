@@ -11,7 +11,7 @@
   - **Your whole gaming library is sorted** (796 clips read once; 415 suit a kind of moment), and the shelves fill beside an edit, never during it: every new clip is heard and looked at before it is offered.
   - **"This video is 18+"** (`"adult_humour": "18+"`): bolder lines first at a flirt, with the same three limits.
   - A line you name is found by its words and kept: `python run.py fun <project> --pick S3 "<film>, <the line>"`. The way back: settings `"film_shelves": false`.
-- **The shelves of film lines look after themselves** (EK-054, second part, 2 Jan 2027). Once a week, when a session begins or a video is done, and only while nobody edits. It tells you once, in one line.
+- **The shelves of film lines look after themselves** (EK-054, second part, 2 Jan 2027). Once a week, when a session begins or a video is done, and only while nobody edits and no game runs. It tells you once, in one line.
   - **No line twice:** the same line in the same scene steps behind the better clip (28 in your library), and before anything is fetched its words are compared with what is there, however they are spelled. Each line stands once on a shelf.
   - **Every picture is described once:** one that shows only an ear, a back or a wall is offered last, an end card at a clip's end is cut off.
   - **A clearer copy for a blurred clip,** when the same words are heard in it and it shows the same scene, larger. The old file stays.
