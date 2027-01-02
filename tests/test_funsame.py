@@ -145,6 +145,8 @@ class OnTheShelf(Shelves):
             self.assertEqual([r['id'] for r in sh.shelf('planstart')], ['depth', 'leap'])
             self.cfg['shelf_care'] = False
             self.assertEqual([r['id'] for r in sh.shelf('planstart')], ['leap', 'depth'])
+        funlib.forget_version('setu-10min')                                                           # EK-055: a version that was thrown away is no video
+        self.assertNotIn('leap', sh.often())
 
     def test_versions_of_one_video_are_one_of_the_last_three(self):
         for v in ('vali-10min', 'setu-10min', 'lanka-10min-video3', 'lanka-10min-video3-2', 'lanka-10min-video3-3'):

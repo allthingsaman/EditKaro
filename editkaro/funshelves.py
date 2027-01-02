@@ -131,7 +131,7 @@ def instead():
 def often(project=None):
     """The clips that stood in OFTEN of his videos in the last months (this one aside; versions of one video are one)."""
     since, videos, new = (datetime.date.today() - datetime.timedelta(days=OFTEN_DAYS)).isoformat(), {}, instead()
-    for u in funlib.uses():
+    for u in funlib.counted():                            # (EK-055: a version that was thrown away is no video)
         if u['state'] == 'in' and str(u['day']) >= since and funmusic.video_of(u['project']) != funmusic.video_of(project):
             videos.setdefault(new.get(u['thing'], u['thing']), set()).add(funmusic.video_of(u['project']))
     return {i for i, v in videos.items() if len(v) >= OFTEN}
