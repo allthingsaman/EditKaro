@@ -1,11 +1,14 @@
 """1.0.0: Hinglish captions spelled the way creators type (ClipKaro's table), and the caption check."""
+import contextlib
+import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from editkaro import captions
+from editkaro import captions, fixword
+from editkaro.common import load_json, save_json
 
 HINGLISH = 'Hub84/faster-whisper-hinglish-prime'
 
@@ -35,6 +38,32 @@ class Respell(unittest.TestCase):
             (pdir / 'project.json').write_text(json.dumps({'asr_model': 'large-v3-turbo'}), encoding='utf-8')
             with mock.patch.object(captions, 'settings', return_value={}):
                 self.assertEqual(captions.spelling(pdir), {})                    # English letters = English words
+
+    def test_a_word_claude_corrected_is_spelled_like_the_others(self):
+        """EK-055: nine "nahin" beside nineteen "nahi" in one video: every corrected word kept the way it was typed."""
+        t = {**captions.RESPELL, **captions.RESPELL_MORE}
+        words = [W('kuchh', 0.0), W('ismen', 1.0), W('pagle', 2.0), W('Raam', 3.0)]
+        show = lambda ws: [captions._word(w, 'as_heard', t) for w in ws]
+        for i, right in enumerate(('kuchh', 'Ismen', 'paagal', 'Raam')):
+            words, _ = fixword.replace_at(words, i, 1, right, True, fixword.CLAUDE)
+        self.assertEqual(show(words), ['kuch', 'Ismein', 'pagal', 'Raam'])        # (a name stays as it was written)
+        his = words
+        for i, right in enumerate(('kuchh', 'Ismen', 'paagal')):
+            his, _ = fixword.replace_at(his, i, 1, right, True)
+        self.assertEqual(show(his)[:3], ['kuchh', 'Ismen', 'paagal'])             # (he typed it himself: letter for letter, also over Claude's)
+        self.assertEqual(show([{**W('kuchh', 0.0), 'fixed': True}]), ['kuchh'])   # (a video from before stays as it is)
+        self.assertEqual(show([W('Bhaagy', 0.0)]), ['Bhagya'])
+
+    def test_whose_correction_it_is(self):
+        with tempfile.TemporaryDirectory() as d:
+            pdir = Path(d) / 'lanka'
+            for args, by in (((), 'EditKaro'), (('--as-written',), None), (('--his',), None)):
+                save_json(pdir / 'project.json', {'asr_model': HINGLISH, 'sources': []})
+                save_json(pdir / 'transcript' / 'words.json', [W('kuch', 0.0), W('bhi', 0.4)])
+                with mock.patch.object(fixword, 'project_dir', lambda name: pdir), mock.patch('sys.argv', ['fixword', 'lanka', 'kuch', 'kuchh', *args]), \
+                        mock.patch('editkaro.heardnames.learn', return_value=[]), contextlib.redirect_stdout(io.StringIO()):
+                    fixword.main()
+                self.assertEqual(load_json(pdir / 'transcript' / 'words.json')[0].get('by'), by)
 
     def test_a_word_the_model_gave_no_length_stays_in_the_captions(self):
         tl = {'fps': '25', 'width': 1280, 'height': 720, 'frames': 250,

@@ -357,7 +357,7 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
      link searched first at that place, his file in `mine/`, a proof card's source). Nothing to do, except a beat where no
      picture was planned: add a place there, then `proof <project> --link <its id> "<the link>"`.
    - **Answers:** do each at its beat only (the storyboard skill's change table): a word written wrong ("L12 says
-     Raavan, not Ravan") -> `fixword <project> "wrong" "right" --at <second>`; another picture, his face instead, a
+     Raavan, not Ravan") -> `fixword <project> "wrong" "right" --at <second> --his`; another picture, his face instead, a
      pile with the people he names -> that item in plan.json (`what`, `look_for`), `broll --check`, `broll --sketch`;
      a zoom, words on screen, a sound, an effect or a graphic -> polish.json, `polish --check`, `polish --build`; the
      opening or the TV beep -> brief.json / cut.json, `cut`, then `broll --sketch` and `polish --build`. Record each

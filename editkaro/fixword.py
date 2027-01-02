@@ -15,6 +15,9 @@ again afterwards (your cut.json decisions are kept; check that the group numbers
 EK-033: a fix reaches everything made from the words: the .srt files, the words the plans point at ("say" in plan.json,
 polish.json, the opening), the texts on screen that carry the old word, the posting texts. A fixed word is marked ("fixed": true, and
 "was": what was heard), so nothing hears it again, and a plan written with the old word still finds its place.
+
+EK-055: in the captions a word Claude corrected ("by": "EditKaro") gets the house spelling like every other word, so "kuchh" and "kuch" don't stand in one
+video; what the creator wrote himself (`--his`, `unclear`, the watch page), a name, and `--as-written` stay letter for letter.
 """
 import argparse
 import re
@@ -46,11 +49,14 @@ def find_all(words, phrase):
     return hits, len(want)
 
 
-def replace_at(words, i, n, new_text, fixed=False):
+CLAUDE = 'EditKaro'        # "by" on a corrected word: the correction is not the creator's own (EK-055)
+
+
+def replace_at(words, i, n, new_text, fixed=False, by=None):
     """The n words from i replaced by new_text's words: one for one keeps each time; otherwise the
     new words share the old stretch by their length. The old last word's punctuation stays, unless the new text brings its own.
-    fixed (EK-033): somebody corrected it: "fixed", sure (p 1), and "was" says what was heard before."""
-    old = words[i:i + n]
+    fixed (EK-033): somebody corrected it: "fixed", sure (p 1), and "was" says what was heard before. by: CLAUDE, or None = he wrote it himself."""
+    old = [{k: v for k, v in w.items() if k != 'by'} for w in words[i:i + n]] if fixed else words[i:i + n]
     new = new_text.split()
     if not _tail(new[-1]):                                  # (written with its own: that one is meant: "me??." -> "me?" is not "me???.")
         new[-1] += _tail(old[-1]['w'])
@@ -71,7 +77,7 @@ def replace_at(words, i, n, new_text, fixed=False):
         if all(w.get('caption') is False for w in old):
             out = [{**w, 'caption': False} for w in out]
     if fixed:
-        out = [{**w, 'p': 1.0, 'fixed': True, 'was': x} for w, x in zip(out, was)]
+        out = [{**w, 'p': 1.0, 'fixed': True, 'was': x, **({'by': by} if by else {})} for w, x in zip(out, was)]
     return words[:i] + out + words[i + n:], len(out)
 
 
@@ -295,7 +301,7 @@ def renumber(pdir, now):
     return done
 
 
-def put(pdir, spots, words=None, fixed=True):
+def put(pdir, spots, words=None, fixed=True, by=None):
     """The corrections written: spots [(first word, how many, the right words)]. The transcript, its lines, the .srt files, the plans and
     the texts. The lines stay the lines they were (their numbers are what the plans point at), whatever punctuation the new words bring.
     -> {'places', 'reached': [...], 'moved': the lines have other numbers now, 'renumbered': [the plans that were moved with them]}"""
@@ -310,7 +316,7 @@ def put(pdir, spots, words=None, fixed=True):
         old, part = ' '.join(w['w'] for w in words[i:i + n]).strip().strip(TRAIL), words[i].get('part')
         c = changes.setdefault((norm_token(old), right), {'old': old, 'new': right, 'lines': set()})
         c['lines'] |= {ln['n'] for ln in before if ln['i0'] <= i + n - 1 and ln['i1'] >= i}
-        words, k = replace_at(words, i, n, right, fixed)
+        words, k = replace_at(words, i, n, right, fixed, by)
         sizes.append((i, n, k))
         for w in words[i:i + k]:
             if part is not None:
@@ -386,6 +392,7 @@ def main():
     ap.add_argument('--at', type=float, default=None, help='only the place nearest this second of the recording')
     ap.add_argument('--dry', action='store_true', help='only show what would change')
     ap.add_argument('--his', action='store_true', help='he said so himself: a name is remembered for the next video of the same game or series')
+    ap.add_argument('--as-written', dest='as_written', action='store_true', help='the captions write it exactly so (his own words and names always are; else the house spelling counts: "kuchh" = kuch)')
     a = ap.parse_args()
     if not a.right.split():
         die('the new text is empty')
@@ -404,7 +411,7 @@ def main():
     print(f'-> "{a.wrong}" -> "{a.right}": {len(hits)} place(s) {"would change" if a.dry else "changed"}')
     if a.dry:
         return
-    got = put(pdir, [(i, n, a.right) for i in hits], words)
+    got = put(pdir, [(i, n, a.right) for i in hits], words, by=None if a.his or a.as_written else CLAUDE)
     print('   words.json, sentences.json and transcript.txt updated (as first heard: words-before-fixes.json)')
     if got['reached']:
         print('   also in: ' + ', '.join(got['reached']))

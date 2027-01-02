@@ -77,7 +77,7 @@ RESPELL_MORE = {
     'toone': 'tune', 'tin': 'teen', 'vaah': 'waah', 'savaal': 'sawaal', 'savaalon': 'sawaalon', 'pahie': 'pahiye', 'samajhie': 'samajhiye', 'bolie': 'boliye',
     'bataie': 'bataiye', 'bataiega': 'bataiyega', 'dikhaie': 'dikhaiye', 'dikhiega': 'dikhiyega', 'rahie': 'rahiye', 'laie': 'laiye', 'aaie': 'aaiye', 'bhejie': 'bhejiye',
     'nikaalie': 'nikaliye', 'sunie': 'suniye', 'khelie': 'kheliye', 'gaari': 'gaadi', 'gaariyaan': 'gaadiyan', 'dekhane': 'dekhne', 'rakhana': 'rakhna', 'pahunchana': 'pahunchna',
-    'niklane': 'nikalne', 'chalaane': 'chalane', 'chalaana': 'chalana', 'alaava': 'alawa', 'vahin': 'wahin', 'varna': 'warna', 'vakt': 'waqt', 'bivi': 'biwi',
+    'paagal': 'pagal', 'bhaagy': 'bhagya', 'niklane': 'nikalne', 'chalaane': 'chalane', 'chalaana': 'chalana', 'alaava': 'alawa', 'vahin': 'wahin', 'varna': 'warna', 'vakt': 'waqt', 'bivi': 'biwi',
 }
 # "lie" is लिए after these, and never the English word
 FOR_HIM = set('ke mere tere apne hamare hamaare humare tumhare tumhaare aapke iske uske kiske jiske inke unke jinke kinke isi usi kis kar le dekh khaane'.split())
@@ -153,7 +153,10 @@ def respelled(t, table, at=None):
 def _word(w, script, table=None):
     t = str(w['w']).strip()
     if w.get('fixed') and not has_devanagari(t):        # EK-033: a corrected word is shown the way it was written
-        return t
+        if not w.get('by') or table is None:
+            return t
+        new = respelled(t, table)                       # EK-055: Claude's own corrections are spelled as all the others; a name stays as it was written
+        return t if new != t and table.get(_core(t).lower(), '')[:1].isupper() else new
     return roman(t) if script == 'roman' and has_devanagari(t) else respelled(t, table, w.get('s'))
 
 

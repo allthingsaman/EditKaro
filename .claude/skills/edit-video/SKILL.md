@@ -418,7 +418,7 @@ Don't paste review.md; point to it.
 | "remove 3:12 to 3:15" (in the RAW recording) | `python3 run.py remove <project> 3:12-3:15` |
 | "remove 1:05-1:08 in the clean video" | find the raw time first: the line in `review.md` / `transcript.txt`, or `python3 run.py find <project> "words"` |
 | "part 2 comes after part 1" / wrong order | `python3 run.py ingest "<p1>" "<p2>" --name <project> --force` (re-transcribes; old results are kept aside) |
-| "that word is wrong: X should be Y" | `python3 run.py fixword <project> "X" "Y"`, then `takes` again if it was in a retake |
+| "that word is wrong: X should be Y" | `python3 run.py fixword <project> "X" "Y" --his` (his spelling stays letter for letter), then `takes` again if it was in a retake |
 | "blur my background" / "the background distracts" | his yes: `python3 run.py blur <project>` (alone, in the background; the add-on is installed by itself the first time; stopped halfway, it goes on where it stopped), then `polish --build` if polished (the held frame), `export`, `resolve`. He wants to see it first: `--offer`. "But not the scene where ...": `--keep-sharp "L12-L18"` before it. Only the parts where he is on screen; `--off` = back |
 | "Brand: allthings" / "this one is for my anime channel" | `python3 run.py brand <project> <name>` (`brand` alone lists his brands; `none` = no logo or outro); then `polish --build` again if polished |
 | "make the Resolve copies" | step 4, edit copies |
