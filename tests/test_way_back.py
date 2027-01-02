@@ -70,7 +70,7 @@ def texts(tmp):
             _, text = self.ask(test_funjokes.entry(), two)
             out['the judge\'s input'] = here(text)
             self.answer(U1='Visa nahi laga.', U2='none')
-            out['what is kept of its answer'] = here([{k: v for k, v in r.items() if k != 'day'} for r in fj.memory(self.p)])
+            out['what is kept of its answer'] = here([{k: v for k, v in r.items() if k not in ('day', 'rec')} for r in fj.memory(self.p)])      # ("rec": one number more since EK-055, the recording's second)
             out['the check'] = here(self.check(test_funjokes.entry(), two)[:2])
             out['the writer\'s block'] = here(fj.lines(self.p))
     one = One()
