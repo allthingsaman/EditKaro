@@ -247,7 +247,7 @@ these numbers, code keeps them; "without the card in this video" = project.json 
      - **"I don't get it"** counts the same. Don't add words that explain the joke: another idea, one the picture and the last words carry, or none.
      - **"the best idea left the judge cold"** (EK-053) is also "none": it took the best of yours and didn't even smile. Same rule: one more try with other ideas where the moment is worth it, never the same one in other words.
      - `--judge --again` (all) or `--judge --again U7 U12`: judged once more by a fresh judge, for a video whose jokes were judged before EK-052 or where he says "I didn't get that one".
-     - Then `--check`, `--build`. What was chosen is kept: a rebuild, another order, a corrected letter asks nobody again. A joke you change after the viewer, or that he asks for, needs no judge: one idea, no `"versions"`.
+     - Then `--check`, `--build`. What was chosen is kept: a rebuild, another order, a corrected letter asks nobody again, and neither does a joke that moved by less than five seconds on the same picture (EK-055). A joke you change after the viewer, or that he asks for, needs no judge: one idea, no `"versions"`.
      A model's taste in jokes is only fairly good: the judge throws out weak ones, it is no proof that the rest is funny. The strangers, and he, still are.
   - Rough words, gaali and politics stay as he said them (his own choice: "I just want to be real"), and may be the best moments of the video. Title and thumbnail text stay clean.
   - A `comment` shows what a viewer really wrote (the stream's chat) or what he read out, in those words; `--check` refuses any other. Never a name.
@@ -265,8 +265,9 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   - **A picture that stands is heard as long as it stands (31 Dec 2026).** `--check` names every freeze, black card and written joke that is silent for 1.2 s or more, each on a line of its own with up to three sounds
     of the same feeling that last: take one, or a shorter `"s"` (a clip whose END is the joke: `"begin": 3.5` = it starts at that second of itself; somebody cut out at the waist: `"where": "edge-left"` or `"edge-right"` = he stands on the lower edge). Meant so (the silence is the joke): `"silence": true`, or `"sound": false` for no sound at all. `autopilot --check` says how many are left in
     the edit as it is built, and `render` listens to the saved file once.
-  - **A joke never covers what it talks about (1 Jan 2027).** Code keeps his webcam and the game's writing free, and takes the calmer one of a design's usual places (settings `"joke_calm_place"`), but it doesn't know what the joke is about:
+  - **A joke never covers what it talks about (1 Jan 2027).** Code keeps his webcam and the game's writing free, and takes the calmer one of a design's usual places (settings `"joke_calm_place"`), and one that doesn't lie on his large face (EK-055; `--build` names the line it moved), but it doesn't know what the joke is about:
     a list on a phone, the feet of a man who hangs upside down. After `--build`, look at each one on `sheet.jpg` with that question; when it lies there, `"where": [x, y]` (shares; the middle of the joke) puts it beside the thing.
+  - **A stop waits for the game's line, too (EK-055),** when that is over within 1.6 seconds; `--check` says so. A picture that has to stand still exactly there (the crash itself): `"at_once": true` on that entry.
   - An `endcard`: the last picture, words and a sound. The opening: the funniest exchange whole, with its meme, inside the first 10 seconds.
   - "3 clips of the same person" from `--check` (1 Jan 2027, by the name in the clip's description or by his face): fine as a running joke, else another clip for one of them. It is only a hint: look at them, never swap a clip that says exactly
     what he said.

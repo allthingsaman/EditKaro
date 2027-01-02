@@ -1,6 +1,17 @@
 # Changelog
 
 ## Unreleased
+- **Eight small faults of the last stream videos** (EK-055, 2 Jan 2027). What changes a picture or a time counts for videos begun from today on; a finished one that is built again stays as you saw it.
+  - **A written line never lies on your face** when your webcam stands large: it goes to the next usual place of its design, and the build says so (`"joke_off_face"`).
+  - **A joke that only moved a little** on the same picture keeps the judge's answer; before, every small move asked a helper again.
+  - **A misheard line in large letters in the opening is found.** Where the words sound odd (the same word three times in a row, a word of over a second, an unsure one) those seconds are heard by a second model. Both hear the same: nobody asks. They differ: both
+    lines are named, and nothing is changed by itself (`"teaser_hear_twice"`).
+  - **"Bhai kya hai?" no longer keeps two empty seconds in the opening** (`"teaser_small_words"`). The line a part is there for stays, and the cut says what went.
+  - **A joke that stops the video waits until the game has finished its line,** as it waits for the end of your sentence (`"stop_after_game_line"`; one joke: `"at_once": true`).
+  - **A version that was thrown away is no video any more:** the clips and the music it had used are free for the next one. `python run.py fun --forget-version <project>` says the same of a version whose folder is still there.
+  - **No word is spelled two ways in one video:** what Claude puts right gets the usual spelling too ("kuchh" = kuch, "Ismen" = Ismein, and new: "paagal" = pagal, "bhaagy" = bhagya). A word you wrote yourself stays letter for letter.
+  - **A finished older video is no longer called "not ready"** because of a look at the opening that did not exist when it was made.
+  - The way back: each of the four settings has `false` (`docs/usage.md`).
 - **The film line a friend would shout at this moment** (EK-054, first part, 1 Jan 2027). Until now a clip was chosen out of one pile of 800; now a moment is first a *kind* of moment (staring, can't wait, hopes crushed ... 38 of them), and each kind has a shelf of lines.
   - **Two helpers choose for each scene.** They see four pictures of it with your faces large, say whose joke it is and at which second, and take a line that says what is there, or none. The same line from both stands; where they differ, the better one stands and the watch page
     asks "Which film line here?" with small clips to play and one click. Nothing waits for you, and a line you named yourself is never asked about.

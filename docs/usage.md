@@ -207,6 +207,7 @@ Every video made from a stream is one, unless you say "walkthrough". 24 more hig
 
 ```
 python run.py library --memes                    what the library has, by feeling (--find "police", --used <project>, --open = a page to look and listen)
+python run.py fun --forget-version <project>     a version nobody will see: what it used is not held back from your next videos (a version whose folder is deleted counts for nothing by itself)
 python run.py fun --fresh                        what is new and what is played now; by itself every week when a stream is edited
 python run.py fun --now                          what people in India laugh about now, how it is used, and what is old by now; looked up again before a stream is edited
 python run.py fun --fill                         the first set now (by itself with your first gaming video); --fill --status: how far it is, what waits for one look
@@ -1875,6 +1876,7 @@ if you recorded in Log.
 python run.py find <project> "Ravan ne Sita"        # where a phrase was said (word-exact times)
 python run.py find <project> "Lanka" --near 470     # only near 470 s
 python run.py fixword <project> "Ravn" "Ravan"      # fix a misheard word everywhere (--at 92.5: one place; --dry: show only)
+#   a word Claude puts right gets the usual spelling in the captions ("kuchh" = kuch); your own (--his) stays letter for letter, and so does --as-written
                                                     #   the lines keep their numbers (31 Dec 2026), also when the new words bring a "?" or a "."
 python run.py unclear <project>                     # EK-033: the words that were hard to hear, asked once on a page
 python run.py captions <project>                    # 1.0.0: every caption line as viewers will read it (the caption check)
@@ -2037,6 +2039,10 @@ never put on GitHub, and stays when you update EditKaro.
 | `title_at_join` | `"new"` | A chapter card that covers the whole picture, set on the first word of a new scene, begins a moment earlier, so that the jump to that scene lies under its colour. Before, the new scene showed for a moment first and then went away again. `"new"`: in videos begun from 1 January 2027 on; `true`: in every video; `false`: exactly on the word |
 | `meme_bright_start` | `"new"` | A meme that comes up out of black begins with its first bright picture. Where nothing is heard in the dark, that piece goes; where somebody speaks already, the first bright picture stands until the clip reaches it, so no word is lost. `"new"`: in videos begun from 1 January 2027 on; `true`: in every video; `false`: as before |
 | `joke_calm_place` | `"new"` | Most written jokes have two or three usual places. When the picture behind the first one is busy (lights, writing, a crowd) and another one is much calmer, the joke goes there; white film letters leave a light ground for a dark one. Your webcam and the game's own writing stay free as always, and `"where"` on the joke always wins. `"new"`: in videos begun from 1 January 2027 on; `true`: in every video; `false`: always the first free place |
+| `joke_off_face` | `"new"` | EK-055: a written line that would lie on your face while your webcam stands large goes to the next usual place of its design; `polish --build` says which one moved. `"where"` on the joke always wins. `"new"`: in videos begun from 2 January 2027 on; `true`: in every video; `false`: as before |
+| `stop_after_game_line` | `"new"` | EK-055: a joke that stops the video waits until the line the game is writing on the picture is over, as it waits for the end of your sentence, at most 1.6 seconds in all. One joke that should stop at once: `"at_once": true` on it. `"new"`: in videos begun from 2 January 2027 on; `true`: in every video; `false`: as before |
+| `teaser_hear_twice` | `"new"` | EK-055: the words that stand large in a stream's opening: where one sounds odd (the same word three times in a row, a word that takes over a second, one the machine was not sure of) those few seconds are heard again by a second model. Both hear the same: nobody asks you. They differ: both lines are named, nothing is changed by itself. `"new"`, `true`, `false`: as above |
+| `teaser_small_words` | `"new"` | EK-055: a side remark of at most three small words ("bhai kya hai?") no longer keeps seconds in the opening in which nothing new is seen. What the part is there for (`"line": true`) stays, and so do words written over it; the cut says what went. `"new"`, `true`, `false`: as above |
 | `gaming_gameplay` | `true` | EK-051: in a video from a stream, good gameplay counts too, also where you say nothing; the story decides what of it comes in. `false`: scenes are rated by what you say, as before |
 | `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |
 | `voice_model` | nothing | EK-047: where the voice model lies when you have it already: a folder with `env`, `code` and `weights` in it, or `{"python": "...", "code": "...", "weights": "..."}`. EditKaro only reads it. Nothing: EditKaro's own cache (`myvoice --get-model`) |

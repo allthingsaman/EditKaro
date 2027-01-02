@@ -153,6 +153,8 @@ Then it says what comes next, one step at a time:
    - **His words over it:** `cut` and `polish` say which lines stand on screen (hard to hear, or his strongest one) and which words the machine was unsure of. Read them: the right words, or none, go into that part, `"words":
      "Arre yaar, pul gir gaya!"`, `true` or `false`. They come sentence by sentence, each when it is said: write whole sentences with their full stops. When they lie over the very thing the line is about,
      `"words_at": "top"` on that part (or `"left"`, `"right"`, `"bottom"` ...). A line that somebody in the game says never stands there as his. "No words in the opening": settings `"teaser_words": false`.
+   - **`two ears hear two lines` (EK-055):** an odd line over the opening was heard again by a second model, and the two differ. Neither is right by itself: read both in what happens there, and write the line that makes sense
+     into `"words"`. An aside ("bhai kya hai?") leaves with the empty seconds it lies in; the cut says so, and `"line": true` or its words in `"words"` keep it.
    - "Open it with my lines, like before": settings `"stream_teaser": "words"`. "Keep the parts as long as they were": `"teaser_trim": false`.
    **`SAID AGAIN AND AGAIN`** (top of `takes.txt`, and `cut`: what still plays): one thing said three times or more in half a minute. Keep the best saying, the others go in `"extra_removals"` (whole sentences); is it the joke, or does it grow with
    every time, all of it stays: `"again_ok": ["L204"]`. Decide each one, don't pass over it: a fresh viewer nearly left at two of them.

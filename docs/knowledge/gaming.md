@@ -177,7 +177,8 @@ gaming community, not a copy of one channel.
    sound is over (a 0.3 s "pop" under 3 s of picture): one video had 13 such places, 25 s together, where nothing at all was heard. `polish --check` names each and offers sounds that last.
 7. **Viewers' comments are part of the show** in a third of the videos: 3 to 11 of them, shown just before he answers.
 8. **Nothing covers the first reaction.** It happens, he reacts, then the joke. A clip in which somebody speaks stops the video. And a clip that stops the video halfway through a crash cuts the crash
-   in two: let the thing happen to its end (he lies there, the car stands), then stop. Just before it only when the joke says "now watch this". A stop while his face is still coming closer freezes the movement (`polish --check` names it). His face large
+   in two: let the thing happen to its end (he lies there, the car stands), then stop. Just before it only when the joke says "now watch this". A stop while his face is still coming closer freezes the movement (`polish --check` names it). A stop while the
+   game still writes its line looks cut to everybody who reads: code waits for the end of it when that is near (EK-055; `"at_once": true` = it doesn't), a longer line it only names. His face large
    where nothing is felt looks made up; code can't tell, so look at the picture: is there really something in his face?
 9. **The rough words stay.** They are how people talk; the title and the thumbnail stay clean. A joke about a religion or a caste, or with a double meaning, stays too: he
    watches the video before he uploads it, and the storyboard names the place ("Look at this before you upload"). What EditKaro adds itself: "Cheeky, double meanings, controversial", below.
@@ -339,7 +340,8 @@ Measured with 38 clips and 10 scenes the owner had answered: with a shelf, a hel
 *EditKaro:* the table is `data/fun_moments.json` (the editor gets it in `polish-input.txt`), the tools are in `fun.py` and `funscene.py`: labels, music
 at a moment (`"mood"`, `"until"`), looks, comments, an ending card. What stays checked by code: never over his words, one thing on the picture at a time,
 a sound with every joke, the same meme once unless it is a running joke, a plain sound not again within 20 seconds, a comment only when it was
-really written or read out, never a name. The library offers first what his last three videos didn't have (`python run.py library --memes`).
+really written or read out, never a name. The library offers first what his last three videos didn't have (`python run.py library --memes`);
+a version that was thrown away is no video (EK-055).
 **Texts move with the feeling (EK-043):** the table in the editor's input also names a movement and a style for a written text (a fail swings in like a loose sign, a thought comes letter by letter, a hero moment gets wide film
 letters). Calm ones are the normal case; a text stands still for most of its time.
 **A written joke is a thing (EK-043, since his review of 27 December):** first ask what it talks about, and draw that: a lab report, a bill, breaking news, a driver's rating, a wanted poster, a framed picture with a
