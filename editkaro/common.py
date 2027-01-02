@@ -267,6 +267,8 @@ DEFAULT_SETTINGS = {
     'joke_off_face': 'new',       # a written joke that would lie on your large face goes to the next usual place of its design ("where" always wins; funplace.py)
     'teaser_hear_twice': 'new',   # the words that stand large in a stream's opening: where they sound odd (one word three times in a row, a word of over a second, an unsure
     #                               one) those seconds are heard again by a second model, and a line two ears hear differently is named (hearagain.py)
+    'teaser_small_words': 'new',  # an aside in the opening ("bhai kya hai?": at most three small words by themselves) keeps no second in which nothing new is seen; "line": true on its
+    #                               part, or those words written over it, and it stays (opening.py, trimmed)
     'autopilot': 'streams',       # EK-042: which videos go through without questions: "streams" = one made from a whole stream; true = every video;
     #                               false = only when you say "autopilot" (per video: project.json "autopilot")
     'stream_videos': 'auto',      # EK-046: after a stream's first video: is there another one in it that somebody would click by itself? "one" = never look
@@ -484,7 +486,7 @@ def direction_line(pdir):
 
 
 NEW_FROM = '2027-01-01'
-NEW_LATER = dict.fromkeys(('joke_off_face', 'teaser_hear_twice'), '2027-01-02')      # (changes that came after that day: EK-055)
+NEW_LATER = dict.fromkeys(('joke_off_face', 'teaser_hear_twice', 'teaser_small_words'), '2027-01-02')      # (changes that came after that day: EK-055)
 
 
 def for_new(pdir, key, cfg=None):

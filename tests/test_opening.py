@@ -297,6 +297,30 @@ class EverySecondEarnsIt(OpeningOfAVideo):
         self.assertEqual(self.ranges(), [(117.85, 120.15)])                                  # (his words, and nothing around them)
         self.assertEqual(self.parts()[0]['say'], 'are pul dekho yaar kitna')
 
+    def test_an_aside_keeps_no_empty_second(self):
+        """EK-055: "bhai kya hai?" after the line kept two seconds of an empty road in an opening."""
+        words, part = said('are pul gir gaya', 10.0) + said('bhai kya hai', 13.0), (10.0, 15.0, [[2.6, 5.0]])
+        cut = lambda *a, **k: opening.trimmed(*part, *a, **k)
+        self.assertEqual(cut(words, True), [(10.0, 14.35)])                                  # (as before)
+        self.assertEqual(cut(words, True, written=''), [(10.0, 12.6)])
+        self.assertEqual(cut(words, True, written='Arre, pul gir gaya!'), [(10.0, 12.6)])
+        self.assertEqual(cut(words, True, written='Arre! Bhai, kya hai?'), [(10.0, 14.35)])  # (it is what he reads there)
+        self.assertEqual(cut(words[4:], True, written=''), [(10.0, 14.35)])                  # (nothing else is said: it is the line)
+        self.assertEqual(cut(words[:4] + said('bhai kya toot gaya', 13.0), True, written=''), [(10.0, 15.0)])       # (one word of it means something)
+        half = words[:4] + said('bhai kya hai', 12.4)                                        # 12.4 to 13.5: the hole begins just inside it
+        self.assertEqual(cut(half, written=''), [(10.0, 12.35)])
+        self.assertEqual(cut(half), [(10.0, 13.6)])
+
+    def test_the_cut_says_which_aside_went(self):
+        self.words = self.words + said('bhai kya hai', 122.5)
+        save_json(self.p / 'transcript' / 'words.json', self.words)
+        for made, to, told in (('2027-01-02T10:00:00', 120.15, True), ('2027-01-01T10:00:00', 123.85, False)):
+            save_json(self.p / 'project.json', {**self.project, 'created': made})
+            self.cut([[118.0, 124.5]], line=True)
+            self.look()
+            text = self.named((True, [[1.5, 6.5, 'only a road']]))
+            self.assertEqual((self.ranges(), 'with it goes "bhai kya hai"' in text), ([(118.0, to)], told))
+
     def test_a_line_of_the_game_stays_whole(self):
         """1 Jan 2027: a woman's shouted line was cut off after a second: no word of the game is in the transcript."""
         self.cut([[126.0, 129.0]], line=True)

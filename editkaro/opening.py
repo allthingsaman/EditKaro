@@ -30,7 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import OUTPUT, ROOT, die, fmt_ts, imwrite, load_json, own_clock, rate, save_json, settings
+from .common import OUTPUT, ROOT, die, fmt_ts, for_new, imwrite, load_json, own_clock, rate, save_json, settings, sound_key
 
 R = 4                          # looks a second (as streamscan.FPS and gamescan.FPS)
 SOUND = {'explosion': 1.0, 'crash': 1.0, 'scream': 0.8, 'shots': 0.4}      # shots are everywhere in some games
@@ -52,6 +52,7 @@ NEW = 0.3                      # his answer (`act`) is something new from here o
 EDGE_S, MIDDLE_S = 0.4, 1.0    # less than this at an end, or in the middle, is not worth a cut
 REST_S = 0.8                   # what stays of a part is at least this long
 RUN_S, RUN_ON_S = 0.4, 1.5     # words closer than this are one line; a cut waits for its end, at most this long
+ASIDE = 3                      # so many small words by themselves ("bhai kya hai?") are an aside, no line
 
 
 def on(project):
@@ -611,10 +612,20 @@ def check_look(answer, n):
 
 # ---------------------------------------------------------------- every second earns its place
 
-def trimmed(a, b, out, words=(), line=False, his=None):
+def asides(runs, written=''):
+    """Which of these runs of words [[from, to, text]] are only an aside (EK-055): at most three words, all of them small ones ("bhai kya hai?"), none of them
+    what stands written over the part. Nothing else is said in the part: then they are its line, and no aside."""
+    from .unclear import small
+    there = {sound_key(w) for w in str(written or '').split()}
+    some = [r for r in runs if len(r[2].split()) <= ASIDE and all(small(w) for w in r[2].split()) and not (there and all(sound_key(w) in there for w in r[2].split()))]
+    return some if len(some) < len(runs) else []
+
+
+def trimmed(a, b, out, words=(), line=False, his=None, written=None):
     """What stays of a part a..b (recording) without the seconds `out` ([from, to], from the part's beginning): [(from, to)], [] = nothing of it.
     No word is cut in two, and a line that is being said is said to its end. line: all he says in it stays. his(text, second): is a
-    line his, and not one of somebody in the game (those are only kept off the middle of a word)? A hole in the middle makes two parts."""
+    line his, and not one of somebody in the game (those are only kept off the middle of a word)? A hole in the middle makes two parts.
+    written: what stands over the part in large letters ('' = nothing): an aside of small words keeps no second of it any more (None = as before EK-055)."""
     said = [w for w in words if w['e'] > a + 0.05 and w['s'] < b - 0.05]
     runs = []                                               # (a line he is in the middle of is said to its end)
     for w in said:
@@ -622,7 +633,9 @@ def trimmed(a, b, out, words=(), line=False, his=None):
             runs[-1][1:] = [w['e'], f"{runs[-1][2]} {w['w']}"]
         else:
             runs.append([w['s'], w['e'], w['w']])
-    runs = [r for r in runs if not his or his(r[2], r[0])]
+    side = asides(runs, written) if written is not None else []
+    runs = [r for r in runs if r not in side and (not his or his(r[2], r[0]))]
+    own = [w for w in said if not any(s - 0.01 <= w['s'] and w['e'] <= e + 0.01 for s, e, _ in side)]
     holes = []
     for x, y, *_ in sorted(out, key=lambda q: q[0]):
         x, y = a + float(x), a + float(y)
@@ -632,6 +645,9 @@ def trimmed(a, b, out, words=(), line=False, his=None):
                 x = e + 0.1
             if s < y < e and y < b and y - s <= RUN_ON_S:
                 y = s - 0.1
+        for s, e, _ in side:                                # (half of an aside is worse than none: a hole that nearly holds it takes it whole)
+            x = max(a, s - 0.05) if s < x < e and x - s <= EVERY_S else x
+            y = min(b, e + 0.05) if s < y < e and e - y <= EVERY_S else y
         if k := next((k for k, w in enumerate(said, 1) if w['s'] < x < w['e']), 0):
             x = min([said[k - 1]['e'] + 0.05, *(max(w['s'], said[k - 1]['e']) for w in said[k:k + 1])])
         if y < b and (k := next((k for k, w in enumerate(said, 1) if w['s'] < y < w['e']), 0)):
@@ -640,8 +656,8 @@ def trimmed(a, b, out, words=(), line=False, his=None):
             holes[-1][1] = max(y, holes[-1][1])
         elif y > x:
             holes.append([x, y])
-    if line and said:
-        lo, hi = said[0]['s'] - 0.15, said[-1]['e'] + 0.25
+    if line and own:
+        lo, hi = own[0]['s'] - 0.15, own[-1]['e'] + 0.25
         holes = [h for x, y in holes for h in ([x, min(y, lo)], [max(x, hi), y]) if h[1] > h[0]]
     stay, at = [], a
     for x, y in holes:
@@ -652,13 +668,19 @@ def trimmed(a, b, out, words=(), line=False, his=None):
     return [(round(x, 2), round(y, 2)) for x, y in stay if y - x >= REST_S or line and any(w['s'] >= x - 0.05 and w['e'] <= y + 0.05 for w in said)]
 
 
+def written_over(p):
+    """What stands in large letters over a part of the opening: the words written down for it, '' = none."""
+    return p['words'] if isinstance(p.get('words'), str) else ''
+
+
 def take_off(pdir, got, rows):
     """The seconds the helper named leave cut.json's opening, and so does a part of which nothing is left. -> (its answers with the new numbers, [what was done], is cut.json another one)"""
     from . import gamescan
     from .gamecut import screen_lines
     from .stream import with_lines
     from .teaser import is_his
-    pdir = Path(pdir)
+    from .unclear import small
+    pdir, aside = Path(pdir), for_new(pdir, 'teaser_small_words')
     words, cut = load_json(pdir / 'transcript' / 'words.json') or [], load_json(pdir / 'cut.json') or {}
     story = screen_lines((gamescan.fresh(pdir, 'scan.json') or {}).get('shows') or [])[0]
 
@@ -669,12 +691,12 @@ def take_off(pdir, got, rows):
         r, p = rows[x['part'] - 1], old[x['part'] - 1]
         a, b, line, out = r['a'], r['b'], r['how'] == 'line', x.get('out') or []
         theirs = line and not any(w['e'] > a + 0.05 and w['s'] < b - 0.05 for w in words)      # (somebody in the game says it: no word of it is in the transcript, so nothing here knows where it ends)
-        stay = [(a, b)] if r['how'] == 'asked' or theirs else trimmed(a, b, out, words, line or bool(p.get('words')), his) if x['happens'] or line else []
+        stay = [(a, b)] if r['how'] == 'asked' or theirs else trimmed(a, b, out, words, line or bool(p.get('words')), his, written_over(p) if aside else None) if x['happens'] or line else []
         if x['happens'] and not stay or line and not stay:
             stay = [(a, b)]
         named, gone = ('; '.join(f'{float(q[0]):.1f}-{float(q[1]):.1f}' + (f' {q[2]}' if len(q) > 2 else '') for q in some)
                        for some in (out, [q for q in out if not any(s < a + (float(q[0]) + float(q[1])) / 2 < e for s, e in stay)]))
-        whole = ' '.join(w['w'] for w in words if w['s'] >= a - 0.05 and w['e'] <= b + 0.05)
+        whole = [w for w in words if w['s'] >= a - 0.05 and w['e'] <= b + 0.05]
         if stay == [(a, b)]:
             new.append(p)
             eyes.append({**x, 'part': len(new)})
@@ -688,10 +710,10 @@ def take_off(pdir, got, rows):
                 part.pop('words', None)
             new.append(part)
             eyes.append({**x, 'part': len(new), 'out': []})
-        left = ' '.join(p['say'] for p in new[len(new) - len(stay):] if p.get('say')) if stay else ''
-        lost = whole if whole and not left else ' '.join(w for w in whole.split() if w not in left.split())
+        lost = ' '.join(w['w'] for w in whole if not any(s - 0.05 <= w['s'] and w['e'] <= e + 0.05 for s, e in stay))
         told.append(f"part {x['part']}: " + (f"{b - a:.1f} s -> {sum(e - s for s, e in stay):.1f} s" + (f' in {len(stay)} pieces' if len(stay) > 1 else '') + f', without {gone or named}' if stay else 'it leaves, nothing is seen to happen in it')
-                    + (f'   (with it goes "{lost[:90]}": a line a stranger should hear? "line": true on that part of cut.json, its "was" is where it stood)' if lost and his(lost, a) else ''))
+                    + (f'   (with it goes "{lost[:90]}": a line a stranger should hear? "line": true on that part of cut.json, its "was" is where it stood)' if lost and his(lost, a)
+                       else f'   (with it goes "{lost[:90]}", small words over nothing new)' if aside and lost and all(small(w) for w in lost.split()) else ''))
     if changed and new:
         keep = {k: v for k, v in cut['opening'].items() if k not in ('from', 'to', 'range', 'say', 'parts')}
         save_json(pdir / 'cut.json', {**cut, 'opening': {**keep, 'parts': new}})
