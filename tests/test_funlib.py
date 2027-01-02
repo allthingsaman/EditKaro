@@ -3,6 +3,9 @@ the way back. Made-up things in a folder of the test; the owner's own library is
 
     python run.py test
 """
+import contextlib
+import io
+import shutil
 import sys
 import unittest
 from datetime import datetime
@@ -75,6 +78,50 @@ class WhatIsOffered(Work):
             with mock.patch.object(funlib.datetime, 'datetime', mock.Mock(now=lambda k=k: datetime(2026, 1, k))):
                 funlib.used(f'video-{k}', [{'id': 'U1', 'item': n}])
         self.assertEqual(sorted(funlib.lately()), ['bali', 'chandra', 'dhanush'])
+
+    def three_versions(self):
+        out = self.dir / 'output'
+        for k, n in enumerate(('angad', 'bali', 'chandra'), 1):
+            with mock.patch.object(funlib.datetime, 'datetime', mock.Mock(now=lambda k=k: datetime(2027, 1, k))):
+                funlib.used(f'lanka-10min-{k}', [{'id': 'U1', 'item': n}])
+            (out / f'lanka-10min-{k}').mkdir(parents=True)
+        q = mock.patch.object(funlib, 'OUTPUT', out)
+        q.start()
+        self.addCleanup(q.stop)
+        return out
+
+    def test_a_version_that_was_thrown_away_is_no_video(self):
+        """EK-055: what three deleted versions of one video had used was held back from the next one, and nobody had ever seen it."""
+        out = self.three_versions()
+        self.assertEqual(sorted(funlib.lately()), ['angad', 'bali', 'chandra'])
+        (out / 'lanka-10min-2').rmdir()
+        self.assertEqual(sorted(funlib.lately()), ['angad', 'chandra'])
+        self.assertEqual(self.ids()[0], 'bali')
+        self.assertEqual(len(funlib.uses()), 3)                                             # (nothing is forgotten)
+        kept = out.parent / 'finished-videos' / 'january'                                   # (its finished video is kept elsewhere: somebody saw it)
+        kept.mkdir(parents=True)
+        (kept / 'lanka-10min-23.mp4').touch()
+        self.assertNotIn('bali', funlib.lately())
+        (kept / 'post.json').write_text('{"project": "lanka-10min-2"}')
+        self.assertIn('bali', funlib.lately())
+        shutil.rmtree(out)                                                                  # (the drive is away: nothing can be said)
+        self.assertEqual(sorted(funlib.lately()), ['angad', 'bali', 'chandra'])
+
+    def test_a_version_he_calls_thrown_away(self):
+        self.three_versions()
+        funlib.taken_out('lanka-10min-3', [{'id': 'U2', 'item': 'dhanush', 'why': 'x'}])
+        out = io.StringIO()
+        with mock.patch.object(sys, 'argv', ['fun', '--forget-version', 'lanka-10min-3']), contextlib.redirect_stdout(out):
+            fun.main()
+            fun.main()
+        self.assertIn('1 memes, sounds and pieces of music are free again', out.getvalue())
+        self.assertIn('counts for nothing already', out.getvalue())
+        self.assertEqual(sorted(funlib.lately()), ['angad', 'bali'])
+        told = '\n'.join(funlib.report(project='lanka-10min-3'))
+        self.assertIn('thrown away', told)
+        self.assertIn('you took it out', told)
+        funlib.used('lanka-10min-3', [{'id': 'U1', 'item': 'chandra'}])                     # (built again)
+        self.assertIn('chandra', funlib.lately())
 
     def test_out_of_fashion_is_last_and_stays(self):
         self.assertEqual(funlib.mark(['angad'], state='fading'), 1)

@@ -297,7 +297,7 @@ def report(mood=None):
     from . import funlib
     every = [r for r in funlib.rows() if r['kind'] == 'music' and not r.get('gone')]
     have, videos = known(), {}
-    for u in funlib.uses():
+    for u in funlib.counted():
         if u['state'] == 'in':
             videos.setdefault(u['thing'], set()).add(video_of(u['project']))
     if not every:
@@ -309,7 +309,7 @@ def report(mood=None):
             new = sum(r['id'] not in videos for r in these)
             L.append(f"   {m:<10}{len(these):>3} pieces, {new} in no video yet" + ('  <- few' if len(these) < FEW else ''))
         return L + ['one mood: python run.py fun --music chase; to hear them: python run.py library --memes --open; one away for good: python run.py fun --out <its name in small letters>']
-    these = order([r for r in every if r['feeling'] == mood.lower()], funlib.uses(), funlib.lately(), ())
+    these = order([r for r in every if r['feeling'] == mood.lower()], funlib.counted(), funlib.lately(), ())
     L = [f'MUSIC, {mood.lower()}: {len(these)} pieces, as they are offered to the next video']
     for r in these:
         f = have.get(r['id']) or {}

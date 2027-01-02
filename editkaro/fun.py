@@ -1722,6 +1722,7 @@ def main():
     ap.add_argument('--talks', action='store_true', help='somebody speaks in it: the video stops for it')
     ap.add_argument('--sound-only', action='store_true')
     ap.add_argument('--out', nargs='+')
+    ap.add_argument('--forget-version', dest='forget_version', metavar='PROJECT', help='EK-055: a version nobody will see: what it used is not held back from the next videos')
     ap.add_argument('--undo-move', dest='undo_move', action='store_true', help='EK-041: the shelf as a file again, as before')
     ap.add_argument('--fresh', action='store_true', help='EK-041: what is new and what India plays now (by itself every week)')
     ap.add_argument('--again', nargs='*', metavar='U7', help='--fresh: also when it was done today; --fill: also when the library has something already; --judge: judged once more, all of them or these; --look: a new look')
@@ -1834,6 +1835,12 @@ def main():
     if x.quiet or x.count or x.look and x.project:
         from . import funseen
         funseen.command(x)
+        return
+    if x.forget_version:
+        name = Path(x.forget_version).name
+        n, known = funlib.forget_version(name), funlib.uses(name)
+        print(f'-> {name}: {n} memes, sounds and pieces of music are free again for the next videos (what you took out of it stays written down; build it again and it counts again)' if n else
+              f'nothing to forget: {name} ' + ('counts for nothing already' if known else 'is not written down (the names: python run.py library --memes <project>)'))
         return
     if x.undo_move or x.move:
         n = funlib.undo_move() if x.undo_move else funlib.redo_move()

@@ -12,7 +12,8 @@ Two tables of library.db: fun_things and fun_uses. They were one JSON file (fun/
 shelf-before-041.json. fun.py asks here for its shelf; what a thing is (a row) is the same as before. The files stay where they are (finished
 videos point at them); new ones go to fun/<kind>/<feeling>/.
 
-The order things are offered in: his own folder first; what his last three videos used comes later; what is going out of fashion ("fading")
+The order things are offered in: his own folder first; what his last three videos used comes later (EK-055: a version whose folder was deleted is no video;
+`fun --forget-version <project>` says the same of one that is still there); what is going out of fashion ("fading")
 comes last, and is never deleted. A thing he took out of two videos comes later too.
 """
 import contextlib
@@ -20,6 +21,7 @@ import datetime
 import functools
 import json
 import os
+import re
 import sqlite3
 from pathlib import Path
 
@@ -39,7 +41,7 @@ TABLES = ('''CREATE TABLE IF NOT EXISTS fun_things (
     row TEXT NOT NULL)''',                 # everything else, as fun.py reads it (JSON)
           '''CREATE TABLE IF NOT EXISTS fun_uses (
     thing TEXT NOT NULL, project TEXT NOT NULL, use TEXT NOT NULL,     -- U3, his id in that video's polish.json
-    t REAL, why TEXT, state TEXT NOT NULL DEFAULT 'in',                -- in | out (he took it out)
+    t REAL, why TEXT, state TEXT NOT NULL DEFAULT 'in',                -- in | out (he took it out) | gone (a version that was thrown away)
     day TEXT NOT NULL, PRIMARY KEY (thing, project, use))''')
 
 
@@ -280,11 +282,43 @@ def uses(project=None):
         return []
 
 
+def thrown_away(projects):
+    """Of these projects the versions nobody ever saw (EK-055): their folder is gone, and no finished video of them is kept in "finished-videos" beside the
+    output folder. (`cleanup --all` keeps a finished project's folder.) No folder of any of them there: another output folder, or its drive is away: none."""
+    projects = {str(p) for p in projects}
+    gone = {p for p in projects if not (OUTPUT / p).is_dir()}
+    if not gone or gone == projects:
+        return set()
+    kept, home = '', OUTPUT.resolve().parent / 'finished-videos'
+    for x in home.rglob('*') if home.is_dir() else ():
+        kept += f'\n{x.name}'
+        if x.suffix.lower() == '.json' and x.stat().st_size < 2_000_000:
+            kept += '\n' + x.read_text(encoding='utf-8', errors='replace')
+    return {p for p in gone if not re.search(rf'(?<![\w-]){re.escape(p)}(?!\w|-(?!upload|final))', kept)}
+
+
+@_held
+def counted():
+    """`uses` without the versions that were thrown away: what somebody may have seen in a video of his."""
+    every = uses()
+    gone = thrown_away({u['project'] for u in every if u['state'] == 'in'})
+    return [u for u in every if u['state'] != 'gone' and not (u['state'] == 'in' and u['project'] in gone)]
+
+
+def forget_version(project):
+    """`fun --forget-version <project>`: what this version used counts for no later video, whatever lies in its folder. The rows stay, what he took out of it
+    stays, and built again it counts again. -> how many rows"""
+    if in_json():
+        return 0
+    with _db(write=True) as con:
+        return con.execute("UPDATE fun_uses SET state = 'gone' WHERE project = ? AND state = 'in'", (project,)).rowcount
+
+
 @_held
 def lately(project=None, n=LAST_VIDEOS, versions=True):
     """{thing: the video that used it} in his last n videos, this one aside. EK-045: for music two versions of one video are one video (his
-    last three "videos" were three versions of the same one). EK-054: versions=False: for everything."""
-    got, seen, every = {}, {}, uses()
+    last three "videos" were three versions of the same one). EK-054: versions=False: for everything. EK-055: a version that was thrown away is no video."""
+    got, seen, every = {}, {}, counted()
     music = {r['id'] for r in rows() if r['kind'] == 'music'} if every and funmusic.on() else set()
 
     def near(name, own, which):
@@ -318,7 +352,7 @@ def in_order(rows_, project=None):
     music = [r for r in got if r['kind'] == 'music']
     if not music or not funmusic.on():
         return got
-    music = iter(funmusic.order(music, every, late, {i for i, n in out.items() if n >= TAKEN_OUT}, project))      # EK-045: the least used first, not two of one maker in a row
+    music = iter(funmusic.order(music, counted(), late, {i for i, n in out.items() if n >= TAKEN_OUT}, project))      # EK-045: the least used first, not two of one maker in a row
     return [next(music) if r['kind'] == 'music' else r for r in got]
 
 
@@ -340,7 +374,7 @@ def report(feeling=None, find=None, project=None):
         L.append(f'{project} used {sum(u["state"] == "in" for u in got)} of the memes, sounds and music:' if got else f'nothing written down for {project}')
         for u in got:
             r = by.get(u['thing'], {})
-            L.append(f"   {fmt_ts(u['t']) if u['t'] is not None else '':<8}{u['use']:<5}{u['thing']}: {r.get('what', '')}" + (' (you took it out)' if u['state'] == 'out' else ''))
+            L.append(f"   {fmt_ts(u['t']) if u['t'] is not None else '':<8}{u['use']:<5}{u['thing']}: {r.get('what', '')}" + {'out': ' (you took it out)', 'gone': ' (a version that was thrown away: it counts for nothing)'}.get(u['state'], ''))
         return L
     got = every
     if find:
