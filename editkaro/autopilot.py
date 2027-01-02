@@ -232,6 +232,8 @@ def main():
             print(f'(Claude: send the message with both, then in the background: python run.py watch {pdir.name} --open)')
         for x in morevideos.to_do(pdir):
             print(f'(Claude: {x})')
+        from . import funcare                                # EK-054: the video is done: a week's care for the shelves of film lines, half an hour after the last command
+        funcare.beside()
         return
     print(f"{pdir.name}: autopilot is {'on' if on(pdir) else 'off'}")
     for k, r in enumerate(rows(pdir), 1):

@@ -4,6 +4,7 @@ clearer copy, thin shelves get new lines, and all of it can go back. Made-up Ram
     python run.py test
 """
 import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -74,6 +75,30 @@ class When(Care):
             self.cfg['shelf_care'] = False
             self.assertTrue(sh.beside())
         self.assertEqual(len(started), 2)
+
+    def test_it_begins_with_a_session_and_after_a_finished_video(self):
+        from editkaro import autopilot, final, funlook, morevideos, viewers, watchpage
+        started = []
+        with contextlib.ExitStack() as st:
+            for q in (mock.patch.object(c, 'beside', lambda: started.append('care')), mock.patch.object(c, 'tell', lambda: 'the shelves of film lines were looked after: 2 new film lines'), mock.patch.object(final, 'waiting', lambda: []), mock.patch.object(final, 'look', lambda *a, **k: []),
+                      mock.patch.object(funlook, 'beside', lambda: None), mock.patch.object(viewers, 'news', lambda: []), mock.patch.object(watchpage, 'reminder', lambda: []), mock.patch.object(watchpage, 'awake', lambda: None), mock.patch.object(watchpage, 'wanted', lambda: False),
+                      mock.patch.object(morevideos, 'to_do', lambda p: []), mock.patch.object(autopilot, 'report', lambda p: ['the message']), mock.patch.object(autopilot, 'project_dir', lambda n: self.p)):
+                st.enter_context(q)
+            out = []
+            for m, args in ((final, ['--look']), (autopilot, ['setu', '--report'])):
+                with mock.patch.object(sys, 'argv', ['x', *args]), contextlib.redirect_stdout(io.StringIO()) as said:
+                    m.main()
+                out.append(said.getvalue())
+        self.assertEqual(started, ['care', 'care'])
+        self.assertIn('2 new film lines', out[0])
+        self.assertFalse(c.beside())                                                                 # (a test never starts it)
+
+    def test_the_program_of_its_own_waits_and_has_no_clock_of_an_edit(self):
+        started = []
+        with mock.patch.dict(os.environ, {'EDITKARO_LIBRARY': 'on', 'EDITKARO_CLOCK': 'x'}), mock.patch.object(c, 'due', lambda: True), mock.patch.object(c.subprocess, 'Popen', lambda a, **k: started.append((a[-3:], k['env']))):
+            self.assertTrue(c.beside())
+        self.assertEqual(started[0][0], ['--shelf', '--care', '--waiting'])
+        self.assertNotIn('EDITKARO_CLOCK', started[0][1])
 
     def test_it_stops_when_somebody_begins_to_edit(self):
         steps = []
@@ -236,6 +261,14 @@ class ClearerCopies(Care):
             c.note(copies={})
             self.assertEqual(self.go(**bad), 0, bad)
             self.assertNotIn('instead', self.get('fire'))
+            self.assertFalse((self.dir / 'new.mp4').exists(), bad)                                    # nothing of it stays behind
+
+    def test_it_is_told_by_the_care_alone(self):
+        funfill.note(line='the first set', told=True)
+        self.go()
+        s = funfill.state()
+        self.assertEqual((s['line'], s['told'], s['pid']), ('the first set', True, None))
+        self.assertNotIn('popular now', funfill.said())                                               # a clearer copy is nothing popular of now
 
 
 class NewLines(Care):
@@ -262,7 +295,7 @@ class NewLines(Care):
                               {'kinds': ['police'], 'about': 'it', 'says': 'two guards walk', 'words': 'walk', 'known': 1, 'said': False}) for n, t in by.items()}}
 
     def go(self, sort=None):
-        def some(every, *a):
+        def some(every, *a, **k):
             for t in every:
                 self.fetched.append((t['id'], t['way'], t['kinds']))
                 self.line(t['id'], t['words'], t['kinds'], t['about'], t['says'], start=t['id'])
@@ -299,7 +332,7 @@ class TheLine(Care):
     def test_told_once_and_only_when_something_came(self):
         with mock.patch.object(c, 'doubles', lambda *a, **k: 2), mock.patch.object(c, 'look', lambda *a: (5, {'leap': 'a child in it?'})), mock.patch.object(c, 'copies', lambda *a: 1), mock.patch.object(c, 'room', lambda: True), \
                 mock.patch.object(c, 'new_lines', lambda *a: {'chase': 3}):
-            self.assertEqual(c.care(quiet), 'the shelves of film lines were looked after: 3 new film lines (chase 3), 1 clearer copies, 2 doubles put behind; look at these once: leap (a child in it?)')
+            self.assertEqual(c.care(quiet), 'the shelves of film lines were looked after: 3 new film lines (chase 3), 1 clearer copy, 2 doubles put behind; look at these once: leap (a child in it?)')
         self.assertIn('3 new film lines', c.tell())
         self.assertIsNone(c.tell())
         with mock.patch.object(c, 'doubles', lambda *a, **k: 0), mock.patch.object(c, 'look', lambda *a: (0, {})), mock.patch.object(c, 'room', lambda: False):

@@ -617,8 +617,10 @@ def already():
 def said(s=None):
     """'132 of the first 150 memes, sounds and pieces of music are there, 14 popular ones of now'"""
     s = state() if s is None else s
+    from . import funcare, funshelves
     first, book = {t['id'] for t in fs.load(LIST)}, s.get('things') or {}
-    here, naughty = [k for k, v in book.items() if v.get('is') == 'there'], {t['id'] for t in fs.load(CHEEKY)}
+    lines = {t['id'] for t in funshelves.lines() + funcare.things()} - first          # (the film lines of the shelves are told by themselves)
+    here, naughty = [k for k, v in book.items() if v.get('is') == 'there' and k not in lines], {t['id'] for t in fs.load(CHEEKY)}
     now, waits = sum(k not in first and k not in naughty for k in here), sum(v.get('is') == 'look' for v in book.values())
     return (f'{sum(k in first for k in here)} of the first {len(first)} memes, sounds and pieces of music are in the library' + (f', and {now} that are popular now' if now else '') + (f', and {n} cheeky ones' if (n := sum(k in naughty for k in here)) else '')
             + f' ({mb():.0f} MB)' + (f'; {waits} wait for one look: python run.py fun --fill --status' if waits else ''))
@@ -914,8 +916,8 @@ def fill_cheeky(say=print):
     return _some(cheeky(), 'cheeky clips, songs and sounds', 'no new cheeky clip was found this time', say)
 
 
-def _some(every, what, nothing, say, make=None, most_mb=MOST_MB, stop=lambda: False):
-    """The things of one list, looked for now; stop(): somebody edits, the rest another time. -> the line for him"""
+def _some(every, what, nothing, say, make=None, most_mb=MOST_MB, stop=lambda: False, told=False):
+    """The things of one list, looked for now; stop(): somebody edits, the rest another time; told: the weekly care says it in a line of its own. -> the line for him"""
     note(pid=os.getpid(), beat=time.time(), starting=None)
     doc = state()
     doc.setdefault('things', {})
@@ -925,7 +927,7 @@ def _some(every, what, nothing, say, make=None, most_mb=MOST_MB, stop=lambda: Fa
         look(every, doc, say)
     new, waiting = [r for r in funlib.rows() if r['id'] not in before], len(waits())
     line = (f'{len(new)} {what} are in the library' if new else nothing) + (f'; {waiting} wait for one look: python run.py fun --fill --status' if waiting else '')
-    note(pid=None, line=line, told=False, mb=round(mb(), 1))
+    note(pid=None, mb=round(mb(), 1), **({} if told else {'line': line, 'told': False}))
     return line
 
 

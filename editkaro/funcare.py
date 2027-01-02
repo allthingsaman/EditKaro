@@ -311,7 +311,7 @@ def copies(most=COPIES, say=print, stop=lambda: False):
     book = funfill.state().get('things') or {}
     if old := [t['id'] for t in new if (book.get(t['id']) or {}).get('is') == 'missing']:      # (searched for months ago: it may have come since)
         funfill.note(things={**book, **{i: {**book[i], 'tries': 0} for i in old}})
-    funfill._some(new, 'clearer copies', 'no clearer copy was found this time', say, copy_tools, 2 * funfill.MOST_MB, stop)
+    funfill._some(new, 'clearer copies', 'no clearer copy was found this time', say, copy_tools, 2 * funfill.MOST_MB, stop, told=True)
     return link(say)
 
 
@@ -421,7 +421,7 @@ def new_lines(most=LINES, say=print, stop=lambda: False, search=None, sort=None)
     note(searched=done, read=sorted({*(state().get('read') or []), *(x['id'] for x in every.values())}))
     before = {r['id'] for r in funlib.rows()}
     if new:
-        funfill._some([t for t in sh.lines() if t['id'] in {x['id'] for x in new}], 'film lines', 'no new film line was found this time', say, sh.tools, 2 * funfill.MOST_MB, stop)
+        funfill._some([t for t in sh.lines() if t['id'] in {x['id'] for x in new}], 'film lines', 'no new film line was found this time', say, sh.tools, 2 * funfill.MOST_MB, stop, told=True)
     came = [r for r in funlib.rows() if r['id'] not in before]
     return {k: n for k in thin if (n := sum(r['kinds'][0] == k for r in came if r.get('kinds')))}
 
@@ -471,7 +471,9 @@ def care(say=print, waiting=False, again=False, most=None):
             step(what)
     finally:
         note(pid=None)
-    bits = [f"{sum(came.values())} new film lines ({', '.join(f'{i} {c}' for i, c in came.items())})" if came else '', f"{n['copies']} clearer copies" if n.get('copies') else '', f"{n['doubles']} doubles put behind" if n.get('doubles') else '']
+    def many(k, one, more):
+        return f'{k} {one if k == 1 else more}' if k else ''
+    bits = [many(sum(came.values()), 'new film line', 'new film lines') + (f" ({', '.join(f'{i} {c}' for i, c in came.items())})" if came else ''), many(n.get('copies'), 'clearer copy', 'clearer copies'), many(n.get('doubles'), 'double put behind', 'doubles put behind')]
     line = ', '.join(b for b in bits if b)
     line = f'the shelves of film lines were looked after: {line}' if line else 'the shelves of film lines were looked after: nothing new this week'
     if check:

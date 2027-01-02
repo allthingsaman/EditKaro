@@ -247,7 +247,7 @@ def run(things, state, tools, rounds=ROUNDS, batch=BATCH, stop=lambda: False):
             came = []
             for t in open_:
                 while plan[t['id']]:
-                    h = plan[t['id']].pop(0)
+                    h, f = plan[t['id']].pop(0), None
                     if h.get('way') in closed:
                         continue
                     try:
@@ -258,6 +258,8 @@ def run(things, state, tools, rounds=ROUNDS, batch=BATCH, stop=lambda: False):
                         closed.add(h.get('way'))
                         tools.say(f'! {h.get("way") or "one site"} refuses for now: the rest is looked for without it')
                     except Exception as e:
+                        if f:                                   # (fetched, and no use at the first look)
+                            Path(f).unlink(missing_ok=True)
                         book[t['id']] = {**book.get(t['id'], {}), 'why': f'{type(e).__name__}: {str(e)[:80]}'}
             if not came:
                 break
