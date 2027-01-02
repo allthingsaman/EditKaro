@@ -14,7 +14,7 @@ Before anything is drawn ONE fresh helper (editkaro-joke-judge) reads all of the
 isn't told which one was written first, what the writer thought, or what he likes, and since EK-052 not what happens there either: a joke that needs the
 writer's explanation is no joke for a viewer. It picks one, or "none", or "I don't get it": then the moment stays without a joke, or gets one more try with
 new ideas; a second "none" is the end of it. The answers are kept in polish/jokes/judged.json, by what the jokes say, so
-a rebuild, another order or a new id never asks again.
+a rebuild, another order or a new id never asks again, and neither does a joke that only moved a little on the same picture (EK-055: `moved`).
 
 Models judge humour only modestly well (docs/research.md): this throws out weak jokes, it proves nothing. The owner's pick and real viewers do.
 
@@ -37,11 +37,13 @@ from pathlib import Path
 
 from . import funlib, modes
 from .common import OUTPUT, ROOT, die, load_json, project_dir, rate, save_json, settings
+from .funmend import rec_of
 
 KINDS = ('joke', 'freeze', 'black', 'endcard', 'title')
 MOST = 4                        # ideas for one moment
 SAME = 0.8                      # two texts this much alike are one joke in other words
 NEAR_S = 1.0                    # the same moment, though its "after" moved a little
+MOVED_S = 5.0                   # EK-055: the same ideas less than this much earlier or later in the recording, and no cut between: the judge saw this picture already
 TRIES = 2                       # rounds of ideas for one moment
 BEFORE_S, AFTER_S, BEFORE_W, AFTER_W = 16.0, 8.0, 45, 22        # the words around a joke: seconds, and words at most
 LEAD_S = 1.2                    # the first picture is this much before the joke
@@ -145,12 +147,55 @@ def same_place(row, x):
     return row['place'] == place(x) and str(row.get('line') or '') == str((x.get('anchor') or {}).get('line') or '') and isinstance(b, (int, float)) and abs(a - b) < NEAR_S
 
 
-def judged(rows, x):
-    """What was decided for this entry: the number of its idea, None for "none", or False when nobody judged it."""
+def moved(pdir):
+    """EK-055: near(row, entry): does the entry stand on the picture the judge saw for this answer, only a little earlier or later (MOVED_S), with no cut between? Both are
+    counted in the recording, so a shorter cut somewhere before them changes nothing. Answers from before 2 Jan 2027 have no such second: False, as before."""
+    got = {}
+
+    def at(x):
+        """(the piece that runs on without a cut, the recording's second) where the entry stands now."""
+        if not got:
+            timeline, words = load_json(Path(pdir) / 'timeline.json') or {}, load_json(Path(pdir) / 'transcript' / 'words.json') or []
+            got.update(timeline=timeline, runs=runs(timeline), anchor=anchors(pdir, timeline, words) if timeline else None)
+        an = x.get('anchor') or {}
+        if not got['timeline'] or not isinstance(x.get('after') or 0.0, (int, float)):
+            return None
+        if an.get('event'):
+            from .fun import events
+            t = events(pdir, got['timeline']).get(an['event'])
+        else:
+            a = got['anchor'](an)
+            t = a['t' if x['versions'][0].get('kind', x.get('kind')) == 'title' else 't_word_end'] if isinstance(a, dict) else None
+        rec = None if t is None else rec_of(got['timeline'], max(0.0, t + float(x.get('after') or 0.0)))
+        return None if rec is None else (next((k for k, (a, b) in enumerate(got['runs']) if a - 1e-6 <= rec < b), None), rec)
+
+    def near(row, x):
+        if row.get('rec') is None or (now := at(x)) is None or now[0] is None or abs(now[1] - row['rec']) >= MOVED_S:
+            return False
+        a, b = got['runs'][now[0]]
+        return a - 1e-6 <= row['rec'] < b
+    return near
+
+
+def runs(timeline):
+    """[(from, to)]: the stretches of the recording that the cut plays without a cut in them, in the order they play."""
+    out, last = [], None
+    for it in sorted((x for x in (timeline.get('tracks') or {}).get('V1') or [] if x.get('rec_range')), key=lambda x: x['rec_f']):
+        a, b = it['rec_range']
+        if last and last.get('media') == it.get('media') and abs(float(it.get('src_in') or 0.0) - float(last.get('src_out') or 0.0)) <= 0.02:
+            out[-1] = (out[-1][0], b)
+        else:
+            out.append((a, b))
+        last = it
+    return out
+
+
+def judged(rows, x, near=None):
+    """What was decided for this entry: the number of its idea, None for "none", or False when nobody judged it. near: `moved` of its video."""
     signs = [sign(as_one(x, k)) for k in range(len(x['versions']))]
-    for r in reversed(rows):
-        if r['place'] == place(x) and sorted(r['signs']) == sorted(signs):
-            return None if r['pick'] is None else signs.index(r['pick'])
+    same = [r for r in reversed(rows) if sorted(r['signs']) == sorted(signs)]
+    for r in [r for r in same if r['place'] == place(x)] + [r for r in same if near and near(r, x)]:
+        return None if r['pick'] is None else signs.index(r['pick'])
     for r in reversed(rows):                                 # (a letter or a wrong name put right: still the same jokes)
         if not same_place(r, x) or len(r['signs']) != len(signs):
             continue
@@ -169,6 +214,7 @@ def settle(pdir, items, k=None):
     if not isinstance(items, list) or not any(has(x) for x in items):
         return items, [], []
     rows, name, first = memory(pdir), Path(pdir).name, wanted(pdir) == 1      # (switched off again: the first idea)
+    near = moved(pdir)
     out, problems, notes, left, waits = [], [], [], [], []
     for n, x in enumerate(items, 1):
         if not has(x):
@@ -178,7 +224,7 @@ def settle(pdir, items, k=None):
         if bad := wrong(x):
             problems += [f'{i}: {b}' for b in bad]
             continue
-        got = judged(rows, x)
+        got = judged(rows, x, near)
         if got is None:
             left.append(i)
         elif got is not False:
@@ -198,8 +244,8 @@ def open_ones(pdir, items):
     """The entries nobody judged yet."""
     if not isinstance(items, list) or wanted(pdir) == 1:
         return []
-    rows = memory(pdir)
-    return [x for x in items if has(x) and not wrong(x) and judged(rows, x) is False]
+    rows, near = memory(pdir), moved(pdir)
+    return [x for x in items if has(x) and not wrong(x) and judged(rows, x, near) is False]
 
 
 def check_all(pdir, plan, look):
@@ -453,7 +499,7 @@ def ask(pdir):
         for a, one in zip(LETTERS, ideas):
             trend = funnow.by_id(one['now']) if one.get('now') else None
             L.append(f"    {a}  {shown(one, trend and trend.get('how'), heard(one) if sounds else '')}")
-        asked[m['name']] = {'id': str(x.get('id')), 't': m['t'], 'place': place(x), 'line': (x.get('anchor') or {}).get('line'), 'after': x.get('after') or 0.0,
+        asked[m['name']] = {'id': str(x.get('id')), 't': m['t'], 'place': place(x), 'line': (x.get('anchor') or {}).get('line'), 'after': x.get('after') or 0.0, 'rec': rec_of(timeline, m['t']),
                             'happens': x['happens'], 'signs': [sign(as_one(x, k)) for k in order], 'texts': [str(as_one(x, k)['text']) for k in order]}
     story = '' if blind else (project.get('stream') or {}).get('story') or ''
     head = ['THE WRITTEN JOKES OF ONE VIDEO, before they are drawn.', f'WRITE: {told(pdir, "judge.json")}', f'PICTURES: {", ".join(told(pdir, p) for p in pages)}',
@@ -474,11 +520,11 @@ def designs_offered(pdir, items):
     from collections import Counter
 
     from .strangers import AGAIN
-    rows, n = memory(pdir), Counter()
+    rows, n, near = memory(pdir), Counter(), moved(pdir)
     for x in items if isinstance(items, list) else ():
         if not isinstance(x, dict):
             continue
-        got = judged(rows, x) if has(x) and not wrong(x) else False
+        got = judged(rows, x, near) if has(x) and not wrong(x) else False
         ideas = [] if got is None else [as_one(x, got)] if got is not False else x['versions'] if has(x) and isinstance(x['versions'], list) else [x]
         n.update({v.get('design') for v in ideas if isinstance(v, dict) and v.get('design') not in (None, 'plain', 'place')})
     return [f'{LOOKS.get(d) or d}: at {k} moments' for d, k in n.most_common() if k > AGAIN]
@@ -536,7 +582,7 @@ def take(pdir, say=print):
         say(f'-> the answer goes back to the SAME helper ({told(pdir, "judge.json")}): ' + '; '.join(bad[:12]))
         return False
     rows, day = memory(pdir), datetime.datetime.now().isoformat(timespec='seconds')
-    new = [{**{k: q[k] for k in ('id', 't', 'place', 'line', 'after', 'happens', 'signs', 'texts')}, 'pick': None if (p := got[m][0]) is None else q['signs'][p],
+    new = [{**{k: q[k] for k in ('id', 't', 'place', 'line', 'after', 'happens', 'signs', 'texts')}, **({'rec': round(q['rec'], 2)} if q.get('rec') is not None else {}), 'pick': None if (p := got[m][0]) is None else q['signs'][p],
             'chosen': None if p is None else q['texts'][p], 'letter': None if p is None else LETTERS[p], 'why': got[m][1], **({'lost': True} if got[m][2] else {}), **({'laugh': w} if laughs and (w := answer['moments'][m].get('laugh')) in LAUGH else {}), 'day': day} for m, q in asked.items()]
     save_json(d / 'judged.json', {'rows': rows + new})
     (d / 'judge.json').replace(d / 'judge-taken.json')

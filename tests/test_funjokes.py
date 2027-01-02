@@ -264,6 +264,28 @@ class TheAnswer(Jokes):
         new = entry(ideas=[*IDEAS[:2], {'idea': 'the bill of the tail', 'text': 'Poonchh ka petrol'}])
         self.assertEqual(len(fj.open_ones(self.p, [new])), 1)                                 # (a new idea: that is another question)
 
+    def test_a_joke_that_only_moved_a_little_keeps_its_answer(self):
+        """EK-055: on another word of the same picture, less than 5 seconds away: three of them cost a whole helper."""
+        mine = [*IDEAS[:2], {'idea': 'the best picture with a dry line', 'text': 'Visa nahi laga.'}]
+        at = lambda say, line='L1', **more: entry(anchor={'line': line, 'say': say}, **{'ideas': mine, **more})
+        self.ask(at('Hanuman'))                            # (the word ends at 10.45)
+        self.answer(U1='Visa nahi laga.')
+        self.assertEqual(fj.memory(self.p)[0]['rec'], 10.65)
+        for other in (at('sea'), at('today', after=1.0), at('Hanuman', after=3.0)):
+            self.assertEqual(fj.open_ones(self.p, [other]), [], other['anchor'])
+            self.assertEqual(self.jobs(other)[0][0]['text'], 'Visa nahi laga.')
+        self.assertEqual(len(fj.open_ones(self.p, [at('tail', 'L2')])), 1)                    # (another moment, ten seconds on)
+        self.assertEqual(len(fj.open_ones(self.p, [at('sea', ideas=[*IDEAS[:2], {'idea': 'the bill of the tail', 'text': 'Poonchh ka petrol'}])])), 1)      # (another idea)
+        cut = lambda *pieces: {**self.tl, 'tracks': {'V1': [{'media': 'm1', 'src_in': a, 'src_out': b, 'rec_f': f, 'len_f': round((b - a) * 25), 'rec_range': [a, b], 'rec_in': f / 25, 'rec_out': f / 25 + b - a}
+                                                            for f, a, b in pieces], 'V2': []}}
+        for tl, asks in ((cut((0, 5.0, 60.0)), 0), (cut((0, 0.0, 10.8), (270, 10.8, 60.0)), 0), (cut((0, 0.0, 10.8), (270, 11.2, 60.0)), 1)):      # (shorter before it; a piece that runs on; a cut between the two)
+            save_json(self.p / 'timeline.json', tl)
+            self.assertEqual(len(fj.open_ones(self.p, [at('sea')])), asks)
+        rows = [{k: v for k, v in r.items() if k != 'rec'} for r in fj.memory(self.p)]
+        save_json(self.p / 'timeline.json', self.tl)
+        save_json(fj.folder(self.p) / 'judged.json', {'rows': rows})                          # (an answer from before: asked again, as it was)
+        self.assertEqual(len(fj.open_ones(self.p, [at('sea')])), 1)
+
     def test_none_leaves_the_moment_alone_and_the_second_none_is_the_end(self):
         self.ask(entry())
         said = self.answer(U1='none')
@@ -277,7 +299,7 @@ class TheAnswer(Jokes):
         self.assertNotIn('one more try', self.answer(U1='none'))
         third = entry(ideas=[{'idea': 'fish', 'text': 'Machhli ne dekha'}, {'idea': 'boat', 'text': 'Naav wala berozgaar'}])
         self.assertEqual((fj.open_ones(self.p, [third]), self.jobs(third)[0]), ([], []))
-        self.assertEqual(len(fj.open_ones(self.p, [entry(say='jumps')])), 1)                  # (another moment has its own two)
+        self.assertEqual(len(fj.open_ones(self.p, [entry(anchor={'line': 'L2', 'say': 'tail'})])), 1)      # (another moment has its own two)
 
     def test_what_nobody_gets_is_out(self):
         for n, word in enumerate(("I don't get it", 'I don\u2019t get it.', 'i dont get it')):
@@ -291,7 +313,7 @@ class TheAnswer(Jokes):
             self.assertIn('one more try', '\n'.join(out))                                      # (counts as "none")
             self.assertEqual(self.jobs(entry(anchor={**line, 'say': say}))[:2], ([], []))
         self.assertEqual([r.get('lost') for r in fj.memory(self.p)], [True] * 3)
-        self.ask(entry())
+        self.ask(entry(ideas=IDEAS[:2]))
         self.answer(U1='none')
         self.assertNotIn('lost', fj.memory(self.p)[-1])
 
